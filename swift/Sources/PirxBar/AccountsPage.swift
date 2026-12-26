@@ -177,7 +177,9 @@ struct AccountsPage: View {
         // Wylogowany z Gmaila Pirx loguje się jak na każde inne konto.
         if isInBrowser, !mailPassword.isEmpty {
             let there = Vault.shared.accounts.first { $0.host == "google.com" && $0.user.lowercased() == address.lowercased() }
-            Vault.shared.save(there ?? VaultAccount(name: L("Skrzynka agenta"), host: "google.com", user: address), password: mailPassword)
+            var account = there ?? VaultAccount(name: L("Skrzynka agenta"), host: "google.com", user: address)
+            account.isUsable = true
+            guard Vault.shared.save(account, password: mailPassword) else { return mailState = .failed(L("Nie udało się zapisać. Sprawdź, czy na dysku jest miejsce, i zapisz jeszcze raz")) }
             accounts = Vault.shared.accounts
         }
         let signsIn = isInBrowser && !mailPassword.isEmpty

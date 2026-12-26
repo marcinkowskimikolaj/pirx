@@ -71,7 +71,7 @@ struct AgentInstaller: Sendable {
         servers["pirx"] = entry
         settings["mcpServers"] = servers
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONSerialization.data(withJSONObject: settings, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]).write(to: file, options: .atomic)
+        try JSONSerialization.data(withJSONObject: settings, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]).write(to: file.resolvingSymlinksInPath(), options: .atomic)
     }
 
     private func addition(_ client: AgentClient, executable: String) -> [String] {

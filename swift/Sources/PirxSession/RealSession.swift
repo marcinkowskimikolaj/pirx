@@ -3419,16 +3419,25 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         _ action: PlannedAction, task: String, frontAppName: String?, pid: Int32, forAgent: Bool
     ) -> Bool {
         // Money is the person's to spend, whoever asks and however they let Pirx work.
-        if forAgent {
-            switch action {
-            case .click(let element, _, _) where PirxCore.costsMoneyOrAccount(element.label): return true
-            case .press(let combo) where ["return", "enter"].contains(combo.key) && focusedFieldProvider == nil && PirxCore.payingButton(pid: behindApp?.pid ?? pid, last: runningClaudeTurn?.touched?.ref?.element) != nil: return true
-            default: break
-            }
-        }
+        if spendsMoney(action, pid: pid) { return true }
         guard asksBefore(action, task: task, frontAppName: frontAppName, pid: pid, forAgent: forAgent) else { return false }
         guard forAgent, guest != nil else { return true }
         return !goesAlone(action, bundleId: bundleIdentifier(pid: pid), dialog: PirxCore.openDialogText(pid: behindApp?.pid))
+    }
+
+    /// This step pays, or closes an account: a click on such a button by any way there is. What only has the word in it, a mail
+    /// in a list, a field, a way of paying to choose, is none.
+    func spendsMoney(_ action: PlannedAction, pid: Int32) -> Bool {
+        let harmless = PirxCore.fieldRoles.union(["AXRow", "AXCell", "AXRadioButton", "AXCheckBox", "AXStaticText", "AXHeading", "AXTab"])
+        switch action {
+        case .click(let element, _, _): return !harmless.contains(element.role) && PirxCore.costsMoneyOrAccount(element.label)
+        case .clickPoint(_, _, let target): return PirxCore.costsMoneyOrAccount(target ?? "")
+        case .drag(_, let element): return PirxCore.costsMoneyOrAccount(element.label)
+        case .press(let combo) where ["return", "enter", "space"].contains(combo.key) && combo.modifiers.isEmpty:
+            guard focusedFieldProvider == nil, liveScreenIsReal else { return false }
+            return PirxCore.payingButton(pid: behindApp?.pid ?? pid, last: runningClaudeTurn?.touched?.ref?.element, isSpace: combo.key == "space") != nil
+        default: return false
+        }
     }
 
     private func asksBefore(

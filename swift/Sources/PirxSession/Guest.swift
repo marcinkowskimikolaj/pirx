@@ -117,9 +117,10 @@ extension RealSession {
         switch action {
         case .click(let element, _, _): name = element.label
         case .clickPoint(_, _, let target): name = target ?? ""
+        case .drag(_, let element): name = element.label
         default: name = ""
         }
-        guard !costsMoneyOrAccount(name), !costsMoneyOrAccount(dialog ?? "") else { return false }
+        guard !spendsMoney(action, pid: behindApp?.pid ?? 0), !costsMoneyOrAccount(dialog ?? "") else { return false }
         return guest.worksAlone || guest.hasYes(to: name, in: bundleId)
     }
 

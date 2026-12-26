@@ -54,7 +54,11 @@ final class HereStore: NSObject, ObservableObject {
     fileprivate func got(_ part: Double) { if task != nil { stage = .downloading(part) } }
 
     fileprivate func finished(_ file: URL?, _ error: (any Error)?) {
-        guard task != nil else { return }
+        guard task != nil else {
+            // Stopped in the very moment it ended.
+            if let file { try? FileManager.default.removeItem(at: file) }
+            return
+        }
         task = nil
         guard let file else {
             if let data = (error as? URLError)?.downloadTaskResumeData { try? data.write(to: rest) }
@@ -77,7 +81,11 @@ final class HereStore: NSObject, ObservableObject {
         guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
         defer { try? handle.close() }
         var hash = SHA256()
-        while let part = try? handle.read(upToCount: 8 << 20), !part.isEmpty { autoreleasepool { hash.update(data: part) } }
+        while autoreleasepool(invoking: { () -> Bool in
+            guard let part = try? handle.read(upToCount: 8 << 20), !part.isEmpty else { return false }
+            hash.update(data: part)
+            return true
+        }) {}
         return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
 

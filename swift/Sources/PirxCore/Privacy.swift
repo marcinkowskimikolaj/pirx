@@ -98,36 +98,54 @@ public func focusedField(pid: pid_t? = nil) -> FocusedField? {
     )
 }
 
-/// The button that pays in the form the cursor is in: Enter there presses it. The nearest part of the page with a button counts,
-/// so that a search field above a list of things to buy asks nothing.
-/// `last`: the field a step has just used; an app behind another one often does not say where its cursor is.
-public func payingButton(pid: pid_t, last: AXUIElement? = nil) -> String? {
+/// The button that pays where the cursor is: the one that has the keys itself, or the one Enter presses in the form around a
+/// field. nil for a search field, so that a list of things to buy asks nothing. `last`: the field a step has just used; an app
+/// behind another one often does not say where its cursor is.
+public func payingButton(pid: pid_t, last: AXUIElement? = nil, isSpace: Bool = false) -> String? {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, axMessagingTimeout)
     func read(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
         var value: CFTypeRef?
         return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
     }
+    func role(_ element: AXUIElement) -> String { axString(element, kAXRoleAttribute as String) ?? "" }
+    func label(_ element: AXUIElement) -> String {
+        [kAXTitleAttribute, kAXDescriptionAttribute].lazy.compactMap { axString(element, $0 as String) }.first { !$0.isEmpty }
+            ?? (read(element, kAXChildrenAttribute as String) as? [AXUIElement] ?? []).lazy.compactMap { axString($0, kAXValueAttribute as String) }.first ?? ""
+    }
+    /// A newsletter below a form is no payment.
+    func pays(_ label: String) -> Bool { costsMoneyOrAccount(label) && !foldedWords(label).contains { $0.hasPrefix("sub") } }
     let focused = read(app, kAXFocusedUIElementAttribute as String).flatMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? unsafeDowncast($0, to: AXUIElement.self) : nil }
-    let isField = focused.map { ["AXTextField", "AXTextArea", "AXComboBox", "AXSecureTextField"].contains(axString($0, kAXRoleAttribute as String) ?? "") } == true
-    guard var part = isField ? focused : last ?? focused else { return nil }
-    for _ in 0..<8 {
+    if let focused, ["AXButton", "AXLink", "AXMenuButton"].contains(role(focused)) {
+        let name = label(focused)
+        return costsMoneyOrAccount(name) ? name : nil
+    }
+    let fields: Set<String> = ["AXTextField", "AXTextArea", "AXComboBox", "AXSecureTextField"]
+    guard !isSpace, var part = focused.flatMap({ fields.contains(role($0)) ? $0 : nil }) ?? last ?? focused else { return nil }
+    let field = FocusedField(role: role(part), subrole: axString(part, kAXSubroleAttribute as String), label: label(part), secure: false, inPage: true)
+    if field.isSearchOrAddress { return nil }
+    // Beside the number of a card is often a button "What is this?": the one that pays can be further up.
+    for _ in 0..<14 {
         guard let parent = read(part, kAXParentAttribute as String), CFGetTypeID(parent) == AXUIElementGetTypeID() else { return nil }
         part = unsafeDowncast(parent, to: AXUIElement.self)
-        let role = axString(part, kAXRoleAttribute as String) ?? ""
-        if role == "AXWindow" || role == "AXApplication" { return nil }
-        var buttons: [String] = [], left = 300, rest = [part]
+        if ["AXWindow", "AXApplication"].contains(role(part)) { return nil }
+        var buttons: [String] = [], left = 400, rest = [part]
         while let next = rest.popLast(), left > 0 {
             left -= 1
-            if axString(next, kAXRoleAttribute as String) == "AXButton" {
-                buttons.append(axString(next, kAXTitleAttribute as String).flatMap { $0.isEmpty ? nil : $0 } ?? axString(next, kAXDescriptionAttribute as String) ?? "")
-            } else { rest += (read(next, kAXChildrenAttribute as String) as? [AXUIElement] ?? []).reversed() }
+            if role(next) == "AXButton" { buttons.append(label(next)) } else { rest += (read(next, kAXChildrenAttribute as String) as? [AXUIElement] ?? []).reversed() }
         }
-        buttons.removeAll(where: \.isEmpty)
-        // A newsletter below a form is no payment.
-        if !buttons.isEmpty { return buttons.first { costsMoneyOrAccount($0) && !foldedWords($0).contains { $0.hasPrefix("sub") } } }
+        if let one = buttons.first(where: pays) { return one }
+        // A form with a button of its own that sends it, and pays nothing: "Zapisz", "Zaloguj".
+        if buttons.contains(where: sendsForm) { return nil }
     }
     return nil
+}
+
+/// The button most forms end with. Not "?" or "Pokaż hasło".
+private func sendsForm(_ label: String) -> Bool {
+    let said = foldedWords(label)
+    return ["zapis", "zalog", "wysl", "dalej", "kontynu", "szukaj", "dodaj", "zaloz", "zarejestr", "potwierdz", "zastosuj", "ok", "save", "log", "sign", "send", "next", "continue", "search", "add", "create", "submit", "apply", "register", "confirm"]
+        .contains { stem in said.first.map { stem.count > 3 ? $0.hasPrefix(stem) : $0 == stem } ?? false }
 }
 
 /// The same for a field of a walked window, as if it had the focus.

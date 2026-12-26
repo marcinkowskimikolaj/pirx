@@ -44,7 +44,7 @@ public final class AppHints: @unchecked Sendable {
         let text = said.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.count > 15, text.count <= Self.maxLength, !text.contains(where: \.isNewline), !text.contains("http") else { return }
         lock.withLock {
-            var hints = read().filter { $0.bundleId != bundleId || $0.text != text }
+            var hints = read().filter { $0.bundleId != bundleId || $0.text != text || $0.isOwn == true }
             hints.append(Hint(app: app, bundleId: bundleId, text: text))
             let old = hints.filter { $0.bundleId == bundleId && $0.isOwn != true }.dropLast(Self.perApp).map(\.id)
             write(hints.filter { !old.contains($0.id) })

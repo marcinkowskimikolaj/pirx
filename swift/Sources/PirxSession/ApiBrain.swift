@@ -101,7 +101,7 @@ public final class ApiBrain: Brain, @unchecked Sendable {
         guard !settings.model.isEmpty else { return handler(.failed(L("Wpisz nazwę modelu w Ustawieniach, w części Mózg."))) }
         let calls = ToolCalls(socket: socket, token: token)
         withLock {
-            if began != settings || asked != url || tokens > BRAIN_CONTEXT_LIMIT || Date().timeIntervalSince(lastUsed) > BRAIN_IDLE_LIMIT { (history, tokens) = ([], 0) }
+            if began != settings || asked != url || tokens > (Place.isLocal(url.host ?? "") ? Self.ollamaContext * 2 / 3 : BRAIN_CONTEXT_LIMIT) || Date().timeIntervalSince(lastUsed) > BRAIN_IDLE_LIMIT { (history, tokens) = ([], 0) }
             // Another model may well take pictures.
             if began != settings || asked != url { isBlind = false }
             (began, asked, lastUsed, self.calls, added) = (settings, url, Date(), calls, [])
