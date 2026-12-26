@@ -8,6 +8,7 @@ Start with what you want to do.
 |---|---|
 | start Pirx for the first time | [First five minutes](start.md) |
 | let Claude Code, Codex or the Claude app work my Mac | [Your AI works your Mac](claude-code-codex.md) |
+| see what the MCP server offers and connect another client | [Pirx as an MCP server](mcp.md) |
 | go on working while Pirx does something | [Work in the background](background.md) |
 | ask for a second thing before the first is done | [Several tasks at once](several-tasks.md) |
 | be shown where to click | [Step by step](step-by-step.md) |
