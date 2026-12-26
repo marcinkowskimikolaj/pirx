@@ -6,7 +6,7 @@ Zacznij od tego, co chcesz zrobić, albo przejrzyj [wszystkie funkcje](funkcje.m
 |---|---|
 | uruchomić Pirxa pierwszy raz | [Pierwsze pięć minut](start.md) |
 | żeby Claude Code, Codex albo aplikacja Claude klikały za mnie w trakcie rozmowy | [Pirx dla Claude Code i Codexa](przewodniki/inni-agenci.md) |
-| zobaczyć, co daje serwer MCP, i podłączyć inny program | [Pirx jako serwer MCP](mcp.md) |
+| podpiąć Pirxa do innego AI i zobaczyć, co ono dostaje | [Serwer MCP w Pirxie](mcp.md) |
 | pracować dalej, gdy on coś robi | [Praca w tle](przewodniki/praca-w-tle.md) |
 | zlecić drugą rzecz, zanim skończy pierwszą | [Kilka zadań naraz](przewodniki/kilka-zadan.md) |
 | żeby pokazał mi, gdzie kliknąć | [Prowadzenie krok po kroku](przewodniki/prowadzenie.md) |

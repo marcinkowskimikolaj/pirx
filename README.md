@@ -1,9 +1,9 @@
 <p align="center"><img src="assets/ikona/pirx.png" width="104" alt="Ikona Pirxa"></p>
 <h1 align="center">Pirx</h1>
-<p align="center"><strong>Serwer MCP, który daje Claude Code i Codexowi ręce na Twoim Macu.<br>Działa też sam, z modelem, który wybierzesz. Darmowy i otwarty.</strong></p>
-<p align="center"><a href="https://github.com/marcinkowskimikolaj/pirx/releases/latest"><b>Pobierz</b></a> · <a href="docs/start.md">Pierwsze pięć minut</a> · <a href="docs/mcp.md">Serwer MCP</a> · <a href="docs/README.md">Dokumentacja</a> · <a href="CHANGELOG.md">Co nowego</a> · <a href="README.en.md">In English</a></p>
+<p align="center"><strong>AI, które samo klika na Twoim Macu.<br>Podepnij je do Claude Code albo Codexa, a będzie klikać prosto z Twojej rozmowy.</strong></p>
+<p align="center"><a href="https://github.com/marcinkowskimikolaj/pirx/releases/latest"><b>Pobierz</b></a> · <a href="docs/start.md">Pierwsze pięć minut</a> · <a href="docs/mcp.md">Podepnij do swojego AI</a> · <a href="docs/README.md">Dokumentacja</a> · <a href="CHANGELOG.md">Co nowego</a> · <a href="README.en.md">In English</a></p>
 <p align="center">
-  <a href="docs/mcp.md"><img alt="MCP server, 23 tools" src="https://img.shields.io/badge/MCP%20server-23%20tools-B5532A"></a>
+  <a href="docs/mcp.md"><img alt="MCP server built in" src="https://img.shields.io/badge/MCP%20server-built%20in-B5532A"></a>
   <img alt="macOS 15+" src="https://img.shields.io/badge/macOS-15%2B-1D1D1F">
   <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-required-1D1D1F">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-1D1D1F"></a>
@@ -11,17 +11,17 @@
 
 ![Pirx pracuje w oknach pod spodem, a Ty piszesz w swoim](docs/obrazy/banner.pl.png)
 
-Napisz albo powiedz, co ma się stać. Pirx przeczyta okno, ułoży kroki i zrobi to w aplikacjach, których używasz: kliknie, wpisze, przełączy, sprawdzi skutek. Ty w tym czasie robisz swoje.
+Napisz albo powiedz, co ma się stać. Pirx przeczyta okno, ułoży kroki i zrobi to w aplikacjach, których używasz: kliknie, wpisze, przełączy, sprawdzi skutek. Ty w tym czasie robisz swoje. Darmowe, otwarte i z modelem, który wybierzesz Ty.
 
 ![Ktoś pisze notatkę, a Pirx w oknie pod spodem wypisuje go z pięciu newsletterów](docs/obrazy/praca-w-tle.gif)
 
 <p align="center"><sub>„Wypisz mnie ze wszystkich newsletterów w tej skrzynce”. Nagranie w normalnym tempie, na stronie testowej.</sub></p>
 
-## Serwer MCP dla Claude Code i Codexa
+## Prosto z rozmowy z Claude Code i Codexem
 
 ![Rozmawiasz z Claude lub Codexem, AI prosi Pirxa, Pirx klika w tle, AI widzi wynik i rozmawia dalej](docs/obrazy/mcp.pl.png)
 
-Rozmawiasz ze swoim AI jak zwykle. Gdy trzeba coś zrobić na Macu, nie dostajesz listy kroków do wyklikania. AI klika za Ciebie przez Pirxa, w tle: zmienia ustawienie, wypełnia formularz, sprawdza stronę. Od razu widzi, co się zmieniło. Pirx jest serwerem MCP, a MCP to wspólny sposób, w jaki programy AI używają innych programów.
+Rozmawiasz ze swoim AI jak zwykle. Gdy trzeba coś zrobić na Macu, nie dostajesz listy kroków do wyklikania. AI klika za Ciebie przez Pirxa, w tle: zmienia ustawienie, wypełnia formularz, sprawdza stronę. Od razu widzi, co się zmieniło. Pirx ma w sobie serwer MCP, czyli wtyczkę, którą rozumie Twoje AI. Podpinasz ją raz i od tej chwili wystarczy pisać.
 
 ![Claude Code przełącza Maca na ciemny wygląd w Ustawieniach systemowych](docs/obrazy/claude-code.gif)
 
@@ -70,7 +70,7 @@ O co możesz poprosić w trakcie rozmowy:
 - „Znajdź w Mailu numer zamówienia i wstaw go do arkusza w Numbers”.
 - „Zaloguj się do panelu hostingu i sprawdź, kiedy wygasa domena”.
 
-### 23 narzędzia, cały Mac
+### Co dostaje Twoje AI
 
 ![Claude Code, Codex, aplikacja Claude i inne klienty MCP łączą się z Pirxem, a Pirx pracuje w przeglądarce, Ustawieniach, programach Apple i reszcie aplikacji](docs/obrazy/mcp-mapa.pl.png)
 
@@ -81,7 +81,7 @@ O co możesz poprosić w trakcie rozmowy:
 | **Konta bez pokazywania haseł** | `accounts` `sign_in` `new_account` `confirm` `mail` |
 | **Pomoc** | `files` `show` `hand_over` `done` |
 
-Serwer jest lokalny: bez klucza, bez konta i bez portu w sieci. [Opis narzędzi i inne klienty MCP](docs/mcp.md) · [Więcej przykładów, tryby i zgody](docs/przewodniki/inni-agenci.md)
+To 23 narzędzia. Serwer jest lokalny: bez klucza, bez konta i bez portu w sieci. [Opis narzędzi i inne klienty MCP](docs/mcp.md) · [Więcej przykładów, tryby i zgody](docs/przewodniki/inni-agenci.md)
 
 ## Zainstaluj
 

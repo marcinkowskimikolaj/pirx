@@ -1,9 +1,9 @@
 <p align="center"><img src="assets/ikona/pirx.png" width="104" alt="Pirx icon"></p>
 <h1 align="center">Pirx</h1>
-<p align="center"><strong>An MCP server that gives Claude Code and Codex hands on your Mac.<br>Also works on its own, with the model you choose. Free and open source.</strong></p>
-<p align="center"><a href="https://github.com/marcinkowskimikolaj/pirx/releases/latest"><b>Download</b></a> · <a href="docs/en/start.md">First five minutes</a> · <a href="docs/en/mcp.md">MCP server</a> · <a href="docs/en/README.md">All guides</a> · <a href="CHANGELOG.md">Changes (Polish)</a> · <a href="README.md">Po polsku</a></p>
+<p align="center"><strong>AI that works your Mac for you.<br>Plug it into Claude Code or Codex, and it works straight from your conversation.</strong></p>
+<p align="center"><a href="https://github.com/marcinkowskimikolaj/pirx/releases/latest"><b>Download</b></a> · <a href="docs/en/start.md">First five minutes</a> · <a href="docs/en/mcp.md">Plug it into your AI</a> · <a href="docs/en/README.md">All guides</a> · <a href="CHANGELOG.md">Changes (Polish)</a> · <a href="README.md">Po polsku</a></p>
 <p align="center">
-  <a href="docs/en/mcp.md"><img alt="MCP server, 23 tools" src="https://img.shields.io/badge/MCP%20server-23%20tools-B5532A"></a>
+  <a href="docs/en/mcp.md"><img alt="MCP server built in" src="https://img.shields.io/badge/MCP%20server-built%20in-B5532A"></a>
   <img alt="macOS 15+" src="https://img.shields.io/badge/macOS-15%2B-1D1D1F">
   <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-required-1D1D1F">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-1D1D1F"></a>
@@ -11,17 +11,17 @@
 
 ![Pirx works in the windows behind while you type in yours](docs/obrazy/banner.en.png)
 
-Type or say what should happen. Pirx reads the window, plans the steps and does them in the apps you already use: it clicks, types, switches and checks the result. Meanwhile you go on with your own work.
+Type or say what should happen. Pirx reads the window, plans the steps and does them in the apps you already use: it clicks, types, switches and checks the result. Meanwhile you go on with your own work. Free, open source, with the model you choose.
 
 ![Someone writes a note while Pirx unsubscribes them from five newsletters in the window behind](docs/obrazy/praca-w-tle.gif)
 
 <p align="center"><sub>"Unsubscribe me from all newsletters in this inbox". Real speed, on a test page.</sub></p>
 
-## An MCP server for Claude Code and Codex
+## Straight from your conversation with Claude Code or Codex
 
 ![You talk, the AI asks Pirx, Pirx clicks behind your windows, the AI sees the result](docs/obrazy/mcp.en.png)
 
-You are talking to Claude Code, Codex or the Claude app and something has to be clicked: a setting, a form, an app without an API. Ask for it in the same conversation. The AI does it through Pirx and talks on. Pirx is an MCP server, the common way for AI programs to use other programs.
+You are talking to Claude Code, Codex or the Claude app and something has to be clicked: a setting, a form, an app without an API. Ask for it in the same conversation. The AI does it through Pirx and talks on. Pirx has an MCP server inside: a plug your AI understands. Connect it once, and from then on you just write.
 
 ![Claude Code switches the Mac to dark mode in System Settings](docs/obrazy/claude-code.gif)
 
@@ -70,7 +70,7 @@ Start a new session and ask, for example:
 
 There is no second model in between, so nothing of the conversation is lost.
 
-### 23 tools, the whole Mac
+### What your AI gets
 
 ![Claude Code, Codex, the Claude app and other MCP clients connect to Pirx, and Pirx works in the browser, System Settings, Apple apps and your other apps](docs/obrazy/mcp-mapa.en.png)
 
@@ -81,7 +81,7 @@ There is no second model in between, so nothing of the conversation is lost.
 | **Accounts, passwords unseen** | `accounts` `sign_in` `new_account` `confirm` `mail` |
 | **Help** | `files` `show` `hand_over` `done` |
 
-The server is local: no key, no account, no network port. [What each tool does, other MCP clients](docs/en/mcp.md) · [Everything about connecting your AI](docs/en/claude-code-codex.md)
+That is 23 tools. The server is local: no key, no account, no network port. [What each tool does, other MCP clients](docs/en/mcp.md) · [Everything about connecting your AI](docs/en/claude-code-codex.md)
 
 ## Install
 

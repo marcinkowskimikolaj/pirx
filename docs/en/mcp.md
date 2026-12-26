@@ -1,8 +1,8 @@
-# Pirx as an MCP server
+# The MCP server inside Pirx
 
 [Po polsku](../mcp.md)
 
-Pirx gives any AI that supports MCP 23 tools to work on your Mac. MCP (Model Context Protocol) is the common way for AI programs to use other programs. Connect once, then talk to your AI as usual.
+Pirx works on its own, with its own field for requests. It also has an MCP server inside. Plug it into Claude Code, Codex or another AI, and Pirx works straight from your conversation: you write as usual, and the AI reaches for its 23 tools by itself. MCP (Model Context Protocol) is the common way for AI programs to use other programs.
 
 ![Claude Code, Codex, the Claude app and other MCP clients connect to Pirx, and Pirx works in the browser, System Settings, Apple apps and your other apps](../obrazy/mcp-mapa.en.png)
 
