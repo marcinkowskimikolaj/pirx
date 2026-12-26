@@ -185,6 +185,11 @@ extension RealSession {
         let verdict = AppScript.verdict(code, bundleId: app.bundleId)
         if opensBehind, foldedWords(code).contains("activate") { return AgentReply("The app works without coming to the front: leave out `activate`.", isError: true) }
         if case .refused(let why) = verdict { return AgentReply(why, isError: true) }
+        // For a script the front window is the person's, when they are in another one of the app.
+        let namesFront = !Set(foldedWords(code)).isDisjoint(with: ["front", "frontmost", "active", "current", "first", "1"])
+        if namesFront, let work = workWindow, NSRunningApplication(processIdentifier: work.pid)?.bundleIdentifier == app.bundleId, followWindow(pid: work.pid) != nil {
+            return AgentReply("Not done: the front window of \(app.name) is the person's now. Work with the controls of yours, or name its window or its address in the script.", isError: true)
+        }
         switch await AppScript.permission(for: app.bundleId) {
         case .denied: return AgentReply("macOS does not let Pirx script \(app.name). Work with its controls instead.", isError: true)
         // macOS would ask, and its question stops all other work until the person comes.

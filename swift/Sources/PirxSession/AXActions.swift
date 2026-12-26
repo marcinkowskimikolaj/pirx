@@ -39,7 +39,7 @@ public enum AXActions {
     }
     private static func children(_ element: AXUIElement) -> [AXUIElement] { read(element, kAXChildrenAttribute as String) as? [AXUIElement] ?? [] }
 
-    static func exists(_ ref: AXRef) -> Bool { read(ref.element, kAXRoleAttribute as String) != nil }
+    static func exists(_ ref: AXRef) -> Bool { ref.isAlive }
     /// Whether a tab is the one its window shows.
     static func isShown(_ tab: AXRef) -> Bool { (read(tab.element, kAXValueAttribute as String) as? NSNumber)?.boolValue == true }
 
@@ -63,20 +63,32 @@ public enum AXActions {
 
     static func showTab(_ tab: AXRef) { AXUIElementPerformAction(tab.element, kAXPressAction as CFString) }
 
-    /// Close the tab that shows: by its own button, or by the menu where it has none and the window has the keys.
-    /// True only once the tab is gone, which takes a browser behind another app a while; nil when nothing was done.
-    static func closeTab(pid: pid_t, byMenu: Bool) -> Bool? {
+    /// Close the tab that shows: by its own button, by the menu, or by `key`, the shortcut sent to its window. A browser
+    /// behind another app greys out the menu at times. The last two only when that window has the keys (`byKeys`).
+    /// True only once the tab is gone, which takes a while there; nil when there was no way.
+    static func closeTab(pid: pid_t, byKeys: Bool, key: () -> Void) -> Bool? {
         guard let window = workingWindow(of: pid), let tab = shownTab(in: window) else { return nil }
-        if let close = tabCloser(tab.element) { AXUIElementPerformAction(tab.element, close as CFString) }
-        else if let button = children(tab.element).last(where: { read($0, kAXRoleAttribute as String) as? String == "AXButton" }) { AXUIElementPerformAction(button, kAXPressAction as CFString) }
-        else if byMenu, let combo = KeyCombo(machine: "cmd+w"), let command = PirxCore.menuCommand(for: combo, pid: pid), choose(command) {}
-        else { return nil }
-        for _ in 0..<40 {
-            // Gone, or no longer the one that shows.
-            if !isShown(tab) { return true }
-            usleep(100_000)
+        func isGone(within seconds: Double) -> Bool {
+            let end = Date().addingTimeInterval(seconds)
+            repeat {
+                if !isShown(tab) { return true }
+                usleep(60_000)
+            } while Date() < end
+            return false
         }
-        return false
+        if let close = tabCloser(tab.element) {
+            AXUIElementPerformAction(tab.element, close as CFString)
+        } else if let button = children(tab.element).last(where: { read($0, kAXRoleAttribute as String) as? String == "AXButton" }) {
+            AXUIElementPerformAction(button, kAXPressAction as CFString)
+        } else if !byKeys {
+            return nil
+        } else {
+            // Behind another app a browser takes the command of its menu and at times does nothing with it. What it does,
+            // it does at once: after this wait the shortcut closes this tab and not the one next to it.
+            if let combo = KeyCombo(machine: "cmd+w"), let command = PirxCore.menuCommand(for: combo, pid: pid), choose(command), isGone(within: 2.5) { return true }
+            key()
+        }
+        return isGone(within: 4)
     }
 
     /// Safari has no button there, but an action of the tab itself.

@@ -78,11 +78,11 @@ final class Updater: ObservableObject {
             var request = URLRequest(url: Self.trial ?? URL(string: "https://api.github.com/repos/\(Self.repository)/releases/latest")!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
             request.setValue("Pirx", forHTTPHeaderField: "User-Agent")
             guard let (data, answer) = try? await URLSession.shared.data(for: request) else { return state = .failed("Nie udało się połączyć z GitHubem.") }
-            checkedAt = Date()
-            UserDefaults.standard.set(checkedAt, forKey: "pirx.updateChecked")
             let code = (answer as? HTTPURLResponse)?.statusCode
             // 404: nie ma jeszcze żadnego wydania.
             guard code == 200 || code == 404 else { return state = .failed("GitHub chwilowo nie odpowiada. Spróbuj później.") }
+            checkedAt = Date()
+            UserDefaults.standard.set(checkedAt, forKey: "pirx.updateChecked")
             guard code == 200, let release = Release(data) else { return state = .current }
             state = Release.isNewer(release.version, than: version) ? .available(release) : .current
         }

@@ -44,6 +44,15 @@ enum Behind {
         return point.flatMap { point in mine.first { $0.frame.contains(point) } } ?? mine.first { $0.id == kept.mine } ?? mine.first
     }
 
+    /// The app whose window is on top at `point`.
+    static func owner(at point: CGPoint) -> pid_t? {
+        let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return all.first { row in
+            guard row[kCGWindowLayer as String] as? Int == 0, let bounds = row[kCGWindowBounds as String] as? NSDictionary, let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return false }
+            return frame.contains(point)
+        }?[kCGWindowOwnerPID as String] as? pid_t
+    }
+
     /// Tell the app that `window` has the keyboard, or no longer. Nothing comes to the front.
     static func setKeyboard(_ isOn: Bool, window: Int, of pid: pid_t) {
         guard let postRecord, let processFor else { return }
@@ -207,6 +216,7 @@ extension RealSession {
             app.activate(from: .current)
             return
         }
+        if LiveClock.nowMs() - lastSwitchByPersonMs < 1500 { notePress(in: pid) }
         guard liveScreenIsReal, targetOverride == nil, let active = activeRequest, let turn = active.claude, !turn.ended, pid != ownPid else { return }
         // Typing in another app takes nobody anywhere; a click or a shortcut can.
         let byPerson = LiveClock.nowMs() - lastSwitchByPersonMs < 1500

@@ -166,14 +166,14 @@ public func asksToCloseTabs(_ task: String) -> Bool {
 /// after "załóż mi konto". Never for money, and never for what takes something away for good.
 public func isAskedByName(_ task: String, label: String) -> Bool {
     func says(_ text: String, _ starts: [String]) -> Bool { foldedWords(text).contains { word in starts.contains { word.hasPrefix($0) } } }
-    guard !says(label, ["kup", "zapl", "plac", "platn", "zamow", "usun", "skasuj", "zamkn", "przele", "wyslij", "opublik", "pay", "buy", "order", "purchas", "delet", "remov", "close", "deactiv", "send", "publish", "checkout"]) else { return false }
+    guard !says(label, ["kup", "zapl", "plac", "platn", "zamow", "usun", "skasuj", "zamkn", "przele", "wyslij", "opublik", "pay", "buy", "order", "purchas", "delet", "remov", "close", "deactiv", "send", "publish", "checkout", "subskryb", "subscri", "abonament", "trial", "premium", "probn"]) else { return false }
     let leaving = ["wypisz", "wypisa", "unsubscr"], joining = ["zaloz", "zakladaj", "utworz", "zarejestr", "rejestr", "zalogu", "create", "register", "sign", "login"], account = ["kont", "account", "zarejestr", "rejestr", "zalogu", "register", "sign", "login"]
     if says(label, leaving) { return says(task, leaving) }
     return says(label, joining) && says(label, account) && says(task, joining) && says(task, account)
 }
 
 public func isBrowserApp(_ name: String?) -> Bool {
-    ["Safari", "Google Chrome", "Firefox", "Microsoft Edge", "Brave Browser", "Arc", "Opera", "Vivaldi", "Chromium"].contains(name ?? "")
+    ["Safari", "Google Chrome", "Firefox", "Microsoft Edge", "Brave Browser", "Arc", "Opera", "Vivaldi", "Chromium", "Orion", "Zen", "Dia", "Comet", "Helium"].contains(name ?? "") || name?.hasPrefix("Google Chrome ") == true || name?.hasPrefix("Firefox ") == true
 }
 
 /// Why an agent may not press this; nil when it may. These leave the app it

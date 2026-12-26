@@ -187,7 +187,7 @@ func closingTabs(text: String, asks: Bool) { #expect(asksToCloseTabs(text) == as
     ("Wypisz mnie ze wszystkich newsletterów", "Wypisz się: Moda i Styl", true), ("unsubscribe me from these", "Unsubscribe", true),
     ("Załóż mi konto w tym sklepie", "Załóż konto", true), ("załóż mi konto", "Zarejestruj się", true), ("zaloguj mnie na GitHuba", "Zaloguj się", true), ("create an account for me", "Create account", true),
     ("Przeczytaj mi ten mail", "Wypisz się", false), ("Wypisz mnie z newslettera", "Usuń konto", false), ("Wypisz mnie z tej strony", "Wypisz się i usuń konto", false),
-    ("Załóż mi konto", "Załóż konto i zapłać", false), ("Zamknij moje konto", "Zamknij konto", false), ("Wypełnij formularz", "Załóż konto", false), ("Wyślij tego maila", "Wyślij", false),
+    ("Załóż mi konto", "Załóż konto i zapłać", false), ("create an account for me", "Create account and subscribe", false), ("Zamknij moje konto", "Zamknij konto", false), ("Wypełnij formularz", "Załóż konto", false), ("Wyślij tego maila", "Wyślij", false),
 ])
 func askedByName(task: String, label: String, goes: Bool) { #expect(isAskedByName(task, label: label) == goes) }
 

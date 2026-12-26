@@ -305,7 +305,7 @@ struct Field: View {
                 TextField(label, text: $text, prompt: Text(prompt).foregroundStyle(Look.muted), axis: lines.upperBound > 1 ? .vertical : .horizontal)
             }
         }
-            .textFieldStyle(.plain).font(Look.sans(13)).foregroundStyle(Look.ink).lineLimit(lines).labelsHidden().focused($isFocused)
+            .textFieldStyle(.plain).font(Look.sans(13)).foregroundStyle(Look.ink).lineLimit(lines).labelsHidden().accessibilityLabel(label).focused($isFocused)
             .padding(.horizontal, 12).padding(.vertical, 8).background(Look.control, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(isFocused ? Look.orange : Look.borderStrong, lineWidth: isFocused ? 1.5 : 1))
     }

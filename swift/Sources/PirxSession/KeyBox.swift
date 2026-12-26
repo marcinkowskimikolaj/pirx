@@ -12,15 +12,18 @@ import Security
 // ---------------------------------------------------------------------------
 
 public final class KeyBox: @unchecked Sendable {
-    /// Copies with data of their own, as the tests have, have a box of their own.
+    /// A copy with data of its own, as the tests have, keeps the key next to them: its signature changes with every
+    /// build, and macOS would ask the person each time.
     public static let own = KeyBox(
         file: dataFolder.appendingPathComponent("sejf.pirx"),
-        key: .inKeychain(service: "pl.simplify.pirx.sejf" + (ProcessInfo.processInfo.environment["PIRX_DANE"] == nil ? "" : ".proba"))
+        key: ProcessInfo.processInfo.environment["PIRX_DANE"] == nil ? .inKeychain(service: "pl.simplify.pirx.sejf") : .inFile(dataFolder.appendingPathComponent("klucz-proby"))
     )
 
+    struct Locked: Error {}
     /// Where the key of the file is kept.
     struct KeyPlace: Sendable {
-        var read: @Sendable () -> Data?
+        /// nil in it: there is no key yet. `Locked`: there is one that cannot be read now.
+        var read: @Sendable () throws -> Data?
         var save: @Sendable (Data) -> Bool
     }
 
@@ -29,9 +32,9 @@ public final class KeyBox: @unchecked Sendable {
 
     init(file: URL, key: KeyPlace) { (self.file, place) = (file, key) }
 
-    private func key(making: Bool) -> SymmetricKey? {
+    private func key(making: Bool) throws -> SymmetricKey? {
         if let known { return known }
-        if let data = place.read(), data.count == 32 { known = SymmetricKey(data: data) } else if making {
+        if let data = try place.read(), data.count == 32 { known = SymmetricKey(data: data) } else if making {
             let new = SymmetricKey(size: .bits256)
             guard place.save(new.withUnsafeBytes { Data($0) }) else { return nil }
             known = new
@@ -39,10 +42,10 @@ public final class KeyBox: @unchecked Sendable {
         return known
     }
 
-    /// nil: there is a file, and it does not open.
-    private func read() -> [String: Data]? {
+    /// nil: there is a file, and its key does not open it.
+    private func read() throws -> [String: Data]? {
         guard let sealed = try? Data(contentsOf: file) else { return FileManager.default.fileExists(atPath: file.path) ? nil : [:] }
-        guard let key = key(making: false), let box = try? AES.GCM.SealedBox(combined: sealed), let plain = try? AES.GCM.open(box, using: key) else { return nil }
+        guard let key = try key(making: false), let box = try? AES.GCM.SealedBox(combined: sealed), let plain = try? AES.GCM.open(box, using: key) else { return nil }
         return try? JSONDecoder().decode([String: Data].self, from: plain)
     }
 
@@ -55,13 +58,15 @@ public final class KeyBox: @unchecked Sendable {
             defer { if guardFile >= 0 { close(guardFile) } }
             if guardFile >= 0 { flock(guardFile, LOCK_EX) }
             var items: [String: Data]
-            if let there = read() { items = there } else {
+            // The keychain is locked, or the person said no this time: the file is good and stays.
+            guard let opened = try? read() as [String: Data]?? else { return false }
+            if let there = opened { items = there } else {
                 // From another Mac, or its key is gone: it is put aside, never written over.
                 guard (try? FileManager.default.moveItem(at: file, to: folder.appendingPathComponent("sejf-nieczytelny-\(Int(Date().timeIntervalSince1970)).pirx"))) != nil else { return false }
                 items = [:]
             }
             body(&items)
-            guard let key = key(making: true), let plain = try? JSONEncoder().encode(items), let sealed = try? AES.GCM.seal(plain, using: key).combined else { return false }
+            guard let key = try? key(making: true), let plain = try? JSONEncoder().encode(items), let sealed = try? AES.GCM.seal(plain, using: key).combined else { return false }
             let next = folder.appendingPathComponent(".sejf-\(UUID().uuidString)")
             guard FileManager.default.createFile(atPath: next.path, contents: sealed, attributes: [.posixPermissions: 0o600]) else { return false }
             guard rename(next.path, file.path) == 0 else { try? FileManager.default.removeItem(at: next); return false }
@@ -69,13 +74,13 @@ public final class KeyBox: @unchecked Sendable {
         }
     }
 
-    func item(_ id: String) -> Data? { lock.withLock { read()?[id] } }
+    func item(_ id: String) -> Data? { lock.withLock { (try? read())?[id] } }
     func put(_ id: String, _ data: Data?) -> Bool { change { $0[id] = data } }
 
     /// The part of it whose names begin with `part`.
     func store(_ part: String) -> Vault.Store {
         Vault.Store(
-            all: { [self] in lock.withLock { read() ?? [:] }.filter { $0.key.hasPrefix(part + ".") }.map(\.value) },
+            all: { [self] in lock.withLock { (try? read()) ?? [:] }.filter { $0.key.hasPrefix(part + ".") }.map(\.value) },
             put: { [self] in put("\(part).\($0)", $1) }, drop: { [self] in _ = put("\(part).\($0)", nil) }
         )
     }
@@ -87,11 +92,25 @@ extension KeyBox.KeyPlace {
         return Self(
             read: {
                 var found: CFTypeRef?
-                return SecItemCopyMatching(place.merging([kSecReturnData as String: true]) { $1 } as CFDictionary, &found) == errSecSuccess ? found as? Data : nil
+                switch SecItemCopyMatching(place.merging([kSecReturnData as String: true]) { $1 } as CFDictionary, &found) {
+                case errSecSuccess: return found as? Data
+                case errSecItemNotFound: return nil
+                default: throw KeyBox.Locked()
+                }
             },
             save: { data in
                 let item = place.merging([kSecValueData as String: data, kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly, kSecAttrLabel as String: "Sejf Pirxa"]) { $1 }
                 return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+            }
+        )
+    }
+
+    static func inFile(_ file: URL) -> Self {
+        Self(
+            read: { try? Data(contentsOf: file) },
+            save: { data in
+                try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+                return FileManager.default.createFile(atPath: file.path, contents: data, attributes: [.posixPermissions: 0o600])
             }
         )
     }

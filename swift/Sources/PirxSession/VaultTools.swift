@@ -245,9 +245,9 @@ extension RealSession {
                         return AgentReply("The code from the mail is in. Send the form.")
                     }
                     if let link = letter.confirmation(for: host) {
-                        let app = NSRunningApplication(processIdentifier: place.pid)?.bundleURL, how = NSWorkspace.OpenConfiguration()
-                        how.activates = false
-                        guard let app, (try? await NSWorkspace.shared.open([link], withApplicationAt: app, configuration: how)) != nil else { return AgentReply("The link could not be opened.", isError: true) }
+                        let browser = NSRunningApplication(processIdentifier: place.pid)?.bundleIdentifier.map { AppRef(bundleId: $0, name: place.app) }
+                        guard await openAddress(link, in: browser) else { return AgentReply("The link could not be opened.", isError: true) }
+                        _ = await workIn(page: link.absoluteString, pid: place.pid)
                         return AgentReply("The link of the mail is open in a new tab. `look` at it.")
                     }
                 }
@@ -280,8 +280,10 @@ extension RealSession {
                 code = listingLines(screen.reading.items).lazy.filter { $0.localizedCaseInsensitiveContains(name) && Mail.isFresh($0) }.compactMap { Mail(line: $0).code }.first
             }
             // Only the tab that was opened for it, and back to the page that waits.
-            if !opened.ref.isSame(as: work.ref) { AXActions.closeWindow(opened.ref) }
-            else if AXActions.isShown(tab) { _ = AXActions.closeTab(pid: form.pid, byMenu: focusedWindow(of: form.pid)?.isSame(as: opened.ref) == true) }
+            if let own = withLock({ openedWindow }), own.isSame(as: opened.ref), !own.isSame(as: work.ref) { AXActions.closeWindow(own) }
+            else if AXActions.isShown(tab), let combo = KeyCombo(machine: "cmd+w") {
+                _ = AXActions.closeTab(pid: form.pid, byKeys: focusedWindow(of: form.pid)?.isSame(as: opened.ref) == true, key: { pressIn(form.pid, combo) })
+            }
             if !AXActions.isShown(mine) { AXActions.showTab(mine) }
             workWindow = work
             if code == nil, !isSignedOut { try? await Task.sleep(for: .seconds(2)) }
@@ -309,10 +311,15 @@ extension RealSession {
         if mail.mailbox.isInBrowser == true { return AgentReply("Your mailbox \(mail.mailbox.address) is open in the browser: `open` https://mail.google.com/mail/?authuser=\(mail.mailbox.address) and read it there. For codes use `confirm`.") }
         do {
             let letters = try await mail.mailbox.newest(15, password: mail.password)
-            func subject(_ letter: Mail) -> String { letter.code.map { letter.subject.replacingOccurrences(of: $0, with: "\u{2022}\u{2022}\u{2022}\u{2022}") } ?? letter.subject }
+            /// Mails write a code with a gap too: "123 456".
+            func hiding(_ code: String?, in text: String) -> String {
+                guard let code, let pattern = try? Regex(code.map(String.init).joined(separator: "[ -]?")) else { return text }
+                return text.replacing(pattern, with: "\u{2022}\u{2022}\u{2022}\u{2022}")
+            }
+            func subject(_ letter: Mail) -> String { hiding(letter.code, in: letter.subject) }
             func plain(_ letter: Mail) -> String {
                 var text = letter.text.replacing(/(https?:\/\/[^\s?#]+)[?#][^\s]*/) { "\($0.output.1)?\u{2026}" }
-                if let code = letter.code ?? Mail(line: letter.subject).code { text = text.replacingOccurrences(of: code, with: "\u{2022}\u{2022}\u{2022}\u{2022}") }
+                text = hiding(letter.code, in: text)
                 return String(text.prefix(6000))
             }
             if let id = call.id.flatMap({ Int($0.filter(\.isNumber)) }) {

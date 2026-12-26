@@ -146,7 +146,7 @@ public func menuCommand(for combo: KeyCombo, pid: pid_t, evenUnavailable: Bool =
 
 extension AXRef {
     /// False once the app has thrown the control away.
-    var isAlive: Bool {
+    public var isAlive: Bool {
         var role: CFTypeRef?, pid: pid_t = 0
         switch AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &role) {
         case .success: return true

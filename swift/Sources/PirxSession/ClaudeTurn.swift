@@ -523,7 +523,10 @@ extension RealSession {
         if turn.calibrates != nil, let refusal = calibrationRefusal(call, turn: turn) { return refusal }
         turn.beginCall()
         defer { turn.endCall() }
-        if call.tool == .open, call.url == nil, call.file == nil { workWindow = nil }
+        if call.tool == .open, call.url == nil, call.file == nil {
+            workWindow = nil
+            withLock { closedIn = nil }
+        }
         // Another app can be meant, and then nothing here is about the one before.
         if let place = agentMemories.memory(of: call.session).place, ![.open, .files, .wait, .done, .handOver, .accounts, .mail, .script].contains(call.tool),
             call.app.map({ AppIndex.shared.resolve($0).singleApp?.bundleId == NSRunningApplication(processIdentifier: place.pid)?.bundleIdentifier }) ?? true,
@@ -601,6 +604,9 @@ extension RealSession {
                 return AgentReply("Not done: the step before it failed.", isError: true)
             }
             let reply = await runStep(call, turn: turn, settings: settings)
+            if call.tool == .press, call.keys?.lowercased() == "cmd+w", !reply.isError, let place = agentMemories.memory(of: call.session).place, case .tab? = followWindow(pid: place.pid) {
+                return AgentReply("Done: the tab is closed. What \(place.app) shows now is the person's: `open` an address to go on there.")
+            }
             if call.tool == .open, let url = call.url, !reply.isError, let place = agentMemories.memory(of: call.session).place, await workIn(page: url, pid: place.pid) {
                 return AgentReply("Done: the page is open in a window of its own behind the one the person is in. `look` to read it.")
             }

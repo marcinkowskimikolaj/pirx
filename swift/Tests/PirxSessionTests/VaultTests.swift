@@ -51,6 +51,17 @@ import Testing
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).contains { $0.hasPrefix("sejf-nieczytelny") })
     }
 
+    @Test("A locked keychain hides the accounts for now, and what is kept stays where it is")
+    func lockedKeychain() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("sejf-\(UUID().uuidString)"), file = folder.appendingPathComponent("sejf.pirx")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let key = KeyBox.KeyPlace.box(), account = made("GitHub", "github.com")
+        #expect(Vault(store: KeyBox(file: file, key: key).store("konto")).save(account, password: "tajne-haslo-1"))
+        let locked = Vault(store: KeyBox(file: file, key: .init(read: { throw KeyBox.Locked() }, save: { _ in false })).store("konto"))
+        #expect(locked.accounts.isEmpty && !locked.save(made("Nowe", "nowe.pl"), password: "inne-haslo-2"))
+        #expect(Vault(store: KeyBox(file: file, key: key).store("konto")).password(of: account) == "tajne-haslo-1")
+    }
+
     @Test("A model gets only the accounts it may use, and none when it is not clear which")
     func choosing() {
         let vault = Vault(store: .box())
@@ -117,7 +128,7 @@ import Testing
     }
 
     @Test("On a shared domain every customer is a site of their own", arguments: [
-        ("dobra.github.io", "dobra.github.io"), ("a.b.vercel.app", "b.vercel.app"), ("poczta.allegro.com.pl", "allegro.com.pl"), ("mail.github.com", "github.com"), ("github.io", "github.io"),
+        ("dobra.github.io", "dobra.github.io"), ("a.b.vercel.app", "b.vercel.app"), ("poczta.allegro.com.pl", "allegro.com.pl"), ("mail.github.com", "github.com"), ("github.io", "github.io"), ("moja-abc.a.run.app", "moja-abc.a.run.app"),
     ])
     func sharedDomains(host: String, site: String) { #expect(Mail.site(host) == site) }
 

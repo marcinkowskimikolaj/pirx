@@ -114,7 +114,7 @@ public struct Mail: Sendable, Equatable {
     }
 
     private static let shared = [
-        "github.io", "gitlab.io", "pages.dev", "workers.dev", "vercel.app", "netlify.app", "web.app", "firebaseapp.com", "appspot.com", "run.app", "herokuapp.com", "onrender.com",
+        "a.run.app", "s3.amazonaws.com", "github.io", "gitlab.io", "pages.dev", "workers.dev", "vercel.app", "netlify.app", "web.app", "firebaseapp.com", "appspot.com", "run.app", "herokuapp.com", "onrender.com",
         "fly.dev", "railway.app", "replit.app", "repl.co", "glitch.me", "surge.sh", "ngrok.io", "ngrok.app", "ngrok-free.app", "trycloudflare.com", "azurewebsites.net", "cloudfront.net",
         "amazonaws.com", "myshopify.com", "shoplo.com", "wordpress.com", "blogspot.com", "wixsite.com", "webflow.io", "framer.app", "framer.website", "notion.site", "carrd.co", "substack.com",
         "zendesk.com", "freshdesk.com", "atlassian.net", "sharepoint.com", "lovable.app", "bolt.host", "streamlit.app", "hf.space", "home.pl", "waw.pl", "info.pl", "edu.pl", "biz.pl",

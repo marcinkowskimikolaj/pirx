@@ -630,9 +630,18 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     var windowToGiveBack: AXRef?
     /// The window that was opened for the work, next to those of the person.
     var openedWindow: AXRef?
+    /// The same, until the address is in it.
+    var justOpened: AXRef?
+    /// The tabs the work has read or opened: after one is closed it may go on in another of them.
+    var workTabs: [AXRef] = []
+    /// The app whose window of the work is gone.
+    var closedIn: Int32?
     /// When the person last clicked or used a shortcut in each app.
     private var pressesOfPerson: [Int32: Double] = [:]
     func lastPress(in pid: Int32) -> Double { withLock { pressesOfPerson[pid] ?? 0 } }
+    /// The person went to this app: from the Dock, by a gesture or by a shortcut.
+    func notePress(in pid: Int32) { withLock { pressesOfPerson[pid] = LiveClock.nowMs() } }
+    private var isBehindWork: Bool { withLock { workWindowValue } != nil }
     private var oldSettingsPageValue: String?
     /// Where the last request worked behind, and the app the person was in.
     var endedBehind: (pid: Int32, personApp: Int32?, atMs: Double)?
@@ -3026,10 +3035,12 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             let presses = event.type == .leftMouseDown || event.type == .keyDown
                 && (!event.flags.isDisjoint(with: [.maskCommand, .maskControl, .maskAlternate]) || [36, 76].contains(event.keyCode))
             let front = presses ? NSWorkspace.shared.frontmostApplication?.processIdentifier : nil
+            // A click into a window behind goes to that app, which is not in front yet.
+            let clicked = event.type == .leftMouseDown && isBehindWork ? Behind.owner(at: event.location) : nil
             withLock {
                 lastPersonInputMs = LiveClock.nowMs()
                 if presses { personSwitchMs = lastPersonInputMs }
-                if let front { pressesOfPerson[front] = lastPersonInputMs }
+                for pid in [front, clicked].compactMap({ $0 }) { pressesOfPerson[pid] = lastPersonInputMs }
             }
         }
         guard let active = withLock({ request }) else { return }
@@ -3987,6 +3998,14 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         }
     }
 
+    /// A shortcut for this app alone, whichever one is in front.
+    func pressIn(_ pid: Int32, _ combo: KeyCombo) {
+        guard let poster = liveInput().poster as? CGEventPoster else { return }
+        poster.aim(at: pid)
+        defer { poster.aim(at: behindApp?.pid) }
+        liveInput().press(combo)
+    }
+
     func typeKeys(_ text: String) {
         let poster = liveInput().poster as? CGEventPoster
         if let behind = behindApp { poster?.aim(at: behind.pid) }
@@ -4215,7 +4234,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             return LivePostResult(ok: false, message: refusal)
         }
         // Asked again with each step: the person can go to another window between a look and a click.
-        let theirs = active.isGuided && liveAX ? followWindow(pid: pid) : nil
+        // To open something is the way back to a page of its own.
+        let opens = switch action { case .open, .openURL: true; default: false }
+        let theirs = active.isGuided && liveAX && !opens ? followWindow(pid: pid) : nil
         if case .tab? = theirs { return LivePostResult(ok: false, message: theirs?.refusal ?? "") }
         if active.isGuided, liveAX { let start = StepStart(ms: LiveClock.nowMs(), pid: pid, window: focusedWindow(of: pid)); withLock { stepStart = start } }
         let copies = NSPasteboard.general.changeCount
@@ -4324,11 +4345,12 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                     return LivePostResult(ok: false, message: "the old text could not be selected, and nothing was typed: try again, or use `select` with its words")
                 }
             }
-            if combo.keys == "cmd+w", liveAX, active.isGuided, PirxCore.isBrowserApp(active.withLock { $0.expectedAppName }), let closed = AXActions.closeTab(pid: pid_t(pid), byMenu: theirs == nil) {
+            if combo.keys == "cmd+w", liveAX, active.isGuided, PirxCore.isBrowserApp(active.withLock { $0.expectedAppName }), let closed = AXActions.closeTab(pid: pid_t(pid), byKeys: theirs == nil, key: { pressIn(pid, combo) }) {
                 // An empty window opened for the work goes as well.
                 if closed, let opened = withLock({ openedWindow }), AXActions.exists(opened), pageHost(in: opened) == nil {
                     AXActions.closeWindow(opened)
-                    (workWindow, openedWindow) = (nil, nil)
+                    workWindow = nil
+                    withLock { (openedWindow, closedIn) = (nil, pid) }
                 }
                 return LivePostResult(ok: closed, message: closed ? "closed the tab" : "the tab is still there: it may ask whether to leave the page, `look`")
             }
@@ -4563,6 +4585,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         configuration.activates = !opensBehind
         do {
             _ = try await NSWorkspace.shared.open([url], withApplicationAt: app, configuration: configuration)
+            await giveWindowBack()
             return true
         } catch {
             return false
@@ -5031,6 +5054,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         turn.fragment = active.fragment
         turn.staysBehind = active.isUnattended || Self.asksForBehind(active.info.text)
         workWindow = nil
+        withLock { (workTabs, closedIn, stepStart, justOpened, openedWindow, windowToGiveBack) = ([], nil, nil, nil, nil, nil) }
         active.claude = turn
         send(.stepsUpdated([]))
         if let asked = nextCalibration {
@@ -5060,7 +5084,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             guard !window.isError, self.place(pid: target.pid)?.key == place.key else { return fail(active, "To miejsce nie jest już na wierzchu.") }
             let shortcuts = AppHints.mayLearn(from: place.bundleId) ? menuShortcuts(pid: target.pid) : []
             if withLock({ defer { isLearning = false }; return isLearning }) { brain.interrupt() }
-            brain.ask(AppMaps.question(place, window: window.text, shortcuts: shortcuts)) { event in
+            brain.ask(AppMaps.question(place, window: await withoutSecrets(window).text, shortcuts: shortcuts)) { event in
                 switch event {
                 case .text, .using: break
                 case .done(let text): turn.put(.finished(text))
@@ -5089,6 +5113,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// Give the request to the model, with what is on the screen now.
     private func askBrain(_ active: ActiveRequest, turn: ClaudeTurn, target: TargetInfo, window: AgentReply, brain: any Brain, more: String) async {
         var more = more
+        let window = await withoutSecrets(window)
         if asksForClipboard(active.info.text) { more = "\n\nWynik trafi do schowka: odpowiedz samym tekstem do wklejenia, bez komentarza." + more }
         if givesClipboard(active.info.text), let copied = clipboardText() {
             more = "\n\n<schowek>\n\(copied.prefix(8000))\n</schowek>" + more
