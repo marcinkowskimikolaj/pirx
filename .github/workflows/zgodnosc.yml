@@ -1,0 +1,57 @@
+name: Starsze macOS
+
+# Gotowa aplikacja z wydania na każdym obsługiwanym macOS: podpis, start, serwer MCP i okna.
+# Bez klikania: maszyny GitHuba nie mają kto nadać Dostępności.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      wydanie:
+        description: Znacznik wydania, np. v1.0.0
+        required: true
+
+permissions:
+  contents: write # szkic wydania widać tylko z tym prawem
+
+jobs:
+  uruchom:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - name: Pobierz i otwórz DMG
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.wydanie || github.event.release.tag_name }}
+        run: |
+          sw_vers
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.dmg' -p SHA256SUMS
+          grep dmg SHA256SUMS | shasum -a 256 -c -
+          hdiutil attach -quiet -mountpoint /tmp/dmg *.dmg
+          ditto /tmp/dmg/Pirx.app /Applications/Pirx.app
+          codesign --verify --deep --strict /Applications/Pirx.app
+      - name: Serwer MCP odpowiada
+        run: |
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | /Applications/Pirx.app/Contents/MacOS/Pirx --mcp | tee /tmp/mcp.txt | cut -c1-300
+          grep -q '"name":"pirx"' /tmp/mcp.txt && grep -q '"look"' /tmp/mcp.txt
+      - name: Okna się rysują
+        run: |
+          /Applications/Pirx.app/Contents/MacOS/Pirx --podglad /tmp/okna
+          ls /tmp/okna/u-start.png
+      - name: Aplikacja działa po starcie
+        run: |
+          open /Applications/Pirx.app
+          sleep 12
+          pgrep -x Pirx || { ls ~/Library/Logs/DiagnosticReports; exit 1; }
+          screencapture -x /tmp/okna/ekran.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: okna-${{ matrix.os }}
+          path: /tmp/okna
+          retention-days: 7
