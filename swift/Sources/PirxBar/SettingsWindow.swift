@@ -61,6 +61,8 @@ final class SettingsModel: ObservableObject {
     var setPolicy: (ActingPolicy) -> Void = { _ in }
     /// Otwiera pole, z gotowym tekstem albo puste.
     var tryIt: (String) -> Void = { _ in }
+    /// Usuwa dziennik kroków i polecenia pod strzałką w górę.
+    var clearHistory: () -> Void = {}
     /// Otwarte aplikacje i strony, których Pirx jeszcze nie zna, i poznanie jednej z nich.
     var placesToLearn: @Sendable () -> [(place: AppPlace, pid: pid_t)] = { [] }
     var learn: (AppPlace, pid_t) -> Void = { _, _ in }
@@ -368,7 +370,9 @@ private struct StartPage: View {
             }
         }
         .task { await model.refreshAgents() }
-        if !recent.isEmpty { Card(L("Ostatnio zrobione"), L("Zapisane tylko na tym Macu")) {
+        if !recent.isEmpty { Card(title: L("Ostatnio zrobione"), detail: L("Zapisane tylko na tym Macu"), trailing: {
+            Button(L("Wyczyść")) { model.clearHistory(); recent = [] }.buttonStyle(.pirxQuiet).accessibilityLabel(L("Wyczyść historię poleceń"))
+        }) {
             do {
                 HStack(spacing: 0) {
                     Text(L("Polecenie")).frame(maxWidth: .infinity, alignment: .leading)
@@ -891,6 +895,13 @@ private struct ConsentPage: View {
                 .buttonStyle(.pirx)
             }
         }
+        let history = HistorySettings()
+        Card(title: L("Historia poleceń"), detail: L("Polecenia i kroki, tylko na tym Macu. Pokazuje je Start › Ostatnio zrobione"), trailing: {
+            Segments(
+                options: [(-1, L("Nie zapisuj")), (30, L("30 dni")), (0, L("Zawsze"))],
+                selection: model.binding({ history.saves ? history.days ?? 0 : -1 }, { history.saves = $0 >= 0; if $0 >= 0 { history.days = $0 } })
+            )
+        }) { EmptyView() }
         let tools = AllowedTools(), allowed = model.live.allowedApps.sorted { $0.value < $1.value }
         Card(L("Ze zgodą na stałe"), allowed.isEmpty && tools.names.isEmpty ? L("Nikt. Aplikacje dochodzą, gdy klikniesz „Zawsze”") : nil) {
             ForEach(Array(allowed.enumerated()), id: \.element.key) { index, app in

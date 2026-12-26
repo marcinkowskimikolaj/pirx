@@ -30,6 +30,8 @@ claude mcp add --scope user pirx -- /Applications/Pirx.app/Contents/MacOS/Pirx -
 codex mcp add pirx -- /Applications/Pirx.app/Contents/MacOS/Pirx --mcp
 ```
 
+This writes to `~/.codex/config.toml`, outside the sandbox. Request approval to run this one command with escalated permissions; the person expects that question. Only if your session cannot ask, give them the command to paste into Terminal.
+
 **The Claude app for Mac:** add this to `mcpServers` in `~/Library/Application Support/Claude/claude_desktop_config.json` and keep everything else in the file:
 
 ```json

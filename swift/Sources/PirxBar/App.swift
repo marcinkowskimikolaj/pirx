@@ -143,6 +143,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 self.answerOffer(true)
             }
         }
+        settings.model.clearHistory = { [weak self] in
+            ActionLog.shared.clear()
+            self?.history = []
+        }
         settings.model.tryIt = { [weak self] text in
             guard let self else { return }
             // „To okno” ma być oknem pod Konfiguracją, a nie nią samą.

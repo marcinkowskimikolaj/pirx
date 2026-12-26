@@ -79,9 +79,20 @@ import Testing
         #expect(log.entries().map(\.request) == ["kept"])
     }
 
+    @Test("Until the person chooses, a month is kept; clearing empties it")
+    func historyByDefault() {
+        let log = makeLog(makeDefaults())
+        for age in [31.0, 29] { log.record(entry("\(Int(age))", daysAgo: age)) }
+        log.expire()
+        #expect(log.entries().map(\.request) == ["29"])
+        log.clear()
+        #expect(log.entries().isEmpty)
+    }
+
     @Test("Old entries go when a limit is set, recent ones stay in order")
     func historyExpires() {
         let defaults = makeDefaults()
+        HistorySettings(defaults: defaults).days = nil
         let log = makeLog(defaults)
         for (name, age) in [("old", 40.0), ("week", 8), ("day", 2), ("now", 0)] {
             log.record(entry(name, daysAgo: age))

@@ -67,10 +67,10 @@ public struct HistorySettings: @unchecked Sendable {
         nonmutating set { defaults.set(newValue, forKey: Self.savesKey) }
     }
 
-    /// Entries older than this many days are deleted; nil keeps them all.
+    /// Entries older than this many days are deleted; nil keeps them all. Thirty until the person chooses.
     public var days: Int? {
         get {
-            let days = defaults.integer(forKey: Self.daysKey)
+            let days = defaults.object(forKey: Self.daysKey) as? Int ?? 30
             return days > 0 ? days : nil
         }
         nonmutating set { defaults.set(newValue ?? 0, forKey: Self.daysKey) }

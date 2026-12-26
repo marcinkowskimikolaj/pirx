@@ -27,6 +27,8 @@ macOS may also ask once whether Pirx may control an app with a script, or open y
 
 Under Settings › **Permissions** you can switch **New app** to **Works without asking**. Sending, deleting and buying still wait for your click. There you also see the apps that are always allowed and can add apps Pirx should stay out of.
 
+Under **History of requests** you choose how long Pirx remembers your requests and steps: **Off**, **30 days** (the default) or **Always**. **Clear** on the Start page removes them at once.
+
 If you ask to be unsubscribed or to open an account, Pirx does not ask again at the button that does exactly that.
 
 ## Claude Code, Codex and the Claude app
@@ -54,7 +56,7 @@ Only a **real click**. Neither the model nor a page in the browser can fake it. 
 | file names when you ask to find a file; the clipboard when you mention it | the same |
 | a picture of the window when text is not enough | the same |
 | speech transcribed by Parakeet or Whisper | stays on the Mac |
-| log of steps, remembered ways | stay on the Mac |
+| log of steps (30 days by default), remembered ways | stay on the Mac |
 | maps, hints and your rules for places | kept on the Mac; the model gets those for the place it works in |
 | the key of your own model | in Pirx's keychain; sent only to the address you entered |
 | passwords and authenticator keys | in Pirx's keychain; a password or code goes only to the site of its account |

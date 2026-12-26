@@ -30,7 +30,7 @@ Przewodniki: [Pierwsze pięć minut](start.md), [Codzienne drobiazgi](przewodnik
 | **Zatrzymanie i wznowienie.** | Esc albo **Zatrzymaj**; po przejęciu myszy **Wznów** | Pirx odróżnia Twoje ruchy od swoich. Gdy ruszysz myszą albo zaczniesz pisać w jego aplikacji, robi przerwę. |
 | **Cofnięcie ostatniego kroku.** | **Cofnij** przy odpowiedzi | Pojawia się po wpisaniu tekstu, zamknięciu karty i przeniesieniu do Kosza. Pirx używa skrótu cofania tej aplikacji. |
 | **Poprzednie polecenia strzałką.** | strzałka w górę w polu | Pole pamięta polecenia od uruchomienia Pirxa. |
-| **Ostatnio zrobione.** Lista poleceń z wynikiem i godziną. | **Start › Ostatnio zrobione**; kliknięcie wstawia polecenie do pola | Dziennik kroków leży w pliku na tym Macu. |
+| **Ostatnio zrobione.** Lista poleceń z wynikiem i godziną. | **Start › Ostatnio zrobione**; kliknięcie wstawia polecenie do pola | Dziennik kroków leży w pliku na tym Macu, 30 dni. **Wyczyść** usuwa go od razu, a **Zgody › Historia poleceń** ustala, jak długo zostaje i czy w ogóle powstaje. |
 | **Rozmowa.** Kolejne polecenie może nawiązywać do poprzedniego. | wpisz odpowiedź pod wynikiem; od zera: menu ikony › **Nowa rozmowa** | Model pamięta poprzednie polecenia. Po 15 minutach przerwy zaczyna od nowa. |
 
 ## Praca w tle
