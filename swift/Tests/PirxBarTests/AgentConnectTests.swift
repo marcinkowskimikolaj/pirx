@@ -22,6 +22,26 @@ import Testing
         #expect(AgentInstaller.codexEntry("[mcp_servers.pirx2]\ncommand = \"x\"") == nil)
     }
 
+    @Test("The file of the Claude app keeps all else that is in it, and a broken one is left alone")
+    func claudeApp() throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: "pirx-connect-\(UUID().uuidString)"), folder = home.appending(path: "Library/Application Support/Claude")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let file = folder.appending(path: "claude_desktop_config.json")
+        try Data(#"{"mcpServers":{"inny":{"command":"/x"}},"scale":2}"#.utf8).write(to: file)
+        var installer = AgentInstaller(home: home, environment: [:], folders: [])
+        installer.hasClaudeApp = { true }
+        #expect(installer.state(of: .claudeApp, executable: app) == .found)
+        try installer.connect(.claudeApp, executable: app)
+        #expect(installer.state(of: .claudeApp, executable: app) == .added)
+        try installer.remove(.claudeApp)
+        let left = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        #expect(left["scale"] as? Int == 2 && (left["mcpServers"] as? [String: Any])?.keys.sorted() == ["inny"])
+        try Data("{ zepsuty".utf8).write(to: file)
+        #expect(throws: (any Error).self) { try installer.connect(.claudeApp, executable: app) }
+        #expect(try String(contentsOf: file, encoding: .utf8) == "{ zepsuty")
+    }
+
     @Test("Claude Code is changed with its own command, and an old entry goes first")
     func command() throws {
         let home = FileManager.default.temporaryDirectory.appending(path: "pirx-connect-\(UUID().uuidString)"), bin = home.appending(path: "bin")

@@ -33,7 +33,7 @@ Codes and links arrive there when the agent opens an account or signs in. Best u
 
 | Mailbox | What to do |
 |---|---|
-| Gmail in the browser | Sign in to it in your browser and enter just the address. Pirx opens it in a tab of its own, takes the code and closes the tab. |
+| Gmail in the browser | Enter the address. Sign in to it once in your browser, or enter the password too and Pirx signs in by itself. It opens the mailbox in a tab of its own, takes the code and closes the tab. |
 | Other, over IMAP | Enter the address and password. Gmail, iCloud and Yahoo need an app password from your account settings. |
 
 ## Ask for a new account

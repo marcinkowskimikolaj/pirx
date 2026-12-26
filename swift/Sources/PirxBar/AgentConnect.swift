@@ -1,14 +1,22 @@
-import Foundation
+import AppKit
+import PirxCore
 
 // ---------------------------------------------------------------------------
 // Konfiguracja › Dodatki › Inni agenci: adds Pirx to Claude Code and Codex.
-// Both have a command for it, so their files are only read here.
+// Both have a command for it, so their files are only read here. The Claude app
+// has none: its file gets one entry, and all else in it stays.
 // ---------------------------------------------------------------------------
 
 enum AgentClient: String, CaseIterable, Identifiable, Sendable {
-    case claudeCode, codex
+    case claudeCode, codex, claudeApp
     var id: Self { self }
-    var name: String { self == .claudeCode ? "Claude Code" : "Codex" }
+    var name: String {
+        switch self {
+        case .claudeCode: "Claude Code"
+        case .codex: "Codex"
+        case .claudeApp: L("Claude, aplikacja na Maca")
+        }
+    }
 }
 
 enum AgentConnection: Equatable, Sendable {
@@ -29,23 +37,41 @@ struct AgentInstaller: Sendable {
     /// Folders with commands; an app does not get the PATH of the Terminal.
     var folders: [URL]?
     var timeout: TimeInterval = 30
+    var hasClaudeApp: @Sendable () -> Bool = { NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.anthropic.claudefordesktop") != nil }
 
     func state(of client: AgentClient, executable: String) -> AgentConnection {
-        guard tool(client) != nil else { return .missing }
+        guard client == .claudeApp ? hasClaudeApp() : tool(client) != nil else { return .missing }
         return entry(of: client) == Entry(command: executable, servesAgents: true) ? .added : .found
     }
 
     /// Adds Pirx, in place of an old entry.
     func connect(_ client: AgentClient, executable: String) throws {
-        if entry(of: client) != nil { try run(client, removal(client)) }
-        try run(client, addition(client, executable: executable))
+        if client == .claudeApp { try write(["command": executable, "args": ["--mcp"]]) } else {
+            if entry(of: client) != nil { try run(client, removal(client)) }
+            try run(client, addition(client, executable: executable))
+        }
         // The settings count, not what the command says.
         guard state(of: client, executable: executable) == .added else { throw AgentConnectError() }
     }
 
     func remove(_ client: AgentClient) throws {
-        try run(client, removal(client))
+        if client == .claudeApp { try write(nil) } else { try run(client, removal(client)) }
         guard entry(of: client) == nil else { throw AgentConnectError() }
+    }
+
+    /// Pirx in the file of the Claude app; nil takes it out. A file that cannot be read is left alone.
+    private func write(_ entry: [String: Any]?) throws {
+        let file = file(of: .claudeApp)
+        var settings: [String: Any] = [:]
+        if FileManager.default.fileExists(atPath: file.path) {
+            guard let there = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any], there["mcpServers"] == nil || there["mcpServers"] is [String: Any] else { throw AgentConnectError() }
+            settings = there
+        }
+        var servers = settings["mcpServers"] as? [String: Any] ?? [:]
+        servers["pirx"] = entry
+        settings["mcpServers"] = servers
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONSerialization.data(withJSONObject: settings, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]).write(to: file, options: .atomic)
     }
 
     private func addition(_ client: AgentClient, executable: String) -> [String] {
@@ -128,6 +154,7 @@ struct AgentInstaller: Sendable {
         return switch client {
         case .claudeCode: (folder("CLAUDE_CONFIG_DIR") ?? home).appending(path: ".claude.json")
         case .codex: (folder("CODEX_HOME") ?? home.appending(path: ".codex")).appending(path: "config.toml")
+        case .claudeApp: home.appending(path: "Library/Application Support/Claude/claude_desktop_config.json")
         }
     }
 

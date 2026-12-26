@@ -17,7 +17,7 @@ You work in the terminal with Claude Code or Codex and something has to be set o
    | **Ask** | you click to allow a new app, and sending, deleting and buying |
    | **Don't ask** | they do what you ask in the terminal without questions; you confirm only payments and closing an account |
 
-2. Both programs now show below. Click **Connect** next to Claude Code, Codex or both.
+2. The programs now show below: Claude Code, Codex and the Claude app for Mac. Click **Connect** next to those you use. Open the Claude app again afterwards.
 3. Start a new session and just ask:
 
    > Move my Dock to the left and turn off the animation of opening apps.

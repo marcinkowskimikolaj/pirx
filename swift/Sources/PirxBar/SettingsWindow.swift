@@ -1010,6 +1010,8 @@ private struct AgentsCard: View {
     private func detail(_ client: AgentClient) -> String {
         if failed == client { return L("Nie udało się. Spróbuj jeszcze raz") }
         return switch states[client] {
+        case .added? where client == .claudeApp: L("Podłączony. Zamknij i otwórz aplikację Claude, potem poproś o coś na Macu")
+        case .found? where client == .claudeApp: L("Podłącz raz i otwórz aplikację Claude od nowa")
         case .added?: L("Podłączony. Działa w każdej nowej sesji, wystarczy poprosić o coś na Macu")
         case .found?: L("Podłącz raz i zacznij nową sesję")
         case .missing?: L("Nie ma go na tym Macu")

@@ -38,12 +38,12 @@ struct AccountsPage: View {
             if mailbox == nil, isAddingMail {
                 VStack(alignment: .leading, spacing: 12) {
                     Segments(options: [(true, L("Gmail w przeglądarce")), (false, L("Inna, przez IMAP"))], selection: $isInBrowser)
-                    Text(isInBrowser ? L("Zaloguj się na tę skrzynkę w przeglądarce. Pirx otworzy ją w tle, znajdzie kod, wpisze go i zamknie kartę. Hasła tu nie potrzeba.")
+                    Text(isInBrowser ? L("Pirx otworzy skrzynkę w Twojej przeglądarce, znajdzie kod, wpisze go i zamknie kartę. Zaloguj się na nią raz albo podaj hasło, a Pirx zrobi to sam.")
                         : L("Pirx czyta pocztę wprost z serwera. Gmail, iCloud i Yahoo wymagają do tego hasła aplikacji, które tworzysz w ustawieniach konta."))
                         .font(Look.sans(12)).foregroundStyle(Look.muted).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
                         Field(label: L("Adres"), prompt: "agent@gmail.com", text: $address, showsLabel: true)
-                        if !isInBrowser { Field(label: L("Hasło aplikacji"), prompt: L("Hasło aplikacji"), text: $mailPassword, showsLabel: true, isSecret: true) }
+                        Field(label: isInBrowser ? L("Hasło") : L("Hasło aplikacji"), prompt: isInBrowser ? L("Opcjonalnie") : L("Hasło aplikacji"), text: $mailPassword, showsLabel: true, isSecret: true)
                     }
                     if !isInBrowser { Field(label: L("Serwer"), prompt: Mailbox.server(for: address).isEmpty ? L("Serwer IMAP") : Mailbox.server(for: address), text: $server, showsLabel: true) }
                     HStack(spacing: 8) {
@@ -174,6 +174,13 @@ struct AccountsPage: View {
         var new = Mailbox(address: address, server: isInBrowser ? "" : server)
         new.isInBrowser = isInBrowser
         Vault.saveMail(new, password: isInBrowser ? "" : mailPassword)
+        // Wylogowany z Gmaila Pirx loguje się jak na każde inne konto.
+        if isInBrowser, !mailPassword.isEmpty {
+            let there = Vault.shared.accounts.first { $0.host == "google.com" && $0.user.lowercased() == address.lowercased() }
+            Vault.shared.save(there ?? VaultAccount(name: L("Skrzynka agenta"), host: "google.com", user: address), password: mailPassword)
+            accounts = Vault.shared.accounts
+        }
+        let signsIn = isInBrowser && !mailPassword.isEmpty
         mailState = .running
         Task {
             if let problem = await Vault.checkMail() {
@@ -181,7 +188,7 @@ struct AccountsPage: View {
                 mailState = .failed(problem)
             } else {
                 clearMail()
-                (mailbox, mailState) = (Vault.mailbox, .works(Vault.mailbox?.isInBrowser == true ? L("Zapisana. Musisz być na nią zalogowany w przeglądarce") : L("Skrzynka działa")))
+                (mailbox, mailState) = (Vault.mailbox, .works(Vault.mailbox?.isInBrowser == true ? (signsIn ? L("Zapisana. Gdy trzeba, Pirx sam się na nią zaloguje") : L("Zapisana. Zaloguj się na nią w przeglądarce")) : L("Skrzynka działa")))
             }
         }
     }

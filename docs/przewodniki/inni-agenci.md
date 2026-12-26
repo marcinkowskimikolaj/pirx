@@ -17,7 +17,7 @@ Pracujesz w terminalu z Claude Code albo Codexem i trzeba coś ustawić na Macu:
    | **Pytają** | klikasz zgodę na nową aplikację oraz na wysłanie, usunięcie i zakup |
    | **Działają same** | robią, o co prosisz w terminalu, bez pytań; klikasz tylko zgodę na płatność i zamknięcie konta |
 
-2. Po wyborze pod spodem pojawią się oba programy. Kliknij **Podłącz** przy Claude Code, przy Codexie albo przy obu.
+2. Po wyborze pod spodem pojawią się programy: Claude Code, Codex i aplikacja Claude na Maca. Kliknij **Podłącz** przy tych, których używasz. Aplikację Claude otwórz potem od nowa.
 3. Zacznij nową sesję i poproś zwyczajnie:
 
    > Ustaw mi Dock po lewej i wyłącz animację otwierania aplikacji.

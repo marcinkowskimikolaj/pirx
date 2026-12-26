@@ -35,7 +35,7 @@ Na skrzynkę przychodzą kody i linki, gdy agent zakłada konto albo się loguje
 
 | Skrzynka | Co zrobić |
 |---|---|
-| Gmail w przeglądarce | Zaloguj się na nią w przeglądarce i podaj sam adres. Pirx otwiera ją w osobnej karcie, bierze kod i kartę zamyka. |
+| Gmail w przeglądarce | Podaj adres. Zaloguj się na nią raz w przeglądarce albo wpisz też hasło, a Pirx zaloguje się sam. Otwiera ją w osobnej karcie, bierze kod i kartę zamyka. |
 | Inna, przez IMAP | Podaj adres i hasło. Gmail, iCloud i Yahoo wymagają tu hasła aplikacji z ustawień konta. |
 
 ## Poproś o nowe konto
