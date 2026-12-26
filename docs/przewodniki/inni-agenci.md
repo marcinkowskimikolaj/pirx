@@ -50,6 +50,18 @@ Przy pierwszej prośbie Twojego AI Pirx zapyta, czy może ono pracować na Twoim
 
 ## O co możesz poprosić
 
+Tak wygląda praca w terminalu. Piszesz zwykłe zdania, a AI samo wywołuje Pirxa:
+
+```text
+> Policz w Kalkulatorze na moim Macu 17 procent z 340
+  pirx: open Kalkulator, steps, done
+  Kalkulator pokazuje 57,8.
+
+> A teraz dodaj tam do tego 100
+  pirx: steps, look, steps, done
+  Po dodaniu 100 Kalkulator pokazuje 157,8.
+```
+
 ![Claude Code przełącza Maca na ciemny wygląd przez Pirxa](../obrazy/claude-code.gif)
 
 - „Ustaw mi Dock po lewej i wyłącz animację otwierania aplikacji”.

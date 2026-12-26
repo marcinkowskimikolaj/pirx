@@ -47,6 +47,18 @@ Wolisz jedno kliknięcie? Naciśnij **Połącz** przy Claude Code, Codexie albo 
 
 <p align="center"><sub>Nagranie przyspieszone 1,5 raza.</sub></p>
 
+Tak wygląda praca w terminalu. Piszesz zwykłe zdania, a AI samo wywołuje Pirxa:
+
+```text
+> Policz w Kalkulatorze na moim Macu 17 procent z 340
+  pirx: open Kalkulator, steps, done
+  Kalkulator pokazuje 57,8.
+
+> A teraz dodaj tam do tego 100
+  pirx: steps, look, steps, done
+  Po dodaniu 100 Kalkulator pokazuje 157,8.
+```
+
 O co możesz poprosić w trakcie rozmowy:
 
 - „Ustaw mi Dock po lewej i wyłącz animację otwierania aplikacji”.

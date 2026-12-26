@@ -58,6 +58,18 @@ Start a **new session**, because tools load when a session begins. Quit the Clau
 
 > Move my Dock to the left.
 
+This is what it looks like in a terminal. You write plain sentences, and the AI calls Pirx by itself:
+
+```text
+> Work out 17 percent of 340 in Calculator on my Mac
+  pirx: open Calculator, steps, done
+  Calculator shows 57.8.
+
+> Now add 100 to that
+  pirx: steps, look, steps, done
+  With 100 added, Calculator shows 157.8.
+```
+
 ![Claude Code switches the Mac to dark mode through Pirx](../obrazy/claude-code.gif)
 
 ## What to ask for

@@ -32,7 +32,19 @@ Already in Pirx? Go to Settings › **Add-ons** › Claude Code and Codex:
 
 There you also choose **how much you allow**: only reading, asking you about important steps, or working without questions. If you pasted the text from this page, Pirx asks the first time your AI turns up: click **Allow**. Prefer the terminal? [Two commands](docs/en/claude-code-codex.md#3-use-the-terminal)
 
-Then start a new session and ask:
+This is what it looks like in a terminal. You write plain sentences, and the AI calls Pirx by itself:
+
+```text
+> Work out 17 percent of 340 in Calculator on my Mac
+  pirx: open Calculator, steps, done
+  Calculator shows 57.8.
+
+> Now add 100 to that
+  pirx: steps, look, steps, done
+  With 100 added, Calculator shows 157.8.
+```
+
+Start a new session and ask, for example:
 
 - "Move my Dock to the left and switch to dark mode."
 - "Turn on tap to click for my trackpad."
