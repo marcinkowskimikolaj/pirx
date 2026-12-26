@@ -68,8 +68,12 @@ enum Everyday: Equatable {
         case .picture:
             let name = L("Zrzut \(Date().formatted(.verbatim("\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits) \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)).\(minute: .twoDigits).\(second: .twoDigits)", locale: nil, timeZone: .current, calendar: .current))).png")
             let file = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask)[0].appendingPathComponent(name)
+            guard CGPreflightScreenCaptureAccess() else {
+                DragHelp.shared.askForPictures()
+                return L("Do tego Pirx musi widzieć obraz ekranu. Przeciągnij jego ikonę na listę, która się właśnie otworzyła, i spróbuj jeszcze raz.")
+            }
             _ = await Self.output(of: "/usr/sbin/screencapture", ["-x", file.path])
-            return FileManager.default.fileExists(atPath: file.path) ? L("Na Biurku: \(name)") : L("Nie udało się. Włącz „Obraz okna” w Konfiguracji, w części Zgody.")
+            return FileManager.default.fileExists(atPath: file.path) ? L("Na Biurku: \(name)") : L("Nie udało się.")
         case .remember(let fact):
             let line = fact.prefix(1).uppercased() + fact.dropFirst()
             prefs.about = prefs.about.isEmpty ? line : prefs.about + "\n" + line

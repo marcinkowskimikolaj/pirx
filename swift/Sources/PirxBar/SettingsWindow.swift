@@ -873,8 +873,7 @@ private struct ConsentPage: View {
                 Pill(text: model.screen ? L("Włączone") : L("Brak"), tone: model.screen ? .good : .plain)
                 if !model.screen { Button(L("Uruchom ponownie")) { model.permissions.relaunch() }.buttonStyle(.pirx) }
                 Button(model.screen ? L("Pokaż") : L("Włącz")) {
-                    if !model.screen { model.permissions.requestScreenRecording() }
-                    model.permissions.openScreenRecordingSettings()
+                    if model.screen { model.permissions.openScreenRecordingSettings() } else { DragHelp.shared.askForPictures() }
                 }
                 .buttonStyle(.pirx)
             }

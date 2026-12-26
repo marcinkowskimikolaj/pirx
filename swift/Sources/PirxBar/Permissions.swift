@@ -81,23 +81,6 @@ public final class Permissions: @unchecked Sendable {
     }
     var openPane: (String) -> Void = { NSWorkspace.shared.open(URL(string: $0)!) }
 
-    /// Ask macOS to register Pirx for screen capture.
-    ///
-    /// `CGRequestScreenCaptureAccess()` alone no longer registers an app on
-    /// recent macOS (observed: no prompt and no entry in "Screen & System
-    /// Audio Recording" for this menu-bar app). Asking ScreenCaptureKit for
-    /// shareable content is what makes TCC show its prompt and add Pirx
-    /// to the list, so do both. The system prompt carries its own "Open
-    /// System Settings" button; opening the pane ourselves would cover it.
-    /// The grant only applies after a relaunch (`CGPreflightScreenCaptureAccess`
-    /// is cached per process).
-    public func requestScreenRecording() {
-        _ = CGRequestScreenCaptureAccess()
-        Task.detached(priority: .userInitiated) {
-            _ = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-        }
-    }
-
     /// Prompt for the microphone (AVCaptureDevice's own dialog).
     public func requestMicrophone() async -> Bool {
         await AVCaptureDevice.requestAccess(for: .audio)

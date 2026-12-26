@@ -162,6 +162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         // Kilka poleceń rozdzielonych „;;” wykonuje się po kolei, z pomiarem czasu.
         if arguments.contains("--kalibracja") { calibrateNow() }
+        if arguments.contains("--przeciagnij") { DragHelp.shared.show { false } }
         if let requests = argument("--polecenie") { measure(requests.components(separatedBy: ";;")) }
     }
 
@@ -381,8 +382,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private func askAboutFragment() {
         guard !model.isAdding, !panel.isVisible || model.state.takesText, !isPicking else { return }
         guard CGPreflightScreenCaptureAccess() else {
+            DragHelp.shared.askForPictures()
             panel.show(typing: false)
-            return model.state = .answer(request: L("Fragment ekranu"), text: L("Najpierw włącz „Obraz okna” w Konfiguracji, w części Zgody."), isError: true, isFinal: true)
+            return model.state = .answer(request: L("Fragment ekranu"), text: L("Do tego Pirx musi widzieć obraz ekranu. Przeciągnij jego ikonę na listę, która się właśnie otworzyła, i spróbuj jeszcze raz."), isError: true, isFinal: true)
         }
         close()
         isPicking = true

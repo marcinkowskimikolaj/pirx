@@ -8,4 +8,4 @@ Dla rzeczy, których nie da się zaznaczyć jak tekstu: wykres, skan, komunikat 
 
 **Sam tekst?** Wpisz `skopiuj tekst`. Pirx rozpozna go na tym Macu, bez pytania modelu, i włoży do schowka. Za pierwszym razem po instalacji macOS przygotowuje rozpoznawanie, co trwa do minuty; potem ułamek sekundy.
 
-Potrzebny jest dostęp do obrazu okna: Konfiguracja › Zgody › Obraz okna. Do modelu trafia tylko obrysowany fragment i treść okna na wierzchu.
+Za pierwszym razem Pirx otworzy listę „Nagrywanie ekranu” i pokaże obok swoją ikonę: przeciągnij ją na listę. macOS nie pozwala aplikacji dopisać się tam samej. Do modelu trafia tylko obrysowany fragment i treść okna na wierzchu.

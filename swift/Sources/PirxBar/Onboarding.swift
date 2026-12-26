@@ -167,17 +167,6 @@ struct SetupView: View {
             if !model.accessibility {
                 Text(L("Otworzą się Ustawienia systemowe. Włącz przełącznik przy Pirxie i wróć tutaj: ten krok zaznaczy się sam.")).font(Look.sans(12)).foregroundStyle(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
-            Card(L("Do wyboru")) {
-                Row(logo: .svg("eye"), name: L("Obraz okna (Nagrywanie ekranu)"), detail: L("Tylko dla rysunków, map i gier, w których nie ma tekstu do przeczytania"), isFirst: true) {
-                    if model.screen { Pill(text: L("Włączone"), tone: .good) } else {
-                        Button(L("Włącz")) {
-                            model.permissions.requestScreenRecording()
-                            model.permissions.openScreenRecordingSettings()
-                        }
-                        .buttonStyle(.pirx)
-                    }
-                }
-            }
         case .brain: BrainPage(model: model, isEmbedded: true)
         case .voice: VoicePage(model: model, store: .shared, isEmbedded: true)
         case .consent: consent
