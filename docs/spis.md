@@ -1,0 +1,77 @@
+# Spis poleceń i plików
+
+<!-- Plik tworzy scripts/spis.py. Nie zmieniaj go ręcznie. -->
+
+## Skróty
+
+| Skrót | Co robi |
+|---|---|
+| ⌥ Spacja krótko | otwiera pole; w trakcie pracy: dopowiedzenie |
+| ⌥ Spacja przytrzymana | słucha, dopóki trzymasz |
+| ⇧⌥ Spacja | pyta o obrysowany fragment ekranu |
+| Esc | zatrzymuje pracę albo zamyka odpowiedź |
+| Esc dwa razy w ciągu sekundy | zatrzymuje pracę w tle |
+
+Zamiast ⌥ Spacji możesz wybrać ⌃ Spację albo ⇧⌘ Spację: Konfiguracja › Start.
+
+## Polecenia od ręki
+
+Te działają od razu, bez pytania modelu. Wielkość liter i polskie znaki nie mają znaczenia; „proszę" i „teraz" można dodać.
+
+| Powiedz albo wpisz | Co robi |
+|---|---|
+| zamknij kartę, zamknij zakładkę | zamyka kartę |
+| nowa karta, otwórz nową kartę, nowa zakładka, otwórz nową zakładkę | otwiera kartę |
+| zamknij okno | zamyka okno |
+| nowe okno, otwórz nowe okno | otwiera okno |
+| odśwież, odśwież stronę, przeładuj, przeładuj stronę | odświeża stronę |
+| wstecz, wróć, cofnij stronę, poprzednia strona | wraca |
+| dalej, do przodu, następna strona | idzie dalej |
+| przewiń, przewiń w dół, przewiń niżej, w dół, niżej | przewija w dół |
+| przewiń w górę, przewiń wyżej, w górę, wyżej | przewija w górę |
+| przewiń trochę, przewiń trochę w dół, trochę w dół, trochę niżej | przewija trochę w dół |
+| przewiń trochę w górę, trochę w górę, trochę wyżej | przewija trochę w górę |
+| strona w dół, przewiń o stronę, przewiń stronę, przewiń stronę w dół, przewiń o stronę w dół, następny ekran | przewija o ekran w dół |
+| strona w górę, przewiń stronę w górę, przewiń o stronę w górę | przewija o ekran w górę |
+| jeszcze, jeszcze raz, jeszcze trochę, dalej w dół, więcej, przewijaj dalej | powtarza ostatni krok |
+| następna karta, następna zakładka, kolejna karta, przejdź do następnej karty | następna karta |
+| poprzednia karta, poprzednia zakładka, przejdź do poprzedniej karty | poprzednia karta |
+| powiększ, przybliż, większe | powiększa |
+| pomniejsz, oddal, mniejsze | pomniejsza |
+| normalny rozmiar, rozmiar rzeczywisty | zwykły rozmiar |
+| cofnij | cofa |
+| ponów | ponawia |
+| kopiuj, skopiuj | kopiuje |
+| wklej | wkleja |
+| wytnij | wycina |
+| zaznacz wszystko | zaznacza wszystko |
+| zapisz | zapisuje |
+| drukuj, wydrukuj | drukuje |
+| otwórz, uruchom albo odpal i nazwa aplikacji | otwiera ją |
+| naciśnij i klawisze, np. „naciśnij cmd+t", „naciśnij strzałkę w dół" | naciska je |
+| wpisz „tekst w cudzysłowie" | wpisuje go tam, gdzie jest kursor |
+
+Dźwięk, okna, zrzut ekranu i notatki o Tobie: [Codzienne drobiazgi](przewodniki/codzienne-drobiazgi.md).
+
+## Polecenia o poleceniach
+
+| Powiedz albo wpisz | Co robi |
+|---|---|
+| osobno: *polecenie* | drugie zadanie obok bieżącego |
+| zapisz to jako *nazwa* | nadaje nazwę poprzedniemu poleceniu |
+| codziennie o 8 *polecenie*, w dni robocze o 8:30 *polecenie* | rusza samo o tej porze |
+| za 10 minut *polecenie*, o 17:30 *polecenie*, jutro o 9 *polecenie* | rusza raz |
+
+## Pliki
+
+Wszystko w `~/Library/Application Support/Pirx/`:
+
+| Plik | Co zawiera |
+|---|---|
+| `action-log.jsonl` | dziennik kroków |
+| `przepisy.json` | zapamiętane drogi zapisanych poleceń |
+| `mapy.json` | mapy poznanych miejsc |
+| `wskazowki.json` | wskazówki, które Pirx zapisał po zadaniach |
+| `mowa/` | modele mowy |
+
+Ustawienia: `defaults read pl.simplify.pirx`. Klucz własnego modelu: Pęk kluczy, pozycja `pl.simplify.pirx.model`.

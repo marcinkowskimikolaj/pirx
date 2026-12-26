@@ -1,0 +1,20 @@
+PIRX - INSTALACJA
+
+1. Przeciągnij Pirxa na folder Aplikacje.
+2. Otwórz Pirxa z folderu Aplikacje. macOS powie, że nie może sprawdzić
+   twórcy: Pirx jest darmowy i nie ma płatnego certyfikatu Apple.
+3. Otwórz Ustawienia systemowe › Prywatność i ochrona, zjedź na dół
+   i kliknij „Otwórz mimo to” przy Pirxie. Robisz to tylko raz.
+
+Dalej prowadzi sam Pirx.
+
+
+PIRX - INSTALLATION
+
+1. Drag Pirx onto the Aplikacje (Applications) folder.
+2. Open Pirx from Applications. macOS will say it cannot verify the
+   developer: Pirx is free and has no paid Apple certificate.
+3. Open System Settings › Privacy & Security, scroll down and click
+   “Open Anyway” next to Pirx. You do this only once.
+
+Pirx takes it from there.

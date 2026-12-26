@@ -1,0 +1,800 @@
+import AppKit
+import Carbon.HIToolbox
+import PirxCore
+import PirxSession
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
+    private let appName = Bundle.main.infoDictionary?["CFBundleDisplayName"] as? String ?? "Pirx"
+    private let prefs = Prefs()
+    private lazy var brain: any Brain = guest ?? prefs.makeBrain(prefs.brain)
+    /// W kopii dla sesji z terminala myśli ta sesja, a zgody ma osobne niż człowiek.
+    private let guest = GuestBrain.ownToken.map { GuestBrain(token: $0, looksOnly: ProcessInfo.processInfo.environment[GuestBrain.looksOnlyKey] == "1", worksAlone: ProcessInfo.processInfo.environment[GuestBrain.aloneKey] == "1") }
+    private lazy var brainKind = prefs.brain
+    private let real = RealSession(micEnabled: false, liveSettings: GuestBrain.ownToken == nil ? LiveSettings() : .guests)
+    private lazy var session = PirxSession(driver: real)
+    private let model = BarModel()
+    private lazy var panel = BarPanel(model: model, visibleInCaptures: arguments.contains("--widoczny"))
+    private let ring = ClickRing()
+    private let marks = Marks()
+    private let voice = VoiceInput()
+    private let guide = Guide()
+    private let speaker = Speaker()
+    private var snapshot = SessionSnapshot()
+    private var statusItem: NSStatusItem?
+    private let key = TapOrHold()
+    private var shortcut: SpaceKey?
+    private var fragmentShortcut: SpaceKey?
+    private let fragmentKey = TapOrHold()
+    /// Obrysowany kawałek ekranu, o który człowiek zaraz zapyta.
+    private var fragment: Data? { didSet { model.hasFragment = fragment != nil } }
+    private var shortcutChoice: KeyChoice?
+    private lazy var settings = SettingsWindow(model: SettingsModel(prefs: prefs, live: real.liveSettings, voice: voice))
+    /// Ostatnie polecenia, dla strzałki w górę.
+    private var history: [String] = []
+    private var monitors: [Any] = []
+    private var hiding: Task<Void, Never>?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Task {
+            guard await singleCopy.claim(within: .seconds(5)) else { return NSApp.terminate(nil) }
+            start()
+        }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        brain.reset()
+        real.stopHelpers()
+        beside.stopAll()
+    }
+    private let beside = Beside()
+    private let singleCopy = SingleCopy()
+    private let termination = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+
+    /// Ta kopia ma jedno zadanie i znika, gdy człowiek zamknie odpowiedź.
+    /// Kopia dla sesji z terminala: jedno długie zadanie, którego kroki podaje ta sesja.
+    private func workFor(_ client: String) {
+        guard let guest else { return NSApp.terminate(nil) }
+        real.workBehindNext()
+        start(client)
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, getppid() != 1 else { return NSApp.terminate(nil) }
+                if guest.isOver { return self.leaveSoon() }
+                // Sesja zapomniała skończyć.
+                if guest.quietSeconds > 600 { return guest.finish("") }
+                // Gdy sesja myśli dłużej, pasek nie wisi na ekranie.
+                if guest.quietSeconds > 15, self.consent == nil, !self.model.isAdding { self.panel.hide() } else if !self.panel.isVisible { self.panel.show(typing: false) }
+            }
+        }
+    }
+
+    /// Człowiek widzi jeszcze przez chwilę, na czym stanęło.
+    private func leaveSoon() {
+        guard !isLeaving else { return }
+        isLeaving = true
+        Task {
+            if case .answer(_, let text, _, _) = model.state, text != "Gotowe." { try? await Task.sleep(for: .seconds(5)) }
+            NSApp.terminate(nil)
+        }
+    }
+    private var isLeaving = false
+
+    private func workBeside(_ request: String) {
+        real.workBehindNext()
+        start(request)
+        staysOpen = true
+        Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in
+            // Główny Pirx się zamknął.
+            if getppid() == 1 { MainActor.assumeIsolated { NSApp.terminate(nil) } }
+        }
+    }
+
+    private func start() {
+        ClaudeBrain.removeLeftovers()
+        // `kill` i zamykanie kopii obok też mają po sobie sprzątać.
+        // Pusta obsługa zamiast SIG_IGN: ignorowanie przeszłoby na uruchamiane programy i nie dałoby się ich zatrzymać.
+        signal(SIGTERM) { _ in }
+        termination.setEventHandler { NSApp.terminate(nil) }
+        termination.resume()
+        NSApp.mainMenu = editMenu()
+        connectBar()
+        connectSession()
+        if Beside.slot == nil { installStatusItem() }
+        key.tapped = { [weak self] in self?.toggle() }
+        fragmentKey.tapped = { [weak self] in self?.askAboutFragment() }
+        fragmentKey.holdBegan = { [weak self] in self?.askAboutFragment() }
+        key.holdBegan = { [weak self] in self?.listen() }
+        key.holdEnded = { [weak self] in self.map { $0.voice.stop($0.voice.connector) } }
+        applyPrefs()
+        NotificationCenter.default.addObserver(forName: Prefs.changed, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applyPrefs() }
+        }
+        // Esc zatrzymuje pracę albo zamyka odpowiedź, w dowolnej aplikacji.
+        monitors = [NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            // Esc, który nacisnął sam Pirx, zamyka coś w aplikacji, a nie jego pracę.
+            guard event.keyCode == UInt16(kVK_Escape), !event.isARepeat,
+                event.cgEvent?.getIntegerValueField(.eventSourceUserData) != PIRX_EVENT_TAG else { return }
+            MainActor.assumeIsolated { self?.escape() }
+        } as Any]
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: nil) { [real] note in
+            guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+            real.appCameForward(app.processIdentifier)
+        }
+        if let request = argument("--obok") { return workBeside(request) }
+        if let client = argument("--gosc") { return workFor(client) }
+        // Przy pomiarach nic nie rusza samo, chyba że mierzymy właśnie to.
+        if argument("--polecenie") == nil || CommandLine.arguments.contains("--z-zegarem") {
+            Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.startDue(); Updater.shared.checkDaily() } }
+        }
+        Updater.shared.checkDaily()
+        if CGPreflightScreenCaptureAccess() { Fragment.warm() }
+        settings.model.setPolicy = { [weak self] in self?.session.setActingPolicy($0) }
+        settings.model.tryIt = { [weak self] text in
+            guard let self else { return }
+            toggle()
+            if !text.isEmpty { model.text = text }
+        }
+        if !Prefs.isSetUp || arguments.contains("--pierwsze") {
+            settings.model.isSettingUp = true
+            if let at = arguments.firstIndex(of: "--pierwsze"), arguments.indices.contains(at + 1), let step = Int(arguments[at + 1]).flatMap(SetupStep.init) { settings.model.setupStep = step }
+        }
+        if settings.model.isSettingUp || arguments.contains("--konfiguracja") || !settings.model.accessibility || !prefs.brain.isReady {
+            settings.show(argument("--konfiguracja").flatMap(SettingsTab.init) ?? .start)
+        }
+        // Kilka poleceń rozdzielonych „;;” wykonuje się po kolei, z pomiarem czasu.
+        if arguments.contains("--kalibracja") { calibrateNow() }
+        if let requests = argument("--polecenie") { measure(requests.components(separatedBy: ";;")) }
+    }
+
+    /// Obcy agenci: te same pytania co zwykle i osobna zgoda na każdą aplikację.
+    private func applyAgents() {
+        guard Beside.slot == nil else { return }
+        real.stopAgentTask(unlessAllowedBy: prefs.agentSettings)
+        // Zmiana w Konfiguracji dotyczy też sesji, która właśnie pracuje.
+        if let agentsBefore, agentsBefore != prefs.agents { beside.stopGuests() }
+        agentsBefore = prefs.agents
+        guard prefs.agents != .off else {
+            agentServer?.stop()
+            return agentServer = nil
+        }
+        guard agentServer == nil else { return }
+        agentServer = AgentServer { [weak self] call in
+            guard call.tool == .begin, let token = call.session else { return AgentReply("Start with `look`.", isError: true) }
+            let name = [GuestBrain.shownName(call.client), call.folder].compactMap { $0 }.joined(separator: " · ")
+            guard let socket = await self?.beside.host(name, token: token, agents: Prefs().agents) else {
+                return AgentReply("Two other tasks work beside Pirx already. Try again when one of them is done.", isError: true)
+            }
+            return AgentReply(socket)
+        }
+        agentServer?.start()
+    }
+    private var agentServer: AgentServer?
+    private var agentsBefore: Prefs.Agents?
+
+    /// Skrót i mózg zmieniają się od razu, bez ponownego uruchamiania.
+    private func applyPrefs() {
+        real.learnsFromRequests = prefs.learns && guest == nil
+        real.takesNotes = prefs.learns
+        real.worksBehind = prefs.worksBehind
+        applyAgents()
+        if shortcutChoice != prefs.key, Beside.slot == nil {
+            (shortcut, fragmentShortcut) = (nil, nil)
+            shortcut = SpaceKey(carbon: prefs.key.carbon, key)
+            fragmentShortcut = SpaceKey(carbon: prefs.key.fragment.carbon, id: 2, fragmentKey)
+            shortcutChoice = prefs.key
+        }
+        if guest == nil, brainKind != prefs.brain {
+            brainKind = prefs.brain
+            brain = prefs.makeBrain(prefs.brain)
+            real.use(brain)
+        }
+    }
+
+    // MARK: Sesja
+
+    private func connectSession() {
+        // Obrazka okna nikt nie ogląda, więc nie robimy zrzutu.
+        real.thumbnailProvider = { _ in nil }
+        real.clickFeedback = { [weak self] point in Task { @MainActor in self?.ring.show(at: point) } }
+        real.willStartAgentStep = { [weak self] in await self?.giveKeyboardBack() }
+        // Older choices this app does not offer: always ask before what cannot be undone.
+        if ![.ask, .always].contains(real.liveSettings.policy) { real.setActingPolicy(.ask) }
+        marks.changed = { [weak self] in self.map { $0.panel.avoiding = $0.marks.places } }
+        real.markShown = { [weak self] frame, note, ref in Task { @MainActor in self?.marks.show(frame, note, following: ref) } }
+        real.isSaved = { Prefs().isSaved($0) }
+        guide.next = { [weak self] question in
+            guard let self, model.state.takesText, !panel.isKeyWindow else { return }
+            marks.clear()
+            model.state = .working("Patrzę, co dalej")
+            real.replaceRequest(question)
+        }
+        // Skrót w trakcie pracy otwiera dopowiadanie, a nie zatrzymuje kroku.
+        real.mapWritten = { [weak self] map in Task { @MainActor in self?.model.offer = .keep(map) } }
+        real.isOwnShortcut = { $0.type == .keyDown && $0.keyCode == 49 && Prefs().key.matches($0.flags) }
+        real.onWatch = { result in Task { @MainActor [weak self] in await self?.tell(result) } }
+        real.askConsent = { [weak self] tool in await self?.ask(about: tool) ?? .showOnly }
+        let session = session
+        real.use(brain)
+        Task { [weak self] in
+            for await event in session.events {
+                if arguments.contains("--zdarzenia") { FileHandle.standardError.write(Data("\(Date().timeIntervalSince1970) \(event)\n".utf8)) }
+                self?.snapshot.apply(event)
+                self?.render()
+                if case .responseDone = event, self?.settings.model.isSettingUp == true, self?.snapshot.response == .completed { self?.settings.model.hasFinishedOne = true }
+                if case .responseDone = event, let done = self?.requestDone {
+                    self?.requestDone = nil
+                    done()
+                }
+            }
+        }
+        Task { await session.start() }
+        Task.detached(priority: .utility) {
+            _ = AppIndex.shared
+            ActionLog.shared.expire()
+        }
+    }
+
+    private func submit(_ text: String) {
+        staysOpen = false
+        var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let lost = lostRequest, foldedWords(text) == ["tak"] { text = lost }
+        lostRequest = nil
+        guard !text.isEmpty else { return }
+        voice.cancel()
+        speaker.stop()
+        guide.stop()
+        if let request = Beside.request(in: text) {
+            let isStarted = beside.start(prefs.expanded(request))
+            model.text = ""
+            if model.isAdding { stopAdding() }
+            if isStarted { if !model.state.isWorking { close() } } else {
+                model.voiceHint = "Obok pracują już dwa zadania"
+            }
+            return
+        }
+        if !model.isAdding, let said = keepsForLater(text) {
+            model.text = ""
+            giveKeyboardBack()
+            panel.show(typing: false)
+            model.state = .answer(request: text, text: said, isError: false, isFinal: true)
+            return hide(after: 4)
+        }
+        let picture = fragment
+        fragment = nil
+        if let picture, Fragment.asksToCopy(text) { return copyText(of: picture, request: text) }
+        history.removeAll { $0 == text }
+        history.append(text)
+        model.text = ""
+        model.offer = nil
+        marks.clear()
+        if model.isAdding {
+            model.isAdding = false
+            giveKeyboardBack()
+            if real.steer(prefs.expanded(text)) { return model.state = .working("Myślę") }
+        }
+        start(text, about: picture)
+    }
+
+    private func start(_ text: String, about picture: Data? = nil, isDue: Bool = false) {
+        if let command = Everyday.parse(text) ?? (isDue ? Everyday.reminder(text) : nil) { return run(command, text) }
+        model.state = .working("Czytam okno")
+        giveKeyboardBack()
+        panel.show(typing: false)
+        // Dopiero tu: to, czego nie dostanie model, zostawiłoby te znaczniki następnemu poleceniu.
+        if isDue { real.workBehindNext() }
+        if let picture { real.askNext(about: picture) }
+        real.replaceRequest(prefs.expanded(text))
+    }
+
+    private func run(_ command: Everyday, _ text: String) {
+        giveKeyboardBack()
+        hiding?.cancel()
+        Task {
+            let said = await command.run(prefs)
+            panel.show(typing: false)
+            model.state = .answer(request: text, text: said, isError: false, isFinal: true)
+            if case .remind = command {
+                if prefs.speaks { speaker.say(said) }
+            } else { hide(after: 1.8) }
+        }
+    }
+
+    /// To, na co Pirx czekał, już się stało. Nie przerywa pracy ani pisania w polu.
+    private func tell(_ result: WatchResult) async {
+        while snapshot.request != nil && snapshot.response == nil || panel.isKeyWindow || guide.isOn { try? await Task.sleep(for: .seconds(2)) }
+        hiding?.cancel()
+        marks.clear()
+        lostRequest = nil
+        NSSound(named: "Glass")?.play()
+        if result.goesOn {
+            start(result.request + "\n(To, na co trzeba było poczekać, już się stało. Zrób teraz tylko dalszą część i nie czekaj ponownie.)", isDue: true)
+        } else {
+            panel.show(typing: false)
+            model.state = .answer(request: result.request, text: result.text, isError: !result.happened, isFinal: true)
+            if prefs.speaks { speaker.say(result.text) }
+        }
+        staysOpen = true
+    }
+
+    /// Polecenia o poleceniach: pora i nazwa. Zwraca, co zrobiono; nil, gdy to zwykłe polecenie.
+    private func keepsForLater(_ text: String) -> String? {
+        if foldedWords(text) == ["przestan", "pilnowac"] { return real.stopWatching() > 0 ? "Już niczego nie pilnuję." : "Niczego teraz nie pilnuję." }
+        if let name = nameToSave(text), let last = history.last(where: { nameToSave($0) == nil }) {
+            prefs.saved.removeAll { foldedWords($0.name) == foldedWords(name) }
+            prefs.saved.append(SavedRequest(name: name, text: last))
+            return "Zapisane. Następnym razem powiedz albo wpisz samo „\(name)”."
+        }
+        guard let (when, request) = Schedule.parse(text) else { return nil }
+        prefs.saved.append(SavedRequest(text: prefs.expanded(request), when: when))
+        return "Zapisane: \(when.words()). Znajdziesz to w Konfiguracji, w części Polecenia."
+    }
+
+    /// Ruszają polecenia, na które przyszła pora. Nie przerywają pracy ani pisania w polu.
+    private func startDue() {
+        let now = Date()
+        guard snapshot.request == nil || snapshot.response != nil, !panel.isKeyWindow, !guide.isOn,
+            let index = prefs.saved.firstIndex(where: { !$0.text.isEmpty && $0.when?.isDue(now) == true })
+        else { return tellLost(now) }
+        var all = prefs.saved
+        let request = all[index]
+        if request.when?.days == .once { all.remove(at: index) } else { all[index].when?.after = now }
+        prefs.saved = all
+        marks.clear()
+        lostRequest = nil
+        start(request.text, isDue: true)
+        // Człowiek mógł odejść: odpowiedź czeka, aż ją zobaczy.
+        staysOpen = true
+    }
+    private var staysOpen = false
+
+    /// Jednorazowe polecenie, którego pora minęła bez Maca, nie znika po cichu.
+    private func tellLost(_ now: Date) {
+        guard !panel.isVisible, let lost = prefs.saved.first(where: { $0.when?.isLost(now) == true }), let when = lost.when else { return }
+        prefs.saved.removeAll { $0.id == lost.id }
+        panel.show(typing: false)
+        model.state = .answer(request: lost.text, text: "Nie zrobiłem tego na czas (\(when.words())). Napisz „tak”, jeśli mam to zrobić teraz.", isError: true, isFinal: true)
+        lostRequest = lost.text
+    }
+    private var lostRequest: String?
+
+    /// Człowiek obrysowuje kawałek ekranu, a potem pyta o niego.
+    private func askAboutFragment() {
+        guard !model.isAdding, !panel.isVisible || model.state.takesText, !isPicking else { return }
+        guard CGPreflightScreenCaptureAccess() else {
+            panel.show(typing: false)
+            return model.state = .answer(request: "Fragment ekranu", text: "Najpierw włącz „Obraz okna” w Konfiguracji, w części Zgody.", isError: true, isFinal: true)
+        }
+        close()
+        isPicking = true
+        Task {
+            let picture = await Fragment.pick()
+            isPicking = false
+            guard let picture else { return }
+            toggle()
+            model.offer = nil
+            fragment = picture
+        }
+    }
+    private var isPicking = false
+
+    private func copyText(of picture: Data, request: String) {
+        model.text = ""
+        model.state = .working("Czytam fragment")
+        giveKeyboardBack()
+        panel.show(typing: false)
+        Task {
+            let slow = Task {
+                try await Task.sleep(for: .seconds(3))
+                model.state = .working("Czytam, pierwszy raz do minuty")
+            }
+            let text = await Fragment.text(picture)
+            slow.cancel()
+            guard panel.isVisible else { return }
+            if !text.isEmpty {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+            }
+            model.state = .answer(request: request, text: text.isEmpty ? "Nie widzę tu tekstu." : "Skopiowane:\n\(text)", isError: text.isEmpty, isFinal: true)
+        }
+    }
+
+    private var requestDone: (() -> Void)?
+
+    /// Do pomiarów: poznaj miejsce na wierzchu, zachowaj mapę i ją wypisz.
+    private func calibrateNow() {
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            guard let front = NSWorkspace.shared.frontmostApplication, let place = real.place(pid: front.processIdentifier) else {
+                print("brak miejsca")
+                return NSApp.terminate(nil)
+            }
+            let started = Date()
+            await withCheckedContinuation { done in
+                requestDone = { done.resume() }
+                real.calibrate(place)
+            }
+            try? await Task.sleep(for: .milliseconds(200))
+            print(String(format: "%.1f s | %@", Date().timeIntervalSince(started), place.name))
+            if case .keep(let map) = model.offer {
+                AppMaps.shared.keep(map)
+                print(map.lines.joined(separator: "\n"))
+            } else { print("bez mapy: \(snapshot.statusText ?? "-")") }
+            fflush(stdout)
+            NSApp.terminate(nil)
+        }
+    }
+
+    private func measure(_ requests: [String]) {
+        Task {
+            try? await Task.sleep(for: .seconds(argument("--rozgrzewka").flatMap(Double.init) ?? 1))
+            for request in requests {
+                let started = Date()
+                await withCheckedContinuation { done in
+                    requestDone = { done.resume() }
+                    submit(request)
+                }
+                let said = snapshot.statusIsError ? snapshot.statusText : snapshot.proposedAction?.text
+                print(String(format: "%.2f s | %d kr. | %@ | %@", Date().timeIntervalSince(started), snapshot.steps.count, request, said ?? "-"))
+                fflush(stdout)
+                try? await Task.sleep(for: .milliseconds(300))
+            }
+            if arguments.contains("--zakoncz") { NSApp.terminate(nil) }
+        }
+    }
+
+    // MARK: Pole
+
+    private func connectBar() {
+        model.submit = { [weak self] in self?.submit($0) }
+        model.stop = { [weak self] in
+            self?.stopAdding()
+            self?.session.globalStop()
+        }
+        model.add = { [weak self] in self?.addMore() }
+        model.close = { [weak self] in self?.close() }
+        model.resume = { [weak self] in self?.session.resumeLiveRequest() }
+        model.confirm = { [weak self] in _ = self?.session.confirmPendingRequest() }
+        model.permit = { [weak self] in
+            guard let self else { return }
+            if consent != nil { answerConsent($0) } else { _ = session.answerPermission($0) }
+        }
+        model.undo = { [weak self] in
+            guard let self else { return }
+            model.canUndo = false
+            // Cofnięcie jest dla aplikacji pod spodem: najpierw oddaj jej klawiaturę.
+            giveKeyboardBack()
+            Task {
+                try? await Task.sleep(for: .milliseconds(150))
+                self.session.undoLastAction()
+                self.close()
+            }
+        }
+        model.answerOffer = { [weak self] in self?.answerOffer($0) }
+        model.recall = { [weak self] back in self?.recall(back) }
+        model.toggleVoice = { [weak self] in self?.toggleVoice() }
+        model.textChanged = { [weak self] in self?.voice.textChanged(isEmpty: $0.isEmpty) }
+        voice.changed = { [weak self] in self?.model.voice = $0 }
+        voice.heard = { [weak self] text, problem in
+            guard let self else { return }
+            if let text { model.text = model.text.isEmpty ? text : model.text + " " + text }
+            model.voiceHint = problem
+        }
+        voice.finished = { [weak self] in self.map { $0.submit($0.model.text) } }
+        RealClickNSView.clicked = { [weak self] in self?.real.reportConfirmingClick($0) }
+        RealClickNSView.refused = { [weak self] in self?.real.reportRefusedClick() }
+        panel.delegate = self
+        panel.escaped = { [weak self] in
+            guard let self else { return }
+            // Esc zawsze zatrzymuje pracę, także podczas dopowiadania.
+            if model.isAdding { return model.stop() }
+            real.typingEndedByEscape()
+            close()
+        }
+    }
+
+    /// Pytanie o narzędzie z dodatku czeka tu na odpowiedź.
+    private var consent: CheckedContinuation<PermissionAnswer, Never>?
+
+    private func ask(about tool: ToolUse) async -> PermissionAnswer {
+        // Dwa narzędzia naraz: drugie pytanie czeka na odpowiedź na pierwsze.
+        while consent != nil { try? await Task.sleep(for: .milliseconds(100)) }
+        guard snapshot.request != nil, snapshot.response == nil else { return .showOnly }
+        model.state = .consent(addOn: tool.addOn, action: tool.action, input: inputWords(tool.input), reads: tool.onlyReads)
+        panel.show(typing: false)
+        let timeout = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(180))
+            if !Task.isCancelled { self?.answerConsent(.showOnly) }
+        }
+        defer { timeout.cancel() }
+        return await withCheckedContinuation { consent = $0 }
+    }
+
+    private func answerConsent(_ answer: PermissionAnswer) {
+        guard let waiting = consent else { return }
+        consent = nil
+        model.state = .working("Myślę")
+        waiting.resume(returning: answer)
+        // A question about a step may have come meanwhile.
+        if snapshot.confirming { render() }
+    }
+
+    private func render() {
+        // Zatrzymane polecenie to odpowiedź „nie”.
+        if snapshot.response != nil { answerConsent(.showOnly) }
+        guard consent == nil else { return }
+        let working = snapshot.request != nil && snapshot.response == nil
+        statusItem?.button?.contentTintColor = working ? .controlAccentColor : nil
+        guard let state = BarState(snapshot), state != model.state else { return }
+        // Skończone albo pyta o zgodę: nie ma już do czego dopowiadać. Zaczęty tekst zostaje.
+        if model.isAdding, !state.isWorking {
+            model.isAdding = false
+            real.releaseSteps()
+            if !state.takesText { giveKeyboardBack() }
+        }
+        let wasDone = model.state.takesText
+        model.state = state
+        model.canUndo = snapshot.undoOffer != nil && snapshot.response == .completed
+        panel.show(typing: false)
+        hiding?.cancel()
+        if !wasDone, state.takesText { finished(state) }
+        if !wasDone, !guide.isOn, !staysOpen, let time = Self.timeOnScreen(state, steps: snapshot.steps.count) { hide(after: time) }
+    }
+
+    /// Odpowiedź jest gotowa: przeczytaj ją i, gdy to krok przewodnika, czekaj na człowieka.
+    private func finished(_ state: BarState) {
+        guard case .answer(_, let text, let isError, true) = state else { return }
+        // Ani „Zatrzymane.”, ani pytanie do człowieka nie jest wynikiem.
+        if !isError, snapshot.response == .completed, !text.hasSuffix("?"), let request = snapshot.request, asksForClipboard(request.text) {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+        }
+        if prefs.speaks, !isError, text != "Zatrzymane." {
+            speaker.say(text) { [weak self] in if text.hasSuffix("?") { self?.listenForReply() } }
+        }
+        if let request = snapshot.request, snapshot.response == .completed, Guide.goesOn(snapshot.proposedAction?.text ?? "") {
+            guide.wait(for: request.text, places: marks.places)
+        } else { guide.stop() }
+    }
+
+    /// Po ilu sekundach pole znika samo; nil: czeka na zamknięcie. Potwierdzenie
+    /// zrobionej pracy znika, a odpowiedź na pytanie i pytanie do człowieka nie.
+    static func timeOnScreen(_ state: BarState, steps: Int) -> Double? {
+        guard case .answer(_, let text, false, true) = state else { return nil }
+        if ["Gotowe.", "Zatrzymane."].contains(text) { return 2 }
+        return steps > 0 && text.count < 160 && !text.contains("?") ? 8 : nil
+    }
+
+    private func hide(after seconds: Double) {
+        hiding = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            // Pod myszą albo podczas pisania zostaje.
+            while !Task.isCancelled, self?.model.isHovered == true { try? await Task.sleep(for: .seconds(1)) }
+            guard !Task.isCancelled, let self, !self.panel.isKeyWindow else { return }
+            self.close()
+        }
+    }
+
+    /// Skrót albo kliknięcie w ikonę.
+    @objc private func toggle() {
+        if model.isAdding { return stopAdding() }
+        if panel.isVisible, !model.state.takesText { return addMore() }
+        if panel.isVisible, panel.isKeyWindow { return close() }
+        hiding?.cancel()
+        if !panel.isVisible { model.state = .input }
+        // Ready by the time the person has said what to do.
+        brain.warm()
+        offerVoice()
+        offerMap()
+        panel.show(typing: true)
+        model.focusRequests += 1
+    }
+
+    /// Nowe miejsce pod spodem: propozycja pojawia się, gdy pole już stoi, i niczego nie wstrzymuje.
+    private func offerMap() {
+        if case .keep = model.offer { return }
+        model.offer = nil
+        let real = real
+        Task.detached { real.readyFront() }
+        guard prefs.offersMaps, prefs.brain.isReady else { return }
+        Task {
+            guard let place = await Task.detached(operation: { real.placeToLearn() }).value, panel.isVisible, model.state.takesText,
+                model.offer == nil else { return }
+            AppMaps.shared.noteOffer(place)
+            model.offer = .learn(place)
+        }
+    }
+
+    private func answerOffer(_ yes: Bool) {
+        guard let offer = model.offer else { return }
+        model.offer = nil
+        switch offer {
+        case .learn(let place) where yes:
+            voice.cancel()
+            model.text = ""
+            model.state = .working("Poznaję: \(place.name)")
+            giveKeyboardBack()
+            panel.show(typing: false)
+            real.calibrate(place)
+        case .learn(let place): AppMaps.shared.decline(place)
+        case .keep(let map):
+            if yes { AppMaps.shared.keep(map) } else { AppMaps.shared.decline(map.place) }
+            close()
+        }
+        settings.model.changed()
+    }
+
+    /// Dopowiedzenie w trakcie pracy: kroki czekają, aż człowiek skończy.
+    /// Dopiero wtedy pole bierze klawiaturę, żeby nic w nim nie wylądowało.
+    private func addMore(speaking: Bool = false) {
+        guard snapshot.request != nil, snapshot.response == nil, model.state.isWorking else { return }
+        Task {
+            guard await real.holdSteps() else { return }
+            guard model.state.isWorking else { return real.releaseSteps() }
+            offerVoice()
+            model.isAdding = true
+            panel.show(typing: true)
+            model.focusRequests += 1
+            if speaking, key.isDown { startVoice() }
+        }
+    }
+
+    private func stopAdding() {
+        guard model.isAdding else { return }
+        voice.cancel()
+        model.isAdding = false
+        model.text = ""
+        giveKeyboardBack()
+        real.releaseSteps()
+    }
+
+    private func offerVoice() {
+        let connector = voice.connector
+        model.canListen = connector?.canStart == true
+        model.voiceHint = connector?.canStart == true ? nil : connector?.hint
+    }
+
+    /// Mikrofon w polu: słuchaj, a za drugim razem skończ.
+    private func toggleVoice() {
+        if voice.phase == .listening { voice.stop(voice.connector) } else { listen() }
+    }
+
+    /// Otwórz pole i uruchom dyktowanie.
+    private func listen() {
+        if panel.isVisible, !model.isAdding, model.state.isWorking { return addMore(speaking: true) }
+        if !panel.isKeyWindow { toggle() }
+        startVoice()
+    }
+
+    /// Pirx o coś zapytał i skończył mówić: teraz słucha, aż człowiek zamilknie.
+    private func listenForReply() {
+        guard prefs.listensAfterQuestion, let connector = voice.connector, connector.model != nil, model.state.takesText, panel.isVisible else { return }
+        if !panel.isKeyWindow { toggle() }
+        voice.start(connector, untilSilence: true)
+    }
+
+    private func startVoice() {
+        speaker.stop()
+        guard panel.isKeyWindow, let connector = voice.connector, connector.canStart else { return }
+        guard connector.isRunning else {
+            connector.launch()
+            model.voiceHint = "Włączam \(connector.name), powtórz za chwilę"
+            return
+        }
+        voice.start(connector)
+    }
+
+    /// Strzałki w polu: poprzednie i następne polecenie.
+    private func recall(_ back: Bool) {
+        let at = history.firstIndex(of: model.text) ?? history.count
+        let next = back ? at - 1 : at + 1
+        if history.indices.contains(next) { model.text = history[next] } else if !back { model.text = "" }
+    }
+
+    private func close() {
+        hiding?.cancel()
+        lostRequest = nil
+        fragment = nil
+        speaker.stop()
+        guide.stop()
+        marks.clear()
+        voice.cancel()
+        model.offer = nil
+        snapshot.dismissed = true
+        real.dismissQuestion()
+        model.text = ""
+        giveKeyboardBack()
+        panel.hide()
+        if Beside.slot != nil { NSApp.terminate(nil) }
+    }
+
+    private func escape() {
+        // Wtedy Esc należy do aplikacji, w której jest człowiek; dwa razy z rzędu zatrzymuje sesja.
+        if real.isWorkingBehind { return }
+        if snapshot.request != nil, snapshot.response == nil { session.globalStop() } else if panel.isVisible { close() }
+    }
+
+    private func giveKeyboardBack() {
+        guard panel.isKeyWindow else { return }
+        panel.giveKeyboardBack()
+        real.keyboardReturns()
+    }
+
+    /// Kliknięcie obok pustego pola je chowa; zaczęty tekst zostaje.
+    func windowDidResignKey(_ notification: Notification) {
+        // Kliknął obok: praca nie może czekać bez końca.
+        if model.isAdding, model.text.isEmpty, voice.phase == .off { return stopAdding() }
+        if model.state == .input, model.text.isEmpty, voice.phase == .off { panel.hide() }
+    }
+
+    // MARK: Menu
+
+    /// Planeta i statek z ikony, jednym kolorem; macOS dobiera go do paska.
+    private static func sign(_ name: String) -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+            NSColor.black.setFill()
+            NSBezierPath(ovalIn: NSRect(x: 2.5, y: 2, width: 11, height: 11)).fill()
+            NSBezierPath(ovalIn: NSRect(x: 13, y: 12.5, width: 3.6, height: 3.6)).fill()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = name
+        return image
+    }
+
+    private func installStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = Self.sign(appName)
+        let menu = NSMenu()
+        menu.delegate = self
+        item.menu = menu
+        statusItem = item
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        func add(_ title: String, _ action: Selector?, to menu: NSMenu, on: Bool = false, value: Any? = nil) -> NSMenuItem {
+            let item = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
+            item.target = self
+            item.state = on ? .on : .off
+            item.representedObject = value
+            return item
+        }
+        let open = add("Otwórz", #selector(toggle), to: menu)
+        open.keyEquivalent = " "
+        open.keyEquivalentModifierMask = prefs.key == .option ? .option : prefs.key == .control ? .control : [.command, .shift]
+        if voice.connector?.canStart == true { _ = add("Mów (albo przytrzymaj \(prefs.key.held))", #selector(speakFromMenu), to: menu) }
+        _ = add("Nowa rozmowa", #selector(newConversation), to: menu)
+        menu.addItem(.separator())
+
+        _ = add("Konfiguracja…", #selector(openSettings), to: menu)
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Zakończ", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    }
+
+    @objc private func newConversation() {
+        session.globalStop()
+        brain.reset()
+        brain.warm()
+        close()
+        toggle()
+    }
+
+    @objc private func speakFromMenu() { toggleVoice() }
+
+    @objc private func openSettings() { settings.show() }
+
+    /// Bez tego menu ⌘V i ⌘A nie działają w polu.
+    private func editMenu() -> NSMenu {
+        let main = NSMenu(), item = NSMenuItem(), edit = NSMenu(title: "Edycja")
+        edit.addItem(withTitle: "Cofnij", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Wytnij", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Kopiuj", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Wklej", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Zaznacz wszystko", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        item.submenu = edit
+        main.addItem(NSMenuItem())
+        main.addItem(item)
+        return main
+    }
+}

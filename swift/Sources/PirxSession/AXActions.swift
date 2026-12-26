@@ -1,0 +1,683 @@
+import AppKit
+import ApplicationServices
+import Foundation
+import PirxCore
+
+// ---------------------------------------------------------------------------
+// AX actions: press and insert through Accessibility before posting CGEvents
+//
+// A button or link that exposes AXPress can be activated without moving the
+// pointer. Text fields can take AXSelectedText. CGEvents remain the fallback.
+// ---------------------------------------------------------------------------
+
+public enum AXActions {
+    public static let messagingTimeout: Float = axMessagingTimeout
+
+    /// Press a walked element. The element itself is addressed, so the cost
+    /// does not depend on the size of the app.
+    public static func press(_ element: Element, pid: pid_t) -> Bool {
+        guard AXIsProcessTrusted() else { return false }
+        guard let ref = element.ref else {
+            return press(
+                at: CGPoint(x: element.center.x, y: element.center.y), pid: pid, label: element.label
+            )
+        }
+        return press(ref.element)
+    }
+
+    /// Choose a command of a closed menu. There is no click to fall back on.
+    public static func choose(_ command: Element) -> Bool {
+        guard AXIsProcessTrusted(), let ref = command.ref else { return false }
+        return press(ref.element)
+    }
+    static func choose(_ command: AXRef) -> Bool { press(command.element) }
+
+    /// Press the element under `point` whose label matches, when it supports
+    private static func read(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
+    }
+    private static func children(_ element: AXUIElement) -> [AXUIElement] { read(element, kAXChildrenAttribute as String) as? [AXUIElement] ?? [] }
+
+    static func exists(_ ref: AXRef) -> Bool { read(ref.element, kAXRoleAttribute as String) != nil }
+    /// Whether a tab is the one its window shows.
+    static func isShown(_ tab: AXRef) -> Bool { (read(tab.element, kAXValueAttribute as String) as? NSNumber)?.boolValue == true }
+
+    /// The tab a window of a browser shows.
+    static func shownTab(in window: AXRef) -> AXRef? {
+        AXUIElementSetMessagingTimeout(window.element, messagingTimeout)
+        var pending = [(window.element, 0)]
+        while let (element, depth) = pending.popLast() {
+            let role = read(element, kAXRoleAttribute as String) as? String
+            if role == "AXRadioButton" {
+                if isShown(AXRef(element)), read(element, kAXSubroleAttribute as String) as? String == "AXTabButton" || tabCloser(element) != nil { return AXRef(element) }
+            } else if role != "AXWebArea", depth < 14 { pending += children(element).map { ($0, depth + 1) } }
+        }
+        return nil
+    }
+
+    static func closeWindow(_ window: AXRef) {
+        guard let button = read(window.element, kAXCloseButtonAttribute as String), CFGetTypeID(button) == AXUIElementGetTypeID() else { return }
+        AXUIElementPerformAction(button as! AXUIElement, kAXPressAction as CFString)
+    }
+
+    static func showTab(_ tab: AXRef) { AXUIElementPerformAction(tab.element, kAXPressAction as CFString) }
+
+    /// Close the tab that shows: by its own button, or by the menu where it has none and the window has the keys.
+    /// True only once the tab is gone, which takes a browser behind another app a while; nil when nothing was done.
+    static func closeTab(pid: pid_t, byMenu: Bool) -> Bool? {
+        guard let window = workingWindow(of: pid), let tab = shownTab(in: window) else { return nil }
+        if let close = tabCloser(tab.element) { AXUIElementPerformAction(tab.element, close as CFString) }
+        else if let button = children(tab.element).last(where: { read($0, kAXRoleAttribute as String) as? String == "AXButton" }) { AXUIElementPerformAction(button, kAXPressAction as CFString) }
+        else if byMenu, let combo = KeyCombo(machine: "cmd+w"), let command = PirxCore.menuCommand(for: combo, pid: pid), choose(command) {}
+        else { return nil }
+        for _ in 0..<40 {
+            // Gone, or no longer the one that shows.
+            if !isShown(tab) { return true }
+            usleep(100_000)
+        }
+        return false
+    }
+
+    /// Safari has no button there, but an action of the tab itself.
+    private static func tabCloser(_ tab: AXUIElement) -> String? {
+        var names: CFArray?
+        AXUIElementCopyActionNames(tab, &names)
+        return (names as? [String])?.first { $0.contains("_closeButtonClicked") }
+    }
+
+    /// `onlySmall`: a press lands in the middle of a control. In a drawing or a map that is another place than the one meant.
+    public static func press(at point: CGPoint, pid: pid_t, label: String?, onlySmall: Bool = false) -> Bool {
+        guard AXIsProcessTrusted() else { return false }
+        guard !theirWindowCovers(point, pid: pid), let hit = element(at: point, pid: pid, label: label) else { return false }
+        if onlySmall {
+            guard ["AXButton", "AXLink", "AXMenuItem", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXMenuButton", "AXTab"].contains(string(hit, kAXRoleAttribute as String) ?? "") else { return false }
+        }
+        return press(hit)
+    }
+
+    private static func press(_ element: AXUIElement) -> Bool {
+        AXUIElementSetMessagingTimeout(element, messagingTimeout)
+        var actions: CFArray?
+        guard AXUIElementCopyActionNames(element, &actions) == .success,
+            let names = actions as? [String], names.contains(kAXPressAction as String)
+        else { return false }
+        switch AXUIElementPerformAction(element, kAXPressAction as CFString) {
+        case .success:
+            return true
+        case .cannotComplete:
+            // The press was delivered but the app did not answer in time -
+            // typically a button that opens a modal dialog. Clicking as well
+            // would press it twice.
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Focus `field` and insert `text` through AXSelectedText, falling back to
+    /// AXValue only on a non-secure field that is confirmed empty or has its
+    /// entire value selected.
+    public static func insert(_ text: String, into field: Element, pid: pid_t) -> Bool {
+        guard AXIsProcessTrusted() else { return false }
+        let found = field.ref?.element ?? element(
+            at: CGPoint(x: field.center.x, y: field.center.y), pid: pid, label: field.label
+        )
+        guard let hit = found else { return false }
+        AXUIElementSetMessagingTimeout(hit, messagingTimeout)
+        let role = string(hit, kAXRoleAttribute as String) ?? ""
+        let subrole = string(hit, kAXSubroleAttribute as String)
+        let secure = isSecureField(role: role, subrole: subrole)
+        let wasFocused = isTrue(hit, kAXFocusedAttribute as String)
+        // Safari puts the cursor at the end of a field that gets the focus it has already, and what was selected is no longer.
+        if !isFocused(field, pid: pid), !hasSelection(field) { _ = AXUIElementSetAttributeValue(hit, kAXFocusedAttribute as CFString, kCFBooleanTrue) }
+        // Safari selects all of a page's field when it gets the focus. Nobody
+        // chose that text, so it must not be replaced: go to its end instead.
+        // Native fields, such as an address bar, are meant to be replaced.
+        if !secure, !wasFocused, !hasSelection(field), string(hit, kAXSelectedTextAttribute as String)?.isEmpty == false,
+            isInWebPage(hit), let value = string(hit, kAXValueAttribute as String) {
+            _ = select(CFRange(location: value.utf16.count, length: 0), in: hit)
+        }
+        let before = string(hit, kAXValueAttribute as String)
+        let beforeSelected = secure ? nil : string(hit, kAXSelectedTextAttribute as String)
+        // In an editor of a page Firefox puts the new words in the place of all the old ones, not of the selected ones.
+        if !secure, before?.isEmpty == false, NSRunningApplication(processIdentifier: pid)?.bundleIdentifier?.hasPrefix("org.mozilla.") == true { return false }
+        let inserted = AXUIElementSetAttributeValue(
+            hit, kAXSelectedTextAttribute as CFString, text as CFTypeRef
+        ) == .success
+        // Web fields (Safari) and NSSecureTextField can report .success for
+        // AXSelectedText without changing the field. Trust the write only when
+        // the readback shows a change (or the field cannot be read at all);
+        // otherwise let the caller click and post keystrokes.
+        if inserted, landed(text, in: hit, secure: secure, before: before, beforeSelected: beforeSelected) {
+            return true
+        }
+        // A line of a document in a page takes a value for the whole of it: all the other lines would be gone.
+        guard canOverwriteWithAXValue(secure: secure, before: before, beforeSelected: beforeSelected),
+            before?.isEmpty == true && self.field(around: hit) == nil || !isInWebPage(hit)
+        else { return false }
+        let set = AXUIElementSetAttributeValue(hit, kAXValueAttribute as CFString, text as CFTypeRef) == .success
+        return set && landed(text, in: hit, secure: false, before: before, beforeSelected: beforeSelected)
+    }
+
+    /// Setting AXValue replaces the entire field, so it is only safe as an
+    /// insertion fallback on a non-secure field that is confirmed empty or has
+    /// its entire value selected.
+    static func canOverwriteWithAXValue(secure: Bool, before: String?, beforeSelected: String?) -> Bool {
+        !secure && (before == "" || (before != nil && beforeSelected == before))
+    }
+
+    /// Whether an AX insertion of `text` took effect given the field's readable
+    /// value (and selection for non-secure fields) before and after the write.
+    static func insertionLanded(
+        text: String,
+        secure: Bool,
+        before: String?,
+        beforeSelected: String? = nil,
+        after: String?,
+        afterSelected: String? = nil
+    ) -> Bool {
+        if text.isEmpty { return true }
+        guard let after else { return true }
+        if secure {
+            guard let before else { return true }
+            return after != before
+        }
+        // An editor in a page makes a paragraph of each line: typed again for that, the text would stand there twice.
+        func plain(_ text: String) -> String { text.filter { !$0.isWhitespace } }
+        guard plain(after).contains(plain(text)) else { return false }
+        guard let before else { return true }
+        if after != before { return true }
+        // Replacing a selection identical to `text` leaves AXValue unchanged
+        // while collapsing the selection to empty.
+        return beforeSelected == text && afterSelected?.isEmpty == true
+    }
+
+    /// True when `field` has the focus and some of its text is selected.
+    static func hasSelection(_ field: Element, pid: pid_t) -> Bool {
+        guard let ref = field.ref, isFocused(field, pid: pid) else { return false }
+        return string(ref.element, kAXSelectedTextAttribute as String)?.isEmpty == false
+    }
+
+    /// Select what a password field holds, so that typing replaces it: added
+    /// to the old password, the new one would be wrong. False when `field` is
+    /// no password field, is empty or does not have the focus.
+    static func selectPassword(in field: Element, pid: pid_t) -> Bool {
+        guard let hit = field.ref?.element,
+            isSecureField(
+                role: string(hit, kAXRoleAttribute as String) ?? "",
+                subrole: string(hit, kAXSubroleAttribute as String)
+            ),
+            let length = string(hit, kAXValueAttribute as String)?.utf16.count, length > 0,
+            isFocused(field, pid: pid)
+        else { return false }
+        return select(CFRange(location: 0, length: length), in: hit)
+    }
+
+    /// Select `range`. True when the field reads it back: some take a moment.
+    private static func select(_ range: CFRange, in field: AXUIElement) -> Bool {
+        var wanted = range
+        guard let value = AXValueCreate(.cfRange, &wanted),
+            AXUIElementSetAttributeValue(field, kAXSelectedTextRangeAttribute as CFString, value) == .success
+        else { return false }
+        for attempt in 0..<4 {
+            if attempt > 0 { usleep(40_000) }
+            var read: CFTypeRef?
+            var now = CFRange()
+            if AXUIElementCopyAttributeValue(field, kAXSelectedTextRangeAttribute as CFString, &read) == .success,
+                let read, CFGetTypeID(read) == AXValueGetTypeID(),
+                AXValueGetValue(read as! AXValue, .cfRange, &now),
+                now.location == range.location, now.length == range.length { return true }
+        }
+        return false
+    }
+
+    private static func isTrue(_ element: AXUIElement, _ attribute: String) -> Bool {
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success
+            && (value as? Bool) == true
+    }
+
+    private static func isInWebPage(_ element: AXUIElement) -> Bool {
+        var current = element
+        for _ in 0..<60 {
+            var parent: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(current, kAXParentAttribute as CFString, &parent) == .success,
+                let parent, CFGetTypeID(parent) == AXUIElementGetTypeID()
+            else { return false }
+            current = parent as! AXUIElement
+            if string(current, kAXRoleAttribute as String) == "AXWebArea" { return true }
+        }
+        return false
+    }
+
+    /// Where a control is now; nil once it is gone.
+    public static func frame(of ref: AXRef) -> CGRect? {
+        AXUIElementSetMessagingTimeout(ref.element, 0.2)
+        var place: CFTypeRef?, size: CFTypeRef?, origin = CGPoint.zero, extent = CGSize.zero
+        guard AXUIElementCopyAttributeValue(ref.element, kAXPositionAttribute as CFString, &place) == .success,
+            AXUIElementCopyAttributeValue(ref.element, kAXSizeAttribute as CFString, &size) == .success, let place, let size,
+            CFGetTypeID(place) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID(),
+            AXValueGetValue(place as! AXValue, .cgPoint, &origin), AXValueGetValue(size as! AXValue, .cgSize, &extent), extent.width > 0, extent.height > 0
+        else { return nil }
+        return CGRect(origin: origin, size: extent)
+    }
+
+    /// Put the cursor into `field` without a click; false when it did not get there.
+    static func focus(_ field: Element, pid: pid_t) -> Bool {
+        guard let ref = field.ref else { return false }
+        AXUIElementSetMessagingTimeout(ref.element, messagingTimeout)
+        guard AXUIElementSetAttributeValue(ref.element, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success else { return false }
+        for _ in 0..<5 {
+            if isFocused(field, pid: pid) { return true }
+            usleep(15_000)
+        }
+        return false
+    }
+
+    /// True when typing goes to `field`.
+    static func isFocused(_ field: Element, pid: pid_t) -> Bool {
+        guard let ref = field.ref else { return false }
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, messagingTimeout)
+        var focused: CFTypeRef?
+        if AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &focused) == .success, let focused { return CFEqual(focused, ref.element) }
+        // Safari behind the front app names no field, but the field knows.
+        return saysFocused(ref.element)
+    }
+
+    /// The same, or part of a field that does: in Typora each line is a field
+    /// inside the document's. It does not say that the cursor is in this part.
+    static func isInFocus(_ field: AXUIElement) -> Bool { saysFocused(field) || self.field(around: field).map(saysFocused) == true }
+
+    /// Words are marked in it, and what is typed takes their place.
+    static func hasSelection(_ field: Element) -> Bool {
+        guard let ref = field.ref, isInFocus(ref.element) else { return false }
+        var value: CFTypeRef?, range = CFRange()
+        guard AXUIElementCopyAttributeValue(ref.element, kAXSelectedTextRangeAttribute as CFString, &value) == .success, let value, CFGetTypeID(value) == AXValueGetTypeID(),
+            AXValueGetValue(value as! AXValue, .cfRange, &range)
+        else { return false }
+        // The other lines of the document answer too, with a range that is not theirs.
+        guard range.length > 0, let text = string(ref.element, kAXValueAttribute as String), range.location + range.length <= (text as NSString).length,
+            let marked = string(ref.element, kAXSelectedTextAttribute as String)
+        else { return false }
+        return !marked.isEmpty && text.contains(marked)
+    }
+
+    /// The outermost text area a control is part of.
+    static func field(around part: AXUIElement) -> AXUIElement? {
+        var found: AXUIElement?, next = part
+        AXUIElementSetMessagingTimeout(part, messagingTimeout)
+        for _ in 0..<8 {
+            var parent: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(next, kAXParentAttribute as CFString, &parent) == .success, let parent, CFGetTypeID(parent) == AXUIElementGetTypeID() else { break }
+            next = (parent as! AXUIElement)
+            if string(next, kAXRoleAttribute as String) == "AXTextArea" { found = next }
+        }
+        return found
+    }
+
+    static func saysFocused(_ field: AXUIElement) -> Bool {
+        var value: CFTypeRef?
+        AXUIElementSetMessagingTimeout(field, messagingTimeout)
+        return AXUIElementCopyAttributeValue(field, kAXFocusedAttribute as CFString, &value) == .success && value as? Bool == true
+    }
+
+    /// False when `element` is scrolled out of view, so that a click at its
+    /// place would land on something else.
+    static func isInView(_ element: Element, pid: pid_t) -> Bool {
+        let center = CGPoint(x: element.center.x, y: element.center.y)
+        if let area = element.area,
+            !CGRect(x: area.x, y: area.y, width: area.width, height: area.height).contains(center) { return false }
+        return PirxCore.workingWindowFrame(pid: pid)?.contains(center) ?? true
+    }
+
+    /// What the field with the cursor says; nil for a password or when it does not tell.
+    static func focusedText(or known: Element? = nil, pid: pid_t? = nil) -> String? {
+        if let text = focusedField(pid: pid).flatMap({ readable($0) }) { return text }
+        return known?.ref.flatMap { readable($0.element) }
+    }
+
+    private static func readable(_ field: AXUIElement) -> String? {
+        guard !isSecureField(role: string(field, kAXRoleAttribute as String) ?? "", subrole: string(field, kAXSubroleAttribute as String)) else { return nil }
+        return string(field, kAXValueAttribute as String)
+    }
+
+    /// The control with the cursor: of `pid`, or of whatever is in front.
+    static func focusedField(pid: pid_t? = nil) -> AXUIElement? {
+        let system = pid.map(AXUIElementCreateApplication) ?? AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(system, messagingTimeout)
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &value) == .success,
+            let value, CFGetTypeID(value) == AXUIElementGetTypeID()
+        else { return nil }
+        return (value as! AXUIElement)
+    }
+
+    /// Whether the end of `text` stands in the field. A field that did not change
+    /// at all says nothing: some editors keep their text elsewhere.
+    static func arrived(_ text: String, in field: Element? = nil, before: String, pid: pid_t? = nil) async -> Bool {
+        var now: String? = before
+        for attempt in 0..<40 {
+            // Something came, but not all of it: a page is done with it by now.
+            if attempt >= 20, now != before { return false }
+            now = focusedText(or: field, pid: pid)
+            guard let now else { return true }
+            if holds(text, in: now) { return true }
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        return now == before
+    }
+
+    /// By letters and digits: a field may add spaces or curl the quotes.
+    static func holds(_ text: String, in field: String) -> Bool {
+        func plain(_ text: String) -> String { String(text.lowercased().filter { $0.isLetter || $0.isNumber }) }
+        let end = plain(text).suffix(12)
+        return end.isEmpty || plain(field).contains(end)
+    }
+
+    /// Give a slider or stepper a number, and see that it took it.
+    static func set(_ number: Double, in control: AXUIElement) -> Bool {
+        AXUIElementSetMessagingTimeout(control, messagingTimeout)
+        var settable = DarwinBoolean(false)
+        guard AXUIElementIsAttributeSettable(control, kAXValueAttribute as CFString, &settable) == .success, settable.boolValue else { return step(control, to: number) }
+        for value in [number as CFNumber, "\(number)" as CFString] as [CFTypeRef]
+        where AXUIElementSetAttributeValue(control, kAXValueAttribute as CFString, value) == .success {
+            for _ in 0..<5 {
+                var now: CFTypeRef?
+                AXUIElementCopyAttributeValue(control, kAXValueAttribute as CFString, &now)
+                if let now = (now as? NSNumber)?.doubleValue ?? (now as? String).flatMap(Double.init), abs(now - number) <= max(1, abs(number) * 0.01) { return true }
+                usleep(20_000)
+            }
+        }
+        return step(control, to: number)
+    }
+
+    /// Chrome lets a slider only go up or down by one of its steps.
+    private static func step(_ control: AXUIElement, to number: Double) -> Bool {
+        func now() -> Double? {
+            var value: CFTypeRef?
+            AXUIElementCopyAttributeValue(control, kAXValueAttribute as CFString, &value)
+            return (value as? NSNumber)?.doubleValue ?? (value as? String).flatMap(Double.init)
+        }
+        guard var value = now() else { return false }
+        let up = number > value
+        for _ in 0..<400 {
+            if value == number || (value > number) == up { return abs(value - number) <= max(1, abs(number) * 0.01) }
+            guard AXUIElementPerformAction(control, (up ? kAXIncrementAction : kAXDecrementAction) as CFString) == .success else { return false }
+            // The page answers in its own time.
+            var next = value
+            for _ in 0..<25 where next == value {
+                usleep(4000)
+                next = now() ?? value
+            }
+            if next == value { return false }
+            value = next
+        }
+        return false
+    }
+
+    /// Whether a list says `option` now; nil when it does not say what is chosen.
+    static func shows(_ option: String, in list: AXUIElement) -> Bool? {
+        AXUIElementSetMessagingTimeout(list, messagingTimeout)
+        let said = [kAXValueAttribute, kAXTitleAttribute].compactMap { string(list, $0 as String) }.filter { !$0.isEmpty }
+        return said.isEmpty ? nil : said.contains { $0.localizedCaseInsensitiveContains(option) }
+    }
+
+    /// By how many characters another piece of the same length was selected.
+    static func shift(of got: String, from wanted: NSRange, in value: NSString) -> Int? {
+        guard (got as NSString).length == wanted.length else { return nil }
+        return (1...40).lazy.flatMap { [$0, -$0] }.first { off in
+            let at = wanted.location + off
+            return at >= 0 && at + wanted.length <= value.length && value.substring(with: NSRange(location: at, length: wanted.length)) == got
+        }
+    }
+
+    /// Select the first `text` in a field; false when the app does not let it.
+    static func select(_ text: String, in field: AXUIElement) -> Bool {
+        AXUIElementSetMessagingTimeout(field, messagingTimeout)
+        guard let value = string(field, kAXValueAttribute as String) else { return false }
+        let found = (value as NSString).range(of: text)
+        guard found.location != NSNotFound else { return false }
+        _ = AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        var at = found.location
+        // What is selected counts, not what the app answers: Chrome does it a
+        // moment later, and is off by one for each paragraph before.
+        for _ in 0..<2 {
+            var range = CFRange(location: at, length: found.length)
+            guard let wanted = AXValueCreate(.cfRange, &range),
+                AXUIElementSetAttributeValue(field, kAXSelectedTextRangeAttribute as CFString, wanted) == .success
+            else { return false }
+            var got = ""
+            for _ in 0..<8 {
+                got = string(field, kAXSelectedTextAttribute as String) ?? ""
+                if got == text { return true }
+                usleep(25_000)
+            }
+            guard let off = shift(of: got, from: found, in: value as NSString) else { return false }
+            at -= off
+        }
+        return false
+    }
+
+    /// True when the field reflects the insertion, or its value is not
+    /// readable as a string (nothing to check against). Polls briefly: some
+    /// apps apply the change on their next run-loop turn.
+    private static func landed(
+        _ text: String, in field: AXUIElement, secure: Bool, before: String?, beforeSelected: String?
+    ) -> Bool {
+        if text.isEmpty { return true }
+        // A page's editor can take a moment longer.
+        for attempt in 0..<8 {
+            if attempt > 0 { usleep(40_000) }
+            let current = string(field, kAXValueAttribute as String)
+            let afterSelected = (!secure && beforeSelected == text && current == before)
+                ? string(field, kAXSelectedTextAttribute as String)
+                : nil
+            if insertionLanded(
+                text: text,
+                secure: secure,
+                before: before,
+                beforeSelected: beforeSelected,
+                after: current,
+                afterSelected: afterSelected
+            ) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Wait until `pid` has an on-screen window, or `limit` seconds pass.
+    public static func waitForWindow(pid: pid_t, limit: Double = 1.0, cancelled: () -> Bool = { false }) -> Bool {
+        let deadline = Date().addingTimeInterval(limit)
+        while Date() < deadline {
+            if cancelled() { return false }
+            if PirxCore.frontWindowFrame(pid: pid) != nil { return true }
+            unminimize(pid: pid)
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        return PirxCore.frontWindowFrame(pid: pid) != nil
+    }
+
+    private static func unminimize(pid: pid_t) {
+        guard AXIsProcessTrusted() else { return }
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, messagingTimeout)
+        var windows: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &windows) == .success,
+            let array = windows as? [AXUIElement]
+        else { return }
+        for window in array {
+            AXUIElementSetMessagingTimeout(window, messagingTimeout)
+            var minimized: CFTypeRef?
+            if AXUIElementCopyAttributeValue(window, kAXMinimizedAttribute as CFString, &minimized) == .success,
+                let flag = minimized as? Bool, flag
+            {
+                AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+            }
+        }
+    }
+
+    /// The app's element under `point`: one hit test, not a search. A named
+    /// element with another label is not the target.
+    private static func element(at point: CGPoint, pid: pid_t, label: String?) -> AXUIElement? {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, messagingTimeout)
+        var hit: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(app, Float(point.x), Float(point.y), &hit) == .success,
+            let hit
+        else { return nil }
+        if let label, !label.isEmpty {
+            let hitLabel = string(hit, kAXTitleAttribute as String)
+                ?? string(hit, kAXDescriptionAttribute as String) ?? ""
+            if !hitLabel.isEmpty, hitLabel.caseInsensitiveCompare(label) != .orderedSame { return nil }
+        }
+        return hit
+    }
+
+    /// The app whose window lies over `point` when the click is meant for
+    /// `pid` (or for `element`, which can belong to a helper of that app); nil
+    /// when nothing is in the way. The window list alone would report overlays
+    /// that let clicks through, so both it and Accessibility must agree.
+    /// `includingMenus` also looks at menus, menu bar popovers and whatever
+    /// else lies above ordinary windows.
+    static func appCovering(
+        _ point: CGPoint, pid: pid_t, element: Element? = nil, ownPid: pid_t, includingMenus: Bool = false
+    ) -> (name: String, pid: pid_t)? {
+        var allowed: Set<pid_t> = [pid, ownPid]
+        var elementPid: pid_t = 0
+        if let ref = element?.ref, AXUIElementGetPid(ref.element, &elementPid) == .success { allowed.insert(elementPid) }
+        let windows = CGWindowListCopyWindowInfo(
+            [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID
+        ) as? [[String: Any]] ?? []
+        let there = windows.compactMap { window -> WindowOverPoint? in
+            guard let layer = window[kCGWindowLayer as String] as? Int,
+                let owner = window[kCGWindowOwnerPID as String] as? pid_t, owner != ownPid,
+                window[kCGWindowAlpha as String] as? Double ?? 1 > 0,
+                let bounds = window[kCGWindowBounds as String] as? NSDictionary,
+                let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary), frame.contains(point)
+            else { return nil }
+            return WindowOverPoint(
+                layer: layer, owner: owner, name: window[kCGWindowOwnerName as String] as? String ?? "Another app"
+            )
+        }
+        let top = coveringWindow(there, allowed: allowed, includingMenus: includingMenus) {
+            elementOnScreen(at: point).map(owners(of:)) ?? []
+        }
+        return top.map { ($0.name, $0.owner) }
+    }
+
+    struct WindowOverPoint: Equatable {
+        var layer: Int, owner: pid_t, name: String
+    }
+
+    /// The window in the way among those over a point, front to back. `hit`
+    /// gives the processes of what Accessibility finds there: first the
+    /// element's own, then that of the window it is in.
+    static func coveringWindow(
+        _ windows: [WindowOverPoint], allowed: Set<pid_t>, includingMenus: Bool, hit: () -> [pid_t]
+    ) -> WindowOverPoint? {
+        // From layer 20 on are the Dock, the menu bar and menus.
+        let ordinary = windows.first { (0..<20).contains($0.layer) }.flatMap { allowed.contains($0.owner) ? nil : $0 }
+        let above = includingMenus ? windows.filter { $0.layer >= 20 && !allowed.contains($0.owner) } : []
+        guard ordinary != nil || !above.isEmpty else { return nil }
+        let owners = hit()
+        guard let element = owners.first, !allowed.contains(element) else { return nil }
+        // The Dock has a clear window over the whole screen, and the mouse
+        // pointer is one too: up there only the window that would get the
+        // click counts.
+        return above.first { owners.contains($0.owner) } ?? ordinary
+    }
+
+    /// The process of an element, and of its window: a web page belongs to a
+    /// helper of the app that shows it.
+    private static func owners(of element: AXUIElement) -> [pid_t] {
+        var pid: pid_t = 0
+        guard AXUIElementGetPid(element, &pid) == .success else { return [] }
+        AXUIElementSetMessagingTimeout(element, messagingTimeout)
+        var window: CFTypeRef?, windowPid: pid_t = 0
+        guard AXUIElementCopyAttributeValue(element, kAXWindowAttribute as CFString, &window) == .success,
+            let window, CFGetTypeID(window) == AXUIElementGetTypeID(),
+            AXUIElementGetPid(window as! AXUIElement, &windowPid) == .success
+        else { return [pid] }
+        return [pid, windowPid]
+    }
+
+    /// The control the user clicked at `point`, and the process it belongs to;
+    /// nil for text fields, plain areas and Pirx's own windows.
+    static func clickedControl(at point: CGPoint, ownPid: pid_t) -> (name: String, pid: pid_t)? {
+        guard let element = clickedElement(at: point, ownPid: ownPid), let ref = element.ref else { return nil }
+        var pid: pid_t = 0
+        return AXUIElementGetPid(ref.element, &pid) == .success ? (element.label, pid) : nil
+    }
+
+    static func clickedElement(at point: CGPoint, ownPid: pid_t) -> Element? {
+        guard AXIsProcessTrusted(), var element = elementOnScreen(at: point) else { return nil }
+        var pid: pid_t = 0
+        guard AXUIElementGetPid(element, &pid) == .success, pid != ownPid else { return nil }
+        for _ in 0..<3 {
+            AXUIElementSetMessagingTimeout(element, messagingTimeout)
+            if let role = string(element, kAXRoleAttribute as String), clickableRoles.contains(role),
+                let label = [kAXTitleAttribute, kAXDescriptionAttribute]
+                    .compactMap({ string(element, $0 as String) }).first(where: { !$0.isEmpty }) {
+                return Element(
+                    id: "", role: role, label: String(label.prefix(labelMaxChars)), x: point.x, y: point.y, width: 0, height: 0, enabled: true, ref: AXRef(element)
+                )
+            }
+            var parent: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(element, kAXParentAttribute as CFString, &parent) == .success,
+                let parent, CFGetTypeID(parent) == AXUIElementGetTypeID()
+            else { return nil }
+            element = parent as! AXUIElement
+        }
+        return nil
+    }
+
+    /// Whether a control of process `owner` is one of the app `pid`, or of the
+    /// helper process `element` belongs to, as on a web page.
+    static func belongs(_ owner: pid_t, to pid: pid_t, or element: Element) -> Bool {
+        if owner == pid { return true }
+        var elementPid: pid_t = 0
+        guard let ref = element.ref, AXUIElementGetPid(ref.element, &elementPid) == .success else { return false }
+        return owner == elementPid
+    }
+
+    /// The name of a button or another control on top of `field` at `point`:
+    /// pressing the mouse there would not reach the field. With the process it
+    /// belongs to, as a menu or a popover can be another app's; `pid` for one
+    /// from the same helper process as the field.
+    static func controlOver(_ field: Element, at point: CGPoint, pid: pid_t) -> (name: String, pid: pid_t)? {
+        guard let hit = elementOnScreen(at: point), let role = string(hit, kAXRoleAttribute as String),
+            clickableRoles.contains(role), field.ref.map({ CFEqual($0.element, hit) }) != true
+        else { return nil }
+        var owner: pid_t = 0, fieldPid: pid_t = 0
+        guard AXUIElementGetPid(hit, &owner) == .success else { return ("another control", 0) }
+        if let ref = field.ref, AXUIElementGetPid(ref.element, &fieldPid) == .success, owner == fieldPid { owner = pid }
+        let name = [kAXTitleAttribute, kAXDescriptionAttribute]
+            .compactMap { string(hit, $0 as String) }.first { !$0.isEmpty }
+        return (name ?? "another control", owner)
+    }
+
+    private static let clickableRoles: Set<String> = [
+        "AXButton", "AXLink", "AXMenuItem", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXMenuButton",
+        "AXDisclosureTriangle", "AXCell", "AXRow", "AXTab",
+    ]
+
+    private static func elementOnScreen(at point: CGPoint) -> AXUIElement? {
+        let everything = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(everything, messagingTimeout)
+        var hit: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(everything, Float(point.x), Float(point.y), &hit) == .success
+        else { return nil }
+        return hit
+    }
+
+    private static func string(_ element: AXUIElement, _ attribute: String) -> String? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success,
+            let value, CFGetTypeID(value) == CFStringGetTypeID()
+        else { return nil }
+        return (value as! CFString) as String
+    }
+}

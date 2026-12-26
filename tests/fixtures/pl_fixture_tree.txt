@@ -1,0 +1,6 @@
+# Okno poczty po polsku (testy sterowania przez Claude).
+AXWindow|Nowa wiadomość|40|20|600|400
+AXButton|Wyślij|40|80|80|28
+AXButton|Załącz plik|130|80|80|28
+AXTextField|Temat|40|120|280|24
+AXSecureTextField|Hasło|40|160|280|24

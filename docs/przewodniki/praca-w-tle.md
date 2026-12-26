@@ -1,0 +1,29 @@
+# Praca w tle
+
+Pirx może pracować w jednej aplikacji, gdy Ty jesteś w innej. Nie zabiera wierzchu ani kursora.
+
+## Zacznij w tle od razu
+
+Dodaj do polecenia „w tle" i nazwę aplikacji:
+
+> W tle, w Safari: znajdź trzy najtańsze loty do Rzymu w marcu.
+
+## Odejdź w trakcie
+
+1. Wydaj polecenie jak zwykle.
+2. Kliknij w inną aplikację albo przejdź do niej przez ⌘Tab.
+
+Pirx dokończy pod spodem. Gdy wrócisz do jego aplikacji, pracuje dalej na wierzchu.
+
+## Zatrzymaj
+
+Naciśnij **Esc dwa razy w ciągu sekundy**. Pojedynczy Esc należy do aplikacji, w której właśnie jesteś.
+
+## Czego nie zrobi w tle
+
+- Przeciągania i rysowania. Powie o tym zamiast próbować.
+- Pracy w tym samym oknie, w którym Ty piszesz. Wybierz mu inną aplikację albo inną przeglądarkę.
+
+Wyłączysz to w Konfiguracji: **Start › Pracuje dalej w tle**. Wtedy odejście do innej aplikacji wstrzymuje pracę.
+
+Sprawdzone w Safari, Chrome, TextEdit i Finderze. Jak to działa pod spodem: [Architektura](../rozwoj/architektura.md#praca-w-tle).

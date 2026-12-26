@@ -1,0 +1,162 @@
+import AppKit
+import PirxCore
+
+// ---------------------------------------------------------------------------
+// Recipes — a saved request done again without the model
+//
+// The first time the model works out a saved request. If it says that the same
+// steps will do next time, they are kept: by the role and name of each control,
+// never by a place on the screen. Next time they run at once, each with all the
+// checks and questions of any other step. When one does not fit any more, the
+// model takes over from there. The idea is Freefall's routines (MIT).
+// ---------------------------------------------------------------------------
+
+/// Digits that pass the check of payment cards: 13 to 19 of them, spaces and dashes left out.
+func holdsCardNumber(_ text: String) -> Bool {
+    text.matches(of: /(?:\d[ -]?){12,18}\d/).contains { match in
+        let digits = match.output.compactMap(\.wholeNumberValue)
+        let sum = digits.reversed().enumerated().reduce(0) { sum, next in
+            let doubled = next.offset % 2 == 1 ? next.element * 2 : next.element
+            return sum + (doubled > 9 ? doubled - 9 : doubled)
+        }
+        return sum % 10 == 0 && Set(digits).count > 1
+    }
+}
+
+public struct Recipe: Codable, Sendable, Equatable {
+    struct Step: Codable, Sendable, Equatable {
+        var call: AgentCall
+        /// The control: found again by these, in the window as it is then.
+        var role: String?
+        var label: String?
+        var menu: [String]?
+        /// The app it was done in; nil for what brings its own.
+        var app: String?
+        /// The screen showed nothing of it the first time either.
+        var showsNothing: Bool?
+    }
+    public var request: String
+    /// The app or site it starts in.
+    var start: String?
+    var steps: [Step]
+    public var count: Int { steps.count }
+}
+
+public final class Recipes: @unchecked Sendable {
+    public static let shared = Recipes()
+    /// What the model ends its answer with when the steps can be done again as they are.
+    static let marker = "POWTARZALNE"
+    static let maxSteps = 40
+    private let file: URL
+    private let lock = NSLock()
+
+    public init(file: URL? = nil) { self.file = file ?? dataFolder.appendingPathComponent("przepisy.json") }
+
+    private static func key(_ request: String) -> String { foldedWords(request).joined(separator: " ") }
+    private func read() -> [String: Recipe] {
+        (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([String: Recipe].self, from: $0) } ?? [:]
+    }
+    private func change(_ body: (inout [String: Recipe]) -> Void) {
+        lock.withLock {
+            var all = read()
+            body(&all)
+            try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? JSONEncoder().encode(all).write(to: file, options: .atomic)
+        }
+    }
+
+    public func recipe(for request: String) -> Recipe? { lock.withLock { read()[Self.key(request)] } }
+    func keep(_ recipe: Recipe) { change { $0[Self.key(recipe.request)] = recipe } }
+    public func forget(_ request: String) { change { $0[Self.key(request)] = nil } }
+
+    /// The answer without the marker, and whether it was there.
+    static func split(_ said: String) -> (text: String, isRepeatable: Bool) {
+        let lines = said.split(separator: "\n", omittingEmptySubsequences: false)
+        let kept = lines.filter { $0.trimmingCharacters(in: .whitespaces) != marker }
+        return (kept.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines), kept.count < lines.count)
+    }
+
+    static let question = """
+
+
+        To zapisane polecenie, które użytkownik będzie powtarzał. Jeśli następnym razem wystarczą dokładnie te same kroki (te same przyciski i te same teksty), \
+        bez czytania czegokolwiek z ekranu i bez odpowiedzi do przekazania, dopisz na samym końcu osobny wiersz: \(marker). W każdym innym razie go nie pisz.
+        """
+}
+
+extension RealSession {
+    /// Remember a step that worked, so that it can be done again.
+    func noteForRecipe(_ call: AgentCall, on element: Element?, turn: ClaudeTurn, reply: AgentReply? = nil) {
+        guard turn.isRecording else { return }
+        // Those are places on the screen.
+        guard call.tool != .drag else { return turn.stopRecording() }
+        var step = Recipe.Step(call: call)
+        if reply?.text.contains(NOTHING_CHANGED) == true { step.showsNothing = true }
+        (step.call.id, step.call.session, step.call.name, step.call.steps) = (nil, nil, nil, nil)
+        if let element {
+            // A place in a picture or a field without a name is not found again.
+            guard element.role != PLACE_ROLE, !element.label.isEmpty, element.label != "unnamed", element.role != SECURE_TEXT_ROLE else { return turn.stopRecording() }
+            (step.role, step.label, step.menu) = (element.role, element.label, element.menu)
+        } else if call.x != nil || [.click, .type, .drag, .set, .select].contains(call.tool) {
+            return turn.stopRecording()
+        }
+        if ![.open, .script].contains(call.tool), let place = agentMemories.memory(of: call.session).place { step.app = bundleIdentifier(pid: place.pid) }
+        turn.record(step)
+    }
+
+    /// Do the steps of `recipe`. Returns how many worked; all of them: it is done.
+    func replay(_ recipe: Recipe, turn: ClaudeTurn, settings: AgentSettings) async -> Int {
+        let memory = agentMemories.memory(of: brainToken), additions = turn.additions
+        for (index, step) in recipe.steps.enumerated() {
+            guard !turn.ended, turn.additions == additions else { return index }
+            var call = step.call
+            call.session = brainToken
+            guard await isIn(step.app, memory: memory, turn: turn) else { return index }
+            if let role = step.role, let label = step.label {
+                guard let id = await find(role: role, label: label, menu: step.menu, memory: memory, turn: turn) else { return index }
+                call.id = id
+            }
+            // Finding it takes a while, in which "nie wysyłaj" can come.
+            guard !turn.ended, turn.additions == additions else { return index }
+            turn.isInBatch = index < recipe.steps.count - 1
+            defer { turn.isInBatch = false }
+            let reply = await doAgain(call, turn: turn, settings: settings)
+            // "Done" is only said of what can be seen to have worked.
+            guard !reply.isError, step.showsNothing == true || !reply.text.contains(NOTHING_CHANGED) else { return index }
+        }
+        return recipe.steps.count
+    }
+
+    /// Whether the next step would land in the app it was learned in. Behind the
+    /// person that app is taken up again; in front of them it has to be there.
+    private func isIn(_ app: String?, memory: AgentMemory, turn: ClaudeTurn) async -> Bool {
+        guard let app, let place = memory.place, bundleIdentifier(pid: place.pid) != app else { return true }
+        guard turn.staysBehind, let running = NSRunningApplication.runningApplications(withBundleIdentifier: app).first, let name = running.localizedName,
+            liveSettings.blockedApps[app] == nil, !isOffLimitsForAgents(name: name, bundleId: app)
+        else { return false }
+        var look = AgentCall(tool: .look, client: "", session: brainToken)
+        look.app = name
+        return await !answerOwn(look, token: brainToken ?? "").isError && memory.place?.pid == running.processIdentifier
+    }
+
+    /// The one control that is called so now; nil when there is none or more than one.
+    private func find(role: String, label: String, menu: [String]?, memory: AgentMemory, turn: ClaudeTurn) async -> String? {
+        let began = LiveClock.nowMs()
+        repeat {
+            guard let place = memory.place else { return nil }
+            let found: [Element]
+            if let menu {
+                found = agentMenuCommands(pid: place.pid).filter { $0.menu == menu && $0.label == label }
+            } else {
+                let tree = await readWindow(TargetInfo(appName: place.app, pid: place.pid))?.reading.items.compactMap { item -> Element? in
+                    if case .control(let element, _) = item { element } else { nil }
+                } ?? []
+                found = tree.filter { $0.role == role && $0.label == label && $0.menu == nil }
+            }
+            if found.count == 1, found[0].enabled { return memory.id(of: found[0], in: place) }
+            if found.count > 1 { return nil }
+            try? await Task.sleep(for: .milliseconds(80))
+        } while LiveClock.nowMs() - began < 2500 && !turn.ended
+        return nil
+    }
+}

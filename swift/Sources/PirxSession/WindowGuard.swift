@@ -1,0 +1,111 @@
+import AppKit
+import Foundation
+import PirxCore
+
+// ---------------------------------------------------------------------------
+// WindowGuard — work in the background stays in its own window and tab
+//
+// An app has one window that gets the keys, and a browser shows one tab of it.
+// When the person goes to another one, that is it from then on, and the next
+// step would land in whatever they have there. So both are remembered. In
+// another window they disturb nothing: the work goes on in its own, and only
+// keys wait. On another tab the page of the work does not show at all; it is
+// opened again, then in a window of its own.
+// ---------------------------------------------------------------------------
+
+struct WorkWindow: Sendable {
+    var pid: Int32
+    var ref: AXRef
+    /// The tab that showed, in a browser.
+    var tab: AXRef?
+}
+
+/// How things were when the last step began.
+struct StepStart: Sendable {
+    var ms: Double, pid: Int32
+    var window: AXRef?
+}
+
+/// What the person has in the app of the work now.
+enum Theirs: Equatable {
+    case window(String), tab(String)
+
+    /// For a key or a command of the menu bar.
+    var refusal: String {
+        switch self {
+        case .window(let title):
+            "keys would go to \u{201C}\(title.prefix(80))\u{201D}, the window the person is in now. Clicks and `set` still work in yours: use those, or try the keys again later"
+        case .tab(let title):
+            "the person has gone to another tab, \u{201C}\(title.prefix(80))\u{201D}, and your page does not show. `open` its address again: it gets a window of its own. Only when they asked you to work in what they have now, `open` the app by its name first"
+        }
+    }
+}
+
+extension RealSession {
+    private func stay(in window: AXRef, pid: Int32) {
+        workWindow = WorkWindow(pid: pid, ref: window, tab: PirxCore.isBrowserApp(NSRunningApplication(processIdentifier: pid)?.localizedName) ? AXActions.shownTab(in: window) : nil)
+    }
+
+    /// Follow the work to where its own step has led, and nowhere else. Returns what the person has there instead.
+    @discardableResult
+    func followWindow(pid: Int32) -> Theirs? {
+        guard liveScreenIsReal, targetOverride == nil, let turn = runningClaudeTurn, guest != nil || turn.staysBehind || turn.behind != nil || workWindow != nil,
+            let now = focusedWindow(of: pid) else { return nil }
+        guard let work = workWindow, work.pid == pid else {
+            stay(in: now, pid: pid)
+            return nil
+        }
+        let start = withLock { stepStart }
+        let isOurs = Self.isOurs(stepMs: start?.pid == pid ? start?.ms : nil, pressedMs: lastPress(in: pid))
+        guard AXActions.exists(work.ref) else {
+            // Closed. What the app shows now is only looked at anew, never acted in unseen.
+            workWindow = nil
+            return isOurs ? nil : .tab(windowTitle(now))
+        }
+        if !work.ref.isSame(as: now) {
+            if isOurs, let before = start?.window, !before.isSame(as: now) {
+                stay(in: now, pid: pid)
+                return nil
+            }
+            if let tab = work.tab, !AXActions.isShown(tab) { return .tab(windowTitle(work.ref)) }
+            return .window(windowTitle(now))
+        }
+        if let tab = work.tab, !AXActions.isShown(tab) {
+            if isOurs { stay(in: now, pid: pid) } else { return .tab(windowTitle(now)) }
+        }
+        return nil
+    }
+
+    /// Whether what changed in the app came from the last step: the person has pressed nothing in that app since it began.
+    static func isOurs(stepMs: Double?, pressedMs: Double) -> Bool { stepMs.map { pressedMs < $0 } ?? false }
+
+    /// The person is in this browser right now: a new tab would take the place of what they look at.
+    /// Its window comes up for a moment, and theirs is put back by `workIn`.
+    func openOwnWindow(pid: Int32) async -> Bool {
+        guard let theirs = focusedWindow(of: pid), let combo = KeyCombo(machine: "cmd+n"), let command = PirxCore.menuCommand(for: combo, pid: pid), AXActions.choose(command) else { return false }
+        for _ in 0..<30 {
+            if let new = focusedWindow(of: pid), !new.isSame(as: theirs) {
+                workWindow = WorkWindow(pid: pid, ref: new, tab: nil)
+                withLock { (windowToGiveBack, openedWindow) = (theirs, new) }
+                return true
+            }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return false
+    }
+
+    /// After an address was opened: its tab is the one of the work. True when the person has another window in front of it.
+    func workIn(page address: String, pid: Int32) async -> Bool {
+        guard liveScreenIsReal, targetOverride == nil, let turn = runningClaudeTurn, guest != nil || turn.staysBehind || turn.behind != nil, let host = URL(string: address)?.host().map(Vault.plainHost) else { return false }
+        let theirs = withLock { defer { windowToGiveBack = nil }; return windowToGiveBack }
+        // The browser puts it into the window that was last used, which is the one with the focus.
+        guard let mine = theirs == nil ? focusedWindow(of: pid) : workWindow?.ref else { return false }
+        // A site can send one on to another, so this is no more than a wait.
+        for _ in 0..<20 where pageHost(in: mine) != host { try? await Task.sleep(for: .milliseconds(100)) }
+        stay(in: mine, pid: pid)
+        guard let theirs else { return false }
+        AXUIElementPerformAction(theirs.element, kAXRaiseAction as CFString)
+        AXUIElementSetAttributeValue(theirs.element, kAXMainAttribute as CFString, kCFBooleanTrue)
+        return true
+    }
+}

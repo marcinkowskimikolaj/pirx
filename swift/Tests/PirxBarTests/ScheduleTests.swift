@@ -1,0 +1,70 @@
+import Foundation
+import Testing
+@testable import PirxBar
+
+@Suite struct ScheduleTests {
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Warsaw")!
+        return calendar
+    }()
+    /// 2026-12-25 to piątek.
+    private func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+    }
+
+    @Test("Pora i polecenie z jednego zdania")
+    func parsing() throws {
+        let now = at(25, 12)
+        func parse(_ text: String) -> (when: Schedule, request: String)? { Schedule.parse(text, now: now, calendar) }
+        let daily = try #require(parse("Codziennie o 8:30 streść moją pocztę"))
+        #expect(daily.when.days == .daily && daily.when.minute == 510 && daily.request == "Streść moją pocztę")
+        #expect(try #require(parse("w dni robocze o 9 rano, otwórz kalendarz")).when.days == .workdays)
+        #expect(try #require(parse("Za 10 minut przypomnij mi o herbacie")).when.date == now.addingTimeInterval(600))
+        #expect(try #require(parse("za godzinę zapisz dokument")).when.date == now.addingTimeInterval(3600))
+        #expect(try #require(parse("o 17:30 otwórz kalendarz")).when.date == at(25, 17, 30))
+        // Pora, która dziś minęła, to jutrzejsza.
+        #expect(try #require(parse("o 8 otwórz kalendarz")).when.date == at(26, 8))
+    }
+
+    @Test("Pora dnia liczy się tak, jak ją mówimy", arguments: [
+        ("Codziennie o 8 wieczorem streść pocztę", 1200), ("w dni robocze o 3:30 po południu otwórz kalendarz", 930), ("codziennie o 11 w nocy zapisz dokument", 1380),
+        ("codziennie o 20 wieczorem streść pocztę", 1200), ("codziennie o 8 rano streść pocztę", 480),
+    ])
+    func partsOfDay(text: String, minute: Int) throws {
+        let parsed = try #require(Schedule.parse(text, now: at(25, 12), calendar))
+        #expect(parsed.when.minute == minute)
+        #expect(!parsed.request.contains("ieczorem") && !parsed.request.contains("południu"))
+    }
+
+    @Test("Wczorajsza pora rusza po północy, a zgubiona jednorazowa daje znać")
+    func overnight() {
+        let late = Schedule(days: .daily, minute: 23 * 60 + 30, after: at(25, 12))
+        #expect(late.isDue(at(26, 0, 40), calendar) && !late.isDue(at(26, 2), calendar))
+        let once = Schedule(days: .once, minute: 0, date: at(25, 13), after: at(25, 12))
+        #expect(!once.isLost(at(25, 12, 30), calendar) && !once.isLost(at(25, 14), calendar) && once.isLost(at(25, 16), calendar))
+        #expect(once.words(at(26, 9), calendar).hasPrefix("wczoraj"))
+    }
+
+    @Test("Zwykłe polecenia zostają zwykłe", arguments: [
+        "O co chodzi w tym mailu?", "Codziennie o tym myślę", "Dodaj spotkanie jutro o 10", "O 8 rano", "za 5 minut", "Codziennie o 25 streść pocztę", "Zadzwoń za 10 minut do Anny", "Jutro o 9 spotkanie z Anną, wpisz do kalendarza", "O 17 mam dentystę, dodaj",
+    ])
+    func others(text: String) { #expect(Schedule.parse(text, now: at(25, 12), calendar) == nil) }
+
+    @Test("Rusza raz o swojej porze, także gdy Mac spał, ale nie po dwóch godzinach")
+    func due() {
+        var daily = Schedule(days: .daily, minute: 480, after: at(25, 9))
+        #expect(!daily.isDue(at(25, 9, 1), calendar))
+        #expect(!daily.isDue(at(26, 7, 59), calendar) && daily.isDue(at(26, 8), calendar) && daily.isDue(at(26, 9, 30), calendar) && !daily.isDue(at(26, 10, 1), calendar))
+        daily.after = at(26, 8)
+        #expect(!daily.isDue(at(26, 8, 1), calendar) && daily.isDue(at(27, 8), calendar))
+        let workdays = Schedule(days: .workdays, minute: 480, after: at(25, 9))
+        #expect(!workdays.isDue(at(26, 8), calendar) && workdays.isDue(at(28, 8), calendar))
+    }
+
+    @Test("Nazwa dla poprzedniego polecenia")
+    func names() {
+        #expect(nameToSave("Zapisz to jako Raport.") == "Raport" && nameToSave("zapamiętaj to polecenie jako „Poranna poczta”") == "Poranna poczta")
+        #expect(nameToSave("Zapisz to jako") == nil && nameToSave("Zapisz plik") == nil)
+    }
+}

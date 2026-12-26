@@ -1,0 +1,9 @@
+name: Pomysł
+description: Czego Pirx powinien się nauczyć
+labels: [pomysł]
+body:
+  - type: textarea
+    attributes: { label: Co chcesz zrobić, description: "Opisz sytuację, a nie funkcję: „codziennie przepisuję…”" }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Jak robisz to teraz }

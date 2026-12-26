@@ -1,0 +1,19 @@
+name: Dokumentacja i skrypty
+
+# Kompilacja i testy wymagają Xcode 27 i uruchamiamy je na Macu przed wydaniem: docs/rozwoj/budowanie.md.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  sprawdz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Składnia skryptów
+        run: for f in scripts/*.sh; do bash -n "$f"; done
+      - name: Python
+        run: python3 -m py_compile scripts/*.py bench/zadania/*.py
+      - name: Odnośniki i spis poleceń
+        run: python3 scripts/spis.py --sprawdz

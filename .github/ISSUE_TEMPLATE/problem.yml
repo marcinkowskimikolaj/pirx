@@ -1,0 +1,19 @@
+name: Coś nie działa
+description: Pirx zrobił co innego, niż miał, albo stanął
+labels: [problem]
+body:
+  - type: textarea
+    attributes: { label: Polecenie, description: "Dokładnie tak, jak je wpisałeś lub powiedziałeś" }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Aplikacja lub strona, placeholder: "Safari, strona z formularzem" }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Co się stało, a co miało się stać }
+    validations: { required: true }
+  - type: dropdown
+    attributes: { label: Mózg, options: [Claude, Codex, Własny model, Bez modelu (polecenie od ręki)] }
+  - type: input
+    attributes: { label: Mac i macOS, placeholder: "MacBook Air M1, macOS 27.0" }
+  - type: textarea
+    attributes: { label: Zapis kroków, description: "Z docs/problemy.md, „Podgląd tego, co się dzieje”. Zawiera treść okien: usuń prywatne rzeczy." }

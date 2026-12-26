@@ -1,0 +1,1011 @@
+import AppKit
+import Foundation
+import PirxCore
+
+// ---------------------------------------------------------------------------
+// ClaudeTurn — the person's own request, planned by Claude
+//
+// Claude calls a tool; the call waits here until the request's live loop has
+// done the step with all its checks, questions and pauses, and is then
+// answered with what happened.
+// ---------------------------------------------------------------------------
+
+final class ClaudeTurn: @unchecked Sendable {
+    enum Next: Sendable {
+        case step(AgentTask)
+        case finished(String)
+        case failed(String)
+        /// A saved request got this far without the model.
+        case replayed(done: Int)
+        case ended
+    }
+
+    /// The app or site the request began in.
+    var startPlace: String?
+    /// The part of the screen the person marked and asks about.
+    var fragment: Data?
+    /// How the request was done before; set while it is done that way again.
+    var recipe: Recipe?
+    private var addedInReplay: [String]?
+    func beginReplay() { lock.withLock { addedInReplay = [] } }
+    /// Nobody plans during a replay, so what the person adds is kept for the model.
+    func addToReplay(_ text: String) -> Bool {
+        lock.withLock {
+            guard addedInReplay != nil else { return false }
+            addedInReplay?.append(text)
+            return true
+        }
+    }
+    func endReplay() -> [String] {
+        lock.withLock {
+            defer { addedInReplay = nil }
+            return addedInReplay ?? []
+        }
+    }
+
+    private let lock = NSLock()
+    private var queue: [Next] = []
+    private var waiter: CheckedContinuation<Next, Never>?
+    private var isEnded = false
+    private var running: AgentTask?
+    private var doneSteps: [Step] = []
+    private var shown: [Substring] = []
+    private var tools: Set<String> = []
+    private var failedAt = -1000.0
+
+    var failedAtMs: Double {
+        get { lock.withLock { failedAt } }
+        set { lock.withLock { (failedAt, failures) = (newValue, failures + 1) } }
+    }
+    private var inBatch = false
+    /// More steps follow at once: this one need not be waited out.
+    var isInBatch: Bool {
+        get { lock.withLock { inBatch } }
+        set { lock.withLock { inBatch = newValue } }
+    }
+    /// Steps that did not work.
+    private(set) var failures = 0
+    /// The app of the last step.
+    private var lastPid: Int32 = 0
+    var workedIn: Int32 {
+        get { lock.withLock { lastPid } }
+        set { lock.withLock { lastPid = newValue } }
+    }
+
+    struct BehindApp: Equatable, Sendable { var pid: Int32, name: String }
+    private var behindApp: BehindApp?
+    /// The app the work goes on in while the person is in another one; nil: the one in front.
+    var behind: BehindApp? {
+        get { lock.withLock { behindApp } }
+        set {
+            let front = newValue == nil ? nil : NSWorkspace.shared.frontmostApplication?.processIdentifier
+            lock.withLock {
+                behindApp = newValue
+                if theirApp == nil, front != newValue?.pid { theirApp = front }
+            }
+        }
+    }
+    /// The app the person is in meanwhile.
+    var personApp: Int32? {
+        get { lock.withLock { theirApp } }
+        set { lock.withLock { theirApp = newValue } }
+    }
+    private var theirApp: Int32?
+    /// What was clicked or had text selected last: an app behind may not name the control with the focus.
+    var touched: Element? {
+        get { lock.withLock { lastTouched } }
+        set {
+            let around = newValue?.ref.flatMap { AXActions.field(around: $0.element) ?? (newValue?.role == "AXTextArea" ? $0.element : nil) }
+            lock.withLock { (lastTouched, lastAround) = (newValue, around ?? lastAround) }
+        }
+    }
+    /// The document it is a line of: that stays when the line goes.
+    var around: AXUIElement? { lock.withLock { lastAround } }
+    private var lastTouched: Element?
+    private var lastAround: AXUIElement?
+    /// When the model said or did something last, and how many of its calls are being answered.
+    private var heardMs = LiveClock.nowMs(), calls = 0
+    var heardAtMs: Double { lock.withLock { heardMs } }
+    func heard() { lock.withLock { heardMs = LiveClock.nowMs() } }
+    func beginCall() { lock.withLock { calls += 1 } }
+    func endCall() { lock.withLock { (calls, heardMs) = (calls - 1, LiveClock.nowMs()) } }
+    var isWaitingForModel: Bool { lock.withLock { calls == 0 && running == nil } && !isHeld }
+    /// The person asked for that from the start: nothing comes to the front.
+    var staysBehind = false
+    private var actedAtMs = -10_000.0
+    /// A step runs or has only just ended: another app in front can be its doing.
+    /// Apps answer a click a moment later.
+    var hasJustActed: Bool { lock.withLock { running != nil || LiveClock.nowMs() - actedAtMs < 2000 } }
+    var isActing: Bool { lock.withLock { running != nil || LiveClock.nowMs() - actedAtMs < 700 } }
+    var isSwitchingApps: Bool {
+        switch current?.plan.first {
+        case .open, .openURL: true
+        default: isOpening
+        }
+    }
+    /// A document or a script brings an app to the front, which is no step of the live loop.
+    var isOpening: Bool {
+        get { lock.withLock { opening } }
+        set { lock.withLock { (opening, actedAtMs) = (newValue, LiveClock.nowMs()) } }
+    }
+    private var opening = false
+
+    /// Steps that worked, for a saved request; nil when they cannot be done again.
+    private var recorded: [Recipe.Step]?
+    private var records = false
+    var isRecording: Bool { lock.withLock { records && !holds } }
+    private var holds = false
+    /// The clicks inside one larger step are not steps of their own.
+    var holdsRecording: Bool {
+        get { lock.withLock { holds } }
+        set { lock.withLock { holds = newValue } }
+    }
+    func startRecording() { lock.withLock { (records, recorded) = (true, []) } }
+    func stopRecording() { lock.withLock { (records, recorded) = (false, nil) } }
+    func record(_ step: Recipe.Step) { lock.withLock { recorded?.append(step) } }
+    var recipeSteps: [Recipe.Step] { lock.withLock { recorded ?? [] } }
+
+    private var tried: [String: Int] = [:]
+    /// The same step in a window that says the same as before: it did nothing then.
+    func isLoop(_ step: String) -> Bool {
+        lock.withLock {
+            let key = "\(step)|\(shown.joined(separator: "\n").hashValue)"
+            tried[key, default: 0] += 1
+            return tried[key, default: 0] > 3
+        }
+    }
+
+    private var held = false
+    private var heldStep: AgentTask?
+
+    /// No step begins while the person adds something.
+    var isHeld: Bool {
+        get { lock.withLock { held } }
+        set { lock.withLock { held = newValue } }
+    }
+
+    /// Keep `step` until the person has finished adding.
+    func waitWhileHeld(_ step: AgentTask) async {
+        lock.withLock { heldStep = step }
+        while lock.withLock({ held && !isEnded }) { try? await Task.sleep(for: .milliseconds(30)) }
+        lock.withLock { heldStep = nil }
+    }
+
+    private var added = 0
+    /// How often the person added something: work begun before that is not gone on with.
+    var additions: Int { lock.withLock { added } }
+    static let addedMeanwhile = AgentReply("Not done: the person has just added something. Go on with that in mind.", isError: true)
+
+    /// What was planned before the person added something is not done.
+    func dropPlanned() {
+        let left = lock.withLock { () -> [AgentTask] in
+            added += 1
+            var left = queue.compactMap { if case .step(let task) = $0 { task } else { nil } }
+            queue.removeAll { if case .step = $0 { true } else { false } }
+            if let heldStep { left.append(heldStep) }
+            return left
+        }
+        for step in left {
+            step.stopped = true
+            step.end(with: Self.addedMeanwhile)
+        }
+    }
+
+    func allowTool(_ name: String) { lock.withLock { _ = tools.insert(name) } }
+    func allowsTool(_ name: String) -> Bool { lock.withLock { tools.contains(name) } }
+
+    var ended: Bool { lock.withLock { isEnded } }
+
+    /// The step the loop is doing.
+    var current: AgentTask? {
+        get { lock.withLock { running } }
+        set { lock.withLock { (running, actedAtMs) = (newValue, LiveClock.nowMs()) } }
+    }
+
+    /// Done so far, for the person.
+    var steps: [Step] {
+        get { lock.withLock { doneSteps } }
+        set { lock.withLock { doneSteps = newValue } }
+    }
+
+    /// More steps wait: what they change is told after the last one.
+    var hasMore: Bool { lock.withLock { !queue.isEmpty } }
+
+    /// Remember a whole window the model was given.
+    func noteShown(_ listing: String) { lock.withLock { shown = listing.split(separator: "\n") } }
+
+    /// What of `listing` is new since the last time: saves the model a look.
+    /// After a scroll only what came into view is news, however much that is.
+    func news(in listing: String, afterScroll: Bool = false) -> String {
+        let lines = listing.split(separator: "\n")
+        let before = lock.withLock { () -> [Substring] in
+            defer { shown = lines }
+            return shown
+        }
+        let known = Set(before)
+        // A row line says nothing by itself.
+        let new = lines.filter { !known.contains($0) && $0 != ROW_LINE }
+        let isElsewhere = before.first { $0.hasPrefix("Window: ") } != lines.first { $0.hasPrefix("Window: ") }
+        // Another window or page: all of it.
+        let isOther = isElsewhere || new.count * 2 > lines.count && !afterScroll
+        // What went is as much of a result as what came: an archived mail.
+        var text = [isElsewhere || afterScroll ? "" : Self.gone(before, now: lines), Self.selected(lines)].filter { !$0.isEmpty }.joined(separator: "\n")
+        if !new.isEmpty {
+            if !text.isEmpty { text += "\n" }
+            text += (isOther ? "The window now:\n" : "New in the window:\n") + (isOther ? lines : new).joined(separator: "\n")
+        }
+        return text.count > 9000 ? text.prefix(9000) + "\n[Cut. Use look with `find` for the rest.]" : text
+    }
+
+    /// A line without its id and state: "- [e12] check box “Anna” (on)" and "[e40] Anna" both say Anna.
+    private static func said(_ line: Substring) -> String {
+        var text = line.hasPrefix("- ") ? line.dropFirst(2) : line
+        if text.hasPrefix("["), let end = text.firstIndex(of: "]") { text = text[text.index(after: end)...] }
+        if let from = text.firstIndex(of: "\u{201C}"), let to = text.lastIndex(of: "\u{201D}"), from < to { text = text[text.index(after: from)..<to] }
+        return text.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// The lines that are not there any more, by what they say.
+    static func gone(_ before: [Substring], now: [Substring], limit: Int = 25) -> String {
+        let left = now.map(said), exact = Set(left)
+        var seen = Set<String>()
+        let gone = before.map(said).filter { text in
+            text.count > 2 && !exact.contains(text) && seen.insert(text).inserted
+                // Selected now, or no longer: "selected, Anna" is still Anna.
+                && !left.contains { $0.hasSuffix(text) || $0.count > 12 && text.hasSuffix($0) }
+        }
+        guard !gone.isEmpty else { return "" }
+        let more = gone.count > limit ? "\n[and \(gone.count - limit) more]" : ""
+        return "Gone from the window (\(gone.count)):\n" + gone.prefix(limit).map { String($0.prefix(120)) }.joined(separator: "\n") + more
+    }
+
+    /// How many things of a list are selected: the model must not count.
+    static func selected(_ lines: [Substring]) -> String {
+        let count = lines.count { $0.contains("] check box ") && $0.hasSuffix(" (on)") }
+        return count < 2 ? "" : "[\(count) check boxes are on now.]"
+    }
+
+    private var clicks: [String: Int] = [:]
+    /// Selecting the same thing of a list again and again: what it was selected
+    /// for did not work, and will not the next time.
+    func isStuck(on element: Element) -> Bool {
+        guard namesListItem(element) else { return false }
+        // A state such as "selected" stands before the name, in any language.
+        func isSame(_ one: String, _ other: String) -> Bool {
+            let end = one.commonSuffix(with: other).count
+            return end == min(one.count, other.count) || end >= 12 && end * 10 >= min(one.count, other.count) * 7
+        }
+        return lock.withLock {
+            let name = clicks.keys.first { isSame($0, element.label) } ?? element.label
+            clicks[name, default: 0] += 1
+            return clicks[name, default: 0] > 3
+        }
+    }
+
+    /// The place this request only gets to know; nothing may change then.
+    var calibrates: AppPlace?
+    private var looks = 0, told: Set<String> = []
+    /// Counts what a calibration does: it has to come to an end.
+    func countLook() -> Int { lock.withLock { looks += 1; return looks } }
+    /// The map of a place is given once for each request.
+    func isNew(_ place: AppPlace) -> Bool { lock.withLock { told.insert(place.key).inserted } }
+
+    func put(_ next: Next) {
+        let (waiter, refused) = lock.withLock { () -> (CheckedContinuation<Next, Never>?, Bool) in
+            if isEnded { return (nil, true) }
+            defer { self.waiter = nil }
+            if self.waiter == nil { queue.append(next) }
+            return (self.waiter, false)
+        }
+        if refused, case .step(let task) = next { task.end(with: Self.over) }
+        waiter?.resume(returning: next)
+    }
+
+    func next() async -> Next {
+        await withCheckedContinuation { continuation in
+            let ready = lock.withLock { () -> Next? in
+                if isEnded { return .ended }
+                if !queue.isEmpty { return queue.removeFirst() }
+                waiter = continuation
+                return nil
+            }
+            if let ready { continuation.resume(returning: ready) }
+        }
+    }
+
+    /// The request is over: nobody waits any longer.
+    func end() {
+        let (waiter, left) = lock.withLock { () -> (CheckedContinuation<Next, Never>?, [AgentTask]) in
+            isEnded = true
+            var left = queue.compactMap { if case .step(let task) = $0 { task } else { nil } }
+            if let running { left.append(running) }
+            queue = []
+            running = nil
+            defer { self.waiter = nil }
+            return (self.waiter, left)
+        }
+        left.forEach { $0.end(with: Self.over) }
+        waiter?.resume(returning: .ended)
+    }
+
+    static let over = AgentReply("The person's request is over. Do nothing more.", isError: true)
+}
+
+extension RealSession {
+    /// Use `brain` for everything the instant rules do not settle.
+    public func use(_ brain: any Brain) {
+        let server = AgentServer(url: brain.socket) { [weak self] call in
+            let guest = brain as? GuestBrain
+            await guest?.ready()
+            var reply = await self?.answerOwn(call, token: brain.token) ?? ClaudeTurn.over
+            if let self, let guest {
+                reply = guest.isOver && call.tool != .done ? GuestBrain.over : guest.complete(reply)
+                if let turn = runningClaudeTurn, !turn.ended { send(.stepsUpdated(turn.steps + [Step(title: "Czekam na \(GuestBrain.shownName(call.client))", status: .current, detail: "brain")])) }
+            }
+            reply = await self?.withoutSecrets(reply) ?? reply
+            if BrainTrace.isOn { BrainTrace.note("  \(reply.isError ? "BŁĄD" : "odpowiedź"): \(reply.text.prefix(260).replacingOccurrences(of: "\n", with: " / "))", since: LiveClock.nowMs()) }
+            return reply
+        }
+        // The old one lets go of the socket first.
+        dropBrain()
+        // Without it the model hears that its tools do not answer, and says so.
+        server.start()
+        installBrain(brain, server: server)
+        brain.warm()
+    }
+
+    /// A document of the person, in the app macOS opens it with.
+    private func openFile(_ path: String, turn: ClaudeTurn) async -> AgentReply {
+        let file = URL(fileURLWithPath: (path as NSString).expandingTildeInPath).resolvingSymlinksInPath()
+        guard FileSearch.isOfThePerson(file.path), FileManager.default.fileExists(atPath: file.path) else { return AgentReply("There is no such file of the person.", isError: true) }
+        guard FileSearch.isDocument(file) else { return AgentReply("That is a program or something that can run. The person opens it themselves.", isError: true) }
+        guard let handler = NSWorkspace.shared.urlForApplication(toOpen: file), let bundle = Bundle(url: handler), let id = bundle.bundleIdentifier else {
+            return AgentReply("No app on this Mac opens that file.", isError: true)
+        }
+        let name = FileManager.default.displayName(atPath: handler.path).replacingOccurrences(of: ".app", with: "")
+        guard !isOffLimitsForAgents(name: name, bundleId: id), liveSettings.blockedApps[id] == nil else { return AgentReply("\(name) is off limits.", isError: true) }
+        turn.steps.append(Step(title: "Otwieram „\(file.lastPathComponent)”", status: .completed))
+        send(.stepsUpdated(turn.steps))
+        let additions = turn.additions
+        while turn.isHeld, !turn.ended { try? await Task.sleep(for: .milliseconds(30)) }
+        guard !turn.ended else { return ClaudeTurn.over }
+        guard turn.additions == additions, !brainHasUnread else { return ClaudeTurn.addedMeanwhile }
+        turn.isOpening = true
+        defer { turn.isOpening = false }
+        let how = NSWorkspace.OpenConfiguration()
+        how.activates = !opensBehind
+        guard let app = try? await NSWorkspace.shared.open([file], withApplicationAt: handler, configuration: how) else { return AgentReply("\(name) could not open it.", isError: true) }
+        let title = file.deletingPathExtension().lastPathComponent, started = LiveClock.nowMs()
+        while LiveClock.nowMs() - started < 6000, !turn.ended {
+            if TargetReader.windowTitle(pid: app.processIdentifier)?.contains(title) == true { break }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        var look = AgentCall(tool: .look, client: "", session: brainToken)
+        look.app = app.localizedName ?? name
+        return await answerOwn(look, token: brainToken ?? "")
+    }
+
+    /// The person wants to add something: finish the step that runs, begin no
+    /// other. False when nothing runs that could take it.
+    public func holdSteps() async -> Bool {
+        guard let turn = runningClaudeTurn, !turn.ended else { return false }
+        turn.isHeld = true
+        let started = LiveClock.nowMs()
+        while turn.current != nil || turn.isOpening, !turn.ended, LiveClock.nowMs() - started < 4000 { try? await Task.sleep(for: .milliseconds(20)) }
+        if turn.ended || turn.current != nil || turn.isOpening {
+            turn.isHeld = false
+            return false
+        }
+        return true
+    }
+
+    public func releaseSteps() { runningClaudeTurn?.isHeld = false }
+
+    /// Tell the running request something more. False: it is over, so `text`
+    /// is a request of its own.
+    public func steer(_ text: String) -> Bool {
+        guard let turn = runningClaudeTurn, !turn.ended else { return false }
+        defer { turn.isHeld = false }
+        if turn.addToReplay(text) {
+            turn.dropPlanned()
+            return true
+        }
+        guard steerBrain("Użytkownik dopowiada w trakcie pracy: \(text)") else { return false }
+        turn.dropPlanned()
+        return true
+    }
+
+    /// A look, with the words of the picture when the app describes next to
+    /// nothing of its window: a drawing, a game, a remote desktop.
+    func lookAround(_ call: AgentCall, settings: AgentSettings) async -> AgentReply {
+        agentMemories.memory(of: call.session).namesTexts = true
+        var reply = await answer(call, settings: settings)
+        let lines = reply.text.split(separator: "\n")
+        let content = lines.drop { !$0.hasPrefix("Content (") }.dropFirst()
+        guard !reply.isError, call.find == nil, call.all != true, content.count < 20 else { return reply }
+        let memory = agentMemories.memory(of: call.session)
+        if let place = memory.place, let words = await pictureText(pid: place.pid, app: place.app, memory: memory, unless: reply.text) { reply.text += "\n" + words }
+        return reply
+    }
+
+    /// A picture, with its words to click by id: exact where the model would guess a place.
+    private func seeAround(_ call: AgentCall, settings: AgentSettings) async -> AgentReply {
+        var reply = await answer(call, settings: settings)
+        let memory = agentMemories.memory(of: call.session)
+        if let picture = reply.picture, let place = memory.place, call.app == nil || call.app == place.app,
+            let words = await pictureText(picture, pid: place.pid, app: place.app, memory: memory) { reply.text += "\n" + words }
+        return reply
+    }
+
+    /// Select words in a field, to format or replace them.
+    private func selectText(_ call: AgentCall, turn: ClaudeTurn) -> AgentReply {
+        guard let id = call.id, let words = call.text, !words.isEmpty,
+            let control = agentMemories.memory(of: call.session).control(id.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")))
+        else { return AgentReply("Give the `id` of a field and the `text` to select.", isError: true) }
+        if let refusal = directRefusal(control.place, turn: turn) { return refusal }
+        guard let ref = control.element.ref, AXActions.select(words, in: ref.element) else {
+            return AgentReply("That text could not be selected here. Click into it and use shift with the arrow keys.", isError: true)
+        }
+        turn.touched = control.element
+        noteForRecipe(call, on: control.element, turn: turn)
+        return AgentReply("Selected.")
+    }
+
+    /// One step of a recipe, by the way it was done the first time.
+    func doAgain(_ call: AgentCall, turn: ClaudeTurn, settings: AgentSettings) async -> AgentReply {
+        switch call.tool {
+        case .click, .type, .press, .scroll, .open: await runStep(call, turn: turn, settings: settings, readsAfter: false)
+        case .set: await setValue(call, turn: turn, settings: settings, readsAfter: false)
+        case .select: selectText(call, turn: turn)
+        case .script: await runScript(call, turn: turn, settings: settings)
+        default: AgentReply("No step.", isError: true)
+        }
+    }
+
+    /// Why a value may not be set or a text selected directly, without the live
+    /// loop and its checks; nil when it may.
+    private func directRefusal(_ place: AgentMemory.Place, turn: ClaudeTurn) -> AgentReply? {
+        guard !turn.ended else { return ClaudeTurn.over }
+        guard !turn.isHeld else { return ClaudeTurn.addedMeanwhile }
+        guard !isSystemPromptShowing() else {
+            return AgentReply("macOS asks the person for a password or a permission. Tell them to answer it.", isError: true)
+        }
+        guard screenProbeOverride == nil else { return nil }
+        guard liveFrontApp()?.pid == place.pid else { return AgentReply("\(place.app) is not in front. Use `open` first.", isError: true) }
+        let bundleId = bundleIdentifier(pid: place.pid) ?? ""
+        guard liveSettings.blockedApps[bundleId] == nil, !isOffLimitsForAgents(name: place.app, bundleId: bundleId) else {
+            return AgentReply("\(place.app) is off limits.", isError: true)
+        }
+        if isSystemSettings(name: place.app, bundleId: bundleId), settingsPane(pid: place.pid) != .free {
+            return AgentReply("In this pane use `click` or the keys, which ask the person.", isError: true)
+        }
+        guard liveSettings.policy == .always || liveSettings.allowedApps[bundleId] != nil else {
+            return AgentReply("The person has not allowed \(place.app) for good. Use `click`, `drag` or the keys, which ask.", isError: true)
+        }
+        return nil
+    }
+
+    private func showMark(_ call: AgentCall) -> AgentReply {
+        let note = String((call.note ?? "").prefix(120))
+        let memory = agentMemories.memory(of: call.session)
+        let frame: CGRect
+        var ref: AXRef?
+        if let id = call.id?.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")), !id.isEmpty {
+            guard let element = memory.control(id)?.element else { return AgentReply("There is no control \(id.prefix(20)). Call `look`.", isError: true) }
+            guard element.menu == nil else {
+                return AgentReply("\(element.shownName) is in a closed menu. Mark the menu's name in the menu bar, and say the rest in words.", isError: true)
+            }
+            guard element.width > 0, element.height > 0 else { return AgentReply("That control does not show. Scroll to it first.", isError: true) }
+            frame = CGRect(x: element.x, y: element.y, width: element.width, height: element.height)
+            ref = element.ref
+        } else {
+            guard let pid = memory.place?.pid, let point = place(of: call, pid: pid) else {
+                return AgentReply("Give an `id`, or `x` and `y` from 0 to 1.", isError: true)
+            }
+            frame = CGRect(x: point.x - 22, y: point.y - 22, width: 44, height: 44)
+        }
+        markShown?(frame, note, ref)
+        return AgentReply("Marked.")
+    }
+
+    /// One tool call of our own Claude.
+    func answerOwn(_ call: AgentCall, token: String) async -> AgentReply {
+        guard call.session == token else { return AgentReply("Not allowed.", isError: true) }
+        let settings = AgentSettings(
+            isOn: true, access: .act, asksForEachApp: false, takesPictures: true, asksSecondOpinion: false
+        )
+        if call.tool == .connect { return await answer(call, settings: settings) }
+        if guest?.looksOnly == true, ![.look, .screenshot, .files, .wait, .done].contains(call.tool) {
+            return AgentReply("The person lets agents read the screen and nothing more. They can change that in Pirx: Konfiguracja › Dodatki › Claude Code i Codex.", isError: true)
+        }
+        // A late call of the request before must not become a step of this one.
+        guard let turn = runningClaudeTurn, brainIsAsking else { return ClaudeTurn.over }
+        if turn.calibrates != nil, let refusal = calibrationRefusal(call, turn: turn) { return refusal }
+        turn.beginCall()
+        defer { turn.endCall() }
+        if call.tool == .open, call.url == nil, call.file == nil { workWindow = nil }
+        // Another app can be meant, and then nothing here is about the one before.
+        if let place = agentMemories.memory(of: call.session).place, ![.open, .files, .wait, .done, .handOver, .accounts, .mail, .script].contains(call.tool),
+            call.app.map({ AppIndex.shared.resolve($0).singleApp?.bundleId == NSRunningApplication(processIdentifier: place.pid)?.bundleIdentifier }) ?? true,
+            case .tab(let title)? = followWindow(pid: place.pid) {
+            return AgentReply("Not done: " + Theirs.tab(title).refusal + ".", isError: true)
+        }
+        let began = LiveClock.nowMs()
+        defer { BrainTrace.note("\(call.tool.rawValue) \(call.id ?? call.app ?? call.keys ?? "")", since: began) }
+        switch call.tool {
+        case .screenshot where call.app == nil && turn.fragment != nil:
+            var reply = AgentReply("The part of the screen the person marked. Places in it cannot be clicked.")
+            (reply.picture, turn.fragment) = (turn.fragment, nil)
+            return reply
+        case .open where call.file != nil:
+            return await openFile(call.file ?? "", turn: turn)
+        case .files:
+            return await FileSearch.reply(for: call.name ?? "")
+        case .watch:
+            return await watch(call, turn: turn)
+        case .open where call.url?.hasPrefix(Self.settingsScheme) == true:
+            return await openPane(call, token: call.session ?? "", settings: settings)
+        case .wait:
+            return await waitForText(call, turn: turn)
+        case .handOver:
+            return await handOver(call)
+        case .begin:
+            return ClaudeTurn.over
+        case .accounts:
+            return listAccounts()
+        case .signIn:
+            return await signIn(call)
+        case .newAccount:
+            return await newAccount(call)
+        case .confirm:
+            return await confirm(call)
+        case .mail:
+            return await readMail(call)
+        case .done:
+            if takesNotes, let learned = call.note, guest != nil, let app = agentMemories.memory(of: call.session).place.flatMap({ NSRunningApplication(processIdentifier: $0.pid) }),
+                let bundleId = app.bundleIdentifier, let name = app.localizedName, AppHints.mayLearn(from: bundleId) { AppHints.shared.add(learned, app: name, bundleId: bundleId) }
+            guest?.finish(call.text ?? "")
+            return AgentReply("Done.")
+        case .look, .screenshot:
+            var reply = call.tool == .look ? await lookAround(call, settings: settings) : await seeAround(call, settings: settings)
+            // What was read is the window of the work from now on, before the person can turn to another one.
+            if !reply.isError, let place = agentMemories.memory(of: call.session).place { followWindow(pid: place.pid) }
+            if call.tool == .look, call.find == nil, !reply.isError { turn.noteShown(reply.text) }
+            // Asked to work behind the front app: what it reads is where it works, and there is nothing to open.
+            if turn.staysBehind, !reply.isError, liveScreenIsReal, let place = agentMemories.memory(of: call.session).place, call.app != nil {
+                turn.behind = isInFront(place.pid) ? nil : .init(pid: place.pid, name: place.app)
+                reply.text = reply.text.replacingOccurrences(of: "Not in front: `open` \(place.app) before you work in it.", with: "You work in \(place.app) now, behind the app the person is in.")
+            }
+            return reply
+        case .stop, .connect, .wait:
+            return AgentReply("")
+        case .show:
+            return showMark(call)
+        case .select:
+            return selectText(call, turn: turn)
+        case .script:
+            if brainHasUnread { return ClaudeTurn.addedMeanwhile }
+            return await runScript(call, turn: turn, settings: settings)
+        case .consent:
+            return await consent(to: ToolUse(name: call.toolName ?? "", input: call.input ?? "{}"), turn: turn)
+        case .click, .type, .press, .scroll, .drag, .open:
+            guard !isSystemPromptShowing() else {
+                return AgentReply("macOS asks the person for a password or a permission. Tell them to answer it.", isError: true)
+            }
+            // Asked for before the model has read what the person added.
+            if brainHasUnread { return ClaudeTurn.addedMeanwhile }
+            // Of several steps asked for at once, those after a failed one would
+            // go wherever things are now. No model answers this fast by itself.
+            guard LiveClock.nowMs() - turn.failedAtMs > 250 else {
+                turn.failedAtMs = LiveClock.nowMs()
+                return AgentReply("Not done: the step before it failed.", isError: true)
+            }
+            let reply = await runStep(call, turn: turn, settings: settings)
+            if call.tool == .open, let url = call.url, !reply.isError, let place = agentMemories.memory(of: call.session).place, await workIn(page: url, pid: place.pid) {
+                return AgentReply("Done: the page is open in a window of its own behind the one the person is in. `look` to read it.")
+            }
+            return reply
+        case .set:
+            if brainHasUnread { return ClaudeTurn.addedMeanwhile }
+            return await setValue(call, turn: turn, settings: settings, readsAfter: true)
+        case .steps:
+            if brainHasUnread { return ClaudeTurn.addedMeanwhile }
+            return await runSteps(call, turn: turn, settings: settings)
+        }
+    }
+
+    /// Several steps in one call: only the last one is waited out and looked at.
+    private func runSteps(_ call: AgentCall, turn: ClaudeTurn, settings: AgentSettings) async -> AgentReply {
+        guard let steps = call.steps, !steps.isEmpty else { return AgentReply("Give `steps`.", isError: true) }
+        var told: [String] = []
+        let additions = turn.additions
+        for (index, step) in steps.enumerated() {
+            guard !Task.isCancelled else { return ClaudeTurn.over }
+            guard turn.additions == additions else {
+                return AgentReply("\(index) of \(steps.count) steps done. \(ClaudeTurn.addedMeanwhile.text)", isError: true)
+            }
+            let isLast = index == steps.count - 1
+            turn.isInBatch = !isLast
+            defer { turn.isInBatch = false }
+            var reply: AgentReply, step = step
+            let stepBegan = LiveClock.nowMs()
+            if step.id == nil, let name = step.name, !name.isEmpty {
+                switch await named(name, session: call.session, turn: turn) {
+                case .success(let id): step.id = id
+                case .failure(let problem): (step.tool, step.text) = (.stop, problem.text)
+                }
+            }
+            // Finding it can take a moment, in which the person may have added something.
+            if turn.additions != additions { (step.tool, step.text) = (.stop, ClaudeTurn.addedMeanwhile.text) }
+            switch step.tool {
+            case .stop where step.text != nil: reply = AgentReply(step.text ?? "", isError: true)
+            case .click, .type, .press: reply = await runStep(step, turn: turn, settings: settings, readsAfter: isLast)
+            case .set: reply = await setValue(step, turn: turn, settings: settings, readsAfter: isLast)
+            case .select: reply = selectText(step, turn: turn)
+            case .wait: reply = await waitForText(step, turn: turn)
+            default: reply = AgentReply("Unknown step.", isError: true)
+            }
+            BrainTrace.note("  krok \(index + 1) \(step.tool.rawValue)", since: stepBegan)
+            guard !reply.isError else {
+                BrainTrace.note("PRZERWANE na kroku \(index + 1) z \(steps.count): \(reply.text.prefix(200))", since: LiveClock.nowMs())
+                reply.text = "Step \(index + 1) of \(steps.count) was not done, nor those after it: \(reply.text)"
+                let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)
+                if !window.isError { reply.text += "\n" + turn.news(in: window.text) }
+                return reply
+            }
+            if isLast { told.append(reply.text) }
+        }
+        return AgentReply("All \(steps.count) steps done.\n" + told.joined(separator: "\n"))
+    }
+
+    /// Until the window says something, or no longer does. No model waits meanwhile.
+    private func waitForText(_ step: AgentCall, turn: ClaudeTurn) async -> AgentReply {
+        guard let text = step.text, !text.isEmpty, let place = agentMemories.memory(of: step.session).place else {
+            return AgentReply("Give the `text` to wait for.", isError: true)
+        }
+        let seconds = Double(min(max(step.amount ?? 20, 1), 50))
+        let wantsGone = step.value == "gone", began = LiveClock.nowMs(), additions = turn.additions
+        var first: String?, last = "", changedAt = began
+        while !turn.ended, !Task.isCancelled, turn.additions == additions {
+            let target = TargetInfo(appName: place.app, pid: place.pid)
+            if let screen = await readWindow(target) {
+                let listing = agentListing(app: place.app, window: nil, reading: screen.reading, find: nil, isLoading: false, notes: [], menuCommands: [], frame: nil, id: { _ in "" })
+                let isThere = plainBlanks(listing).range(of: plainBlanks(text), options: [.caseInsensitive, .diacriticInsensitive]) != nil
+                if isThere != wantsGone { return AgentReply("It is \(wantsGone ? "gone" : "there").") }
+                if first == nil { first = listing }
+                if listing != last { (last, changedAt) = (listing, LiveClock.nowMs()) }
+                // Something else came instead, and nothing more happens.
+                if step.amount == nil, !wantsGone, listing != first, !screen.isLoading, LiveClock.nowMs() - changedAt > 2500 {
+                    return AgentReply("The window has changed and is quiet now, but it does not say \u{201C}\(text)\u{201D}.", isError: true)
+                }
+            }
+            guard LiveClock.nowMs() - began < seconds * 1000 else { return AgentReply("After \(Int(seconds)) seconds the window still \(wantsGone ? "says" : "does not say") \u{201C}\(text)\u{201D}.", isError: true) }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        return turn.ended ? ClaudeTurn.over : ClaudeTurn.addedMeanwhile
+    }
+
+    /// The one control with that name, once it shows. All the checks of a step
+    /// come after this: it only finds what is meant.
+    private func named(_ name: String, session: String?, turn: ClaudeTurn) async -> Result<String, Refusal> {
+        let memory = agentMemories.memory(of: session), started = LiveClock.nowMs()
+        guard let place = memory.place else { return .failure(Refusal("Look at the window first.")) }
+        var count = 0
+        repeat {
+            let tree = (try? PirxCore.liveTree(frontPid: place.pid))?.elements ?? []
+            func isIt(_ element: Element) -> Bool {
+                element.enabled && element.menu == nil && element.role != "AXHeading" && plainBlanks(element.label).caseInsensitiveCompare(plainBlanks(name)) == .orderedSame
+            }
+            var found = tree.filter(isIt)
+            if found.isEmpty, liveScreenIsReal { found = listedControls(pid: place.pid, elements: tree).filter(isIt) }
+            count = found.count
+            if count == 1 { return .success(memory.id(of: found[0], in: place)) }
+            try? await Task.sleep(for: .milliseconds(60))
+        } while LiveClock.nowMs() - started < 1200 && !turn.ended
+        return .failure(Refusal(count == 0 ? "Nothing here is called \u{201C}\(name)\u{201D}." : "\(count) controls are called \u{201C}\(name)\u{201D}: use an id."))
+    }
+
+    /// A slider by its value; everything else by the steps a person would take.
+    private func setValue(_ call: AgentCall, turn: ClaudeTurn, settings: AgentSettings, readsAfter: Bool) async -> AgentReply {
+        // Kept as one step, whatever clicks it takes: `set` does nothing to what is set already.
+        let element = call.id.flatMap { agentMemories.memory(of: call.session).control($0.trimmingCharacters(in: CharacterSet(charactersIn: "[] "))) }?.element
+        let isRecording = turn.isRecording
+        turn.holdsRecording = true
+        let reply = await giveValue(call, turn: turn, settings: settings, readsAfter: readsAfter)
+        turn.holdsRecording = false
+        if isRecording, !reply.isError { noteForRecipe(call, on: element, turn: turn) }
+        return reply
+    }
+
+    private func giveValue(_ call: AgentCall, turn: ClaudeTurn, settings: AgentSettings, readsAfter: Bool) async -> AgentReply {
+        let memory = agentMemories.memory(of: call.session)
+        guard let id = call.id?.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")), let value = call.value,
+            let control = memory.control(id)
+        else { return AgentReply("Give the `id` of a control and its new `value`.", isError: true) }
+        let element = control.element
+        var step = call
+        switch element.role {
+        case "AXCheckBox", "AXSwitch", "AXRadioButton":
+            let wanted = ["on", "true", "1", "tak", "wł", "włączone"].contains(value.lowercased())
+            if element.on == wanted { return AgentReply("It is \(value) already.") }
+            step.tool = .click
+            return await runStep(step, turn: turn, settings: settings, readsAfter: readsAfter)
+        case _ where fieldRoles.contains(element.role):
+            (step.tool, step.text, step.at) = (.type, value, "all")
+            return await runStep(step, turn: turn, settings: settings, readsAfter: readsAfter)
+        case "AXPopUpButton", "AXMenuButton", "AXComboBox":
+            return await choose(value, from: call, turn: turn, settings: settings, readsAfter: readsAfter)
+        default:
+            guard let number = Double(value.replacingOccurrences(of: ",", with: ".")), let ref = element.ref else {
+                return AgentReply("This control takes a number.", isError: true)
+            }
+            if let refusal = directRefusal(control.place, turn: turn) { return refusal }
+            guard !needsConfirmation(task: "", label: element.label), AXActions.set(number, in: ref.element) else {
+                return AgentReply("Its value cannot be set. Use `drag` or the arrow keys.", isError: true)
+            }
+            turn.steps.append(Step(title: "Ustaw „\(element.label)” na \(value)", status: .completed))
+            send(.stepsUpdated(turn.steps))
+            var reply = AgentReply("Set to \(value).")
+            guard readsAfter else { return reply }
+            try? await Task.sleep(for: .milliseconds(80))
+            let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)
+            if !window.isError { reply.text += "\n" + turn.news(in: window.text) }
+            return reply
+        }
+    }
+
+    /// Open a list and click one of its options, both with all the checks of a click.
+    private func choose(_ option: String, from call: AgentCall, turn: ClaudeTurn, settings: AgentSettings, readsAfter: Bool) async -> AgentReply {
+        var open = call
+        open.tool = .click
+        let wasInBatch = turn.isInBatch
+        turn.isInBatch = true
+        let opened = await runStep(open, turn: turn, settings: settings, readsAfter: false)
+        turn.isInBatch = wasInBatch
+        guard !opened.isError, let place = agentMemories.memory(of: call.session).place else { return opened }
+        let memory = agentMemories.memory(of: call.session), started = LiveClock.nowMs()
+        var options: [Element] = []
+        while LiveClock.nowMs() - started < 1200, !turn.ended {
+            let tree = (try? PirxCore.liveTree(frontPid: place.pid))?.elements ?? []
+            options = tree.filter { $0.role == "AXMenuItem" || $0.role == "AXMenuItemCheckbox" }
+            if let found = options.first(where: { $0.label.caseInsensitiveCompare(option) == .orderedSame }) {
+                var pick = call
+                (pick.tool, pick.id) = (.click, memory.id(of: found, in: place))
+                let list = call.id.flatMap { memory.control($0.trimmingCharacters(in: CharacterSet(charactersIn: "[] "))) }?.element.ref
+                let reply = await runStep(pick, turn: turn, settings: settings, readsAfter: readsAfter)
+                guard !reply.isError, let list else { return reply }
+                // The list closes on its own time, and the next step must not overtake it.
+                let picked = LiveClock.nowMs()
+                var shows: Bool?
+                while LiveClock.nowMs() - picked < 900, !turn.ended {
+                    shows = AXActions.shows(option, in: list.element)
+                    if shows == true { return reply }
+                    try? await Task.sleep(for: .milliseconds(25))
+                }
+                // A list that never says what is chosen: the click has to do.
+                if shows == nil { return reply }
+                if await chooseByTyping(option, from: call, list: list, turn: turn, settings: settings) {
+                    guard readsAfter else { return AgentReply("Chosen: \(option).") }
+                    let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)
+                    return AgentReply("Chosen: \(option).\n" + (window.isError ? "" : turn.news(in: window.text)))
+                }
+                return AgentReply("The list does not show \u{201C}\(option)\u{201D} after choosing it. Look again.", isError: true)
+            }
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+        var close = call
+        (close.tool, close.keys) = (.press, "escape")
+        _ = await runStep(close, turn: turn, settings: settings, readsAfter: false)
+        let names = options.prefix(40).map(\.label).joined(separator: ", ")
+        return AgentReply("There is no option \u{201C}\(option)\u{201D}." + (names.isEmpty ? " The list did not open." : " There are: \(names)."), isError: true)
+    }
+
+    /// As with the keyboard alone: open the list, type the name, Return. For
+    /// lists that take a click on an option and do nothing, as in Firefox.
+    private func chooseByTyping(_ option: String, from call: AgentCall, list: AXRef, turn: ClaudeTurn, settings: AgentSettings) async -> Bool {
+        var open = call
+        open.tool = .click
+        guard let place = agentMemories.memory(of: call.session).place,
+            await !runStep(open, turn: turn, settings: settings, readsAfter: false).isError, directRefusal(place, turn: turn) == nil
+        else { return false }
+        try? await Task.sleep(for: .milliseconds(250))
+        // Only into the open list: anywhere else single letters can be commands.
+        let shown = (try? PirxCore.liveTree(frontPid: place.pid))?.elements ?? []
+        guard shown.contains(where: { $0.role.hasPrefix("AXMenuItem") && $0.label.caseInsensitiveCompare(option) == .orderedSame }) else { return false }
+        for character in option {
+            guard !turn.ended, !turn.isHeld, directRefusal(place, turn: turn) == nil else { return false }
+            typeKeys(String(character))
+            try? await Task.sleep(for: .milliseconds(15))
+        }
+        try? await Task.sleep(for: .milliseconds(150))
+        var enter = call
+        (enter.tool, enter.id, enter.keys) = (.press, nil, "return")
+        guard await !runStep(enter, turn: turn, settings: settings, readsAfter: false).isError else { return false }
+        for _ in 0..<20 {
+            if AXActions.shows(option, in: list.element) == true { return true }
+            try? await Task.sleep(for: .milliseconds(30))
+        }
+        return false
+    }
+
+    private func runStep(_ call: AgentCall, turn: ClaudeTurn, settings: AgentSettings, readsAfter: Bool = true) async -> AgentReply {
+        let token = call.session ?? ""
+        let memory = agentMemories.memory(of: call.session), additions = turn.additions
+        let step: AgentTask
+        do {
+            step = try await self.step(for: call, settings: settings, memory: memory)
+        } catch {
+            turn.failedAtMs = LiveClock.nowMs()
+            return AgentReply((error as? Refusal)?.text ?? "\(error)", isError: true)
+        }
+        if case .type(_, let field?)? = step.plan.first(where: { if case .type = $0 { true } else { false } }), isSecureField(role: field.role, subrole: field.ref.map { TargetReader.text($0.element, "AXSubrole") }) {
+            return AgentReply("Passwords are never typed by you. `sign_in` fills in one from the vault, `new_account` makes a new one; any other the person types.", isError: true)
+        }
+        if case .click(let element, _, _)? = step.plan.first, turn.isStuck(on: element) {
+            turn.failedAtMs = LiveClock.nowMs()
+            return AgentReply(
+                "Not done: you have selected and unselected \u{201C}\(element.label.prefix(80))\u{201D} already, and it is still here. Look at what is selected now "
+                    + "and at what the last action did, then take another way (search, select all, a menu command) or tell the person.", isError: true
+            )
+        }
+        // Scrolling, keys and typing may be meant again and again; the same click may not.
+        if case .click = step.main, step.gesture == nil, !turn.isInBatch, turn.isLoop(step.title) {
+            turn.failedAtMs = LiveClock.nowMs()
+            return AgentReply("Not done: this same click has changed nothing three times. Take another way, or tell the person what is in the way.", isError: true)
+        }
+        if let text = call.text, call.tool == .type, holdsCardNumber(text) {
+            return AgentReply("Card numbers are typed by the person. Ask them to do it.", isError: true)
+        }
+        return await withTaskCancellationHandler {
+            turn.workedIn = step.target.pid
+            guard turn.additions == additions else { return ClaudeTurn.addedMeanwhile }
+            turn.put(.step(step))
+            var reply = await withPlace(step.reply(), of: step)
+            if reply.isError { turn.failedAtMs = LiveClock.nowMs() } else {
+                noteForRecipe(call, on: call.id.flatMap { memory.control($0.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")))?.element }, turn: turn, reply: reply)
+            }
+            guard readsAfter, !turn.hasMore, !turn.ended else { return reply }
+            let looked = LiveClock.nowMs()
+            let look = AgentCall(tool: .look, client: "", session: token)
+            var window = await lookAround(look, settings: settings)
+            // An app that is still opening has nothing to show yet.
+            if case .open? = step.plan.first {
+                while window.isError || window.text.contains("shows no controls and no text"), LiveClock.nowMs() - looked < 2500, !turn.ended {
+                    try? await Task.sleep(for: .milliseconds(120))
+                    window = await lookAround(look, settings: settings)
+                }
+            }
+            if case .open(let app)? = step.plan.first { reply.text += AppHints.shared.words(for: app.bundleId) }
+            BrainTrace.note("  odczyt okna, \(window.text.count) znaków", since: looked)
+            if !window.isError {
+                let news = turn.news(in: window.text, afterScroll: call.tool == .scroll)
+                if !news.isEmpty { reply.text += "\n" + news }
+                if news.contains("The window now:") { reply.text += mapWords(pid: step.target.pid, turn: turn) }
+            }
+            return reply
+        } onCancel: {
+            // Nobody hears what becomes of it: it must not be done later.
+            step.stopped = true
+            step.end(with: ClaudeTurn.over)
+            if turn.current === step, !turn.ended { cancelCurrentRequest() }
+        }
+    }
+}
+
+/// A tool of an add-on that Claude wants to use.
+public struct ToolUse: Sendable, Equatable {
+    /// "mcp__claude_ai_Gmail__search_threads"
+    public let name: String
+    /// What it is given, as JSON.
+    public let input: String
+
+    public init(name: String, input: String) { (self.name, self.input) = (name, input) }
+
+    private var parts: [String] { name.components(separatedBy: "__") }
+    /// "Gmail"
+    public var addOn: String {
+        guard parts.count >= 3 else { return "" }
+        let server = parts[1].hasPrefix("claude_ai_") ? String(parts[1].dropFirst(10)) : parts[1]
+        return server.replacingOccurrences(of: "_", with: " ")
+    }
+    /// "search threads"
+    public var action: String { (parts.count >= 3 ? parts[2...].joined(separator: " ") : name).replacingOccurrences(of: "_", with: " ") }
+
+    private static let reads: Set<String> = [
+        "get", "list", "search", "read", "find", "fetch", "describe", "view", "show", "lookup", "count", "preview", "guide",
+    ]
+    private static let writes: Set<String> = [
+        "send", "create", "update", "delete", "remove", "add", "set", "write", "edit", "move", "trash", "reply", "forward", "post", "publish",
+        "upload", "import", "manage", "submit", "share", "revoke", "purge", "cancel", "apply", "restore", "complete", "assign", "save", "run",
+        "execute", "query", "replace", "sync", "unsubscribe", "subscribe", "reset", "clear", "close", "open", "enable", "disable", "start", "stop",
+        "make", "generate", "change", "rename", "copy", "mute", "block", "accept", "decline", "approve", "reject", "transfer", "book", "pay", "buy", "order", "invite", "merge", "archive", "label", "unlabel", "mark", "draft", "batch", "respond", "undo",
+    ]
+    /// By its name it only reads. Anything unclear counts as a change.
+    public var onlyReads: Bool {
+        let words = action.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init)
+        return words.contains(where: Self.reads.contains) && !words.contains(where: Self.writes.contains)
+    }
+}
+
+/// The tools the person allowed for good: only ones that read.
+public struct AllowedTools: Sendable {
+    private static let key = "pirx.allowedTools"
+    nonisolated(unsafe) private let defaults: UserDefaults
+    public init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+
+    public var names: [String] { defaults.stringArray(forKey: Self.key) ?? [] }
+    public func allow(_ tool: ToolUse) { if tool.onlyReads, !names.contains(tool.name) { defaults.set(names + [tool.name], forKey: Self.key) } }
+    public func remove(_ name: String) { defaults.set(names.filter { $0 != name }, forKey: Self.key) }
+}
+
+extension RealSession {
+    /// Answer Claude Code in the words it expects of a permission tool.
+    private func consent(to tool: ToolUse, turn: ClaudeTurn) async -> AgentReply {
+        var isAllowed = tool.onlyReads && (allowedTools.names.contains(tool.name) || turn.allowsTool(tool.name))
+        if !isAllowed, let askConsent {
+            switch await askConsent(tool) {
+            case .always:
+                allowedTools.allow(tool)
+                isAllowed = true
+            case .once:
+                if tool.onlyReads { turn.allowTool(tool.name) }
+                isAllowed = true
+            case .showOnly: break
+            }
+        }
+        // Stopped while the question was open.
+        if turn.ended { isAllowed = false }
+        let input = (try? JSONSerialization.jsonObject(with: Data(tool.input.utf8))) ?? [String: Any]()
+        let answer: [String: Any] = isAllowed
+            ? ["behavior": "allow", "updatedInput": input]
+            : ["behavior": "deny", "message": "The person said no. Do not try it another way."]
+        let text = (try? JSONSerialization.data(withJSONObject: answer)).map { String(decoding: $0, as: UTF8.self) }
+        return AgentReply(text ?? "{\"behavior\":\"deny\",\"message\":\"\"}")
+    }
+}
+
+extension AgentSocket {
+    public static func ownURL() -> URL {
+        copyFolder.appendingPathComponent("own.sock")
+    }
+}
+
+/// A step in Polish, for the person.
+public func stepWords(_ action: PlannedAction) -> String {
+    func named(_ text: String) -> String {
+        let line = text.split(whereSeparator: \.isNewline).joined(separator: " ")
+        return "„\(line.count > 48 ? line.prefix(48) + "…" : line)”"
+    }
+    switch action {
+    case .click(let element, _, _): return (element.menu == nil ? "Kliknij " : "Wybierz ") + named(element.shownName)
+    case .clickPoint(_, _, let target): return "Kliknij \(named(target))"
+    case .press(let combo): return "Naciśnij \(combo.display)"
+    case .type(let text, let into): return "Wpisz " + (into?.role == SECURE_TEXT_ROLE ? "hasło" : named(text))
+    case .scroll(let direction, _, _): return direction == .up ? "Przewiń w górę" : "Przewiń w dół"
+    case .drag(let lines, let element):
+        return lines.count == 1 && lines[0].count == 1 ? "Przeciągnij \(named(element.label))" : "Rysuj"
+    case .open(let app): return "Otwórz \(app.name)"
+    case .openURL(let url, _): return "Otwórz \(URL(string: url)?.host() ?? url)"
+    case .point(_, _, _, let target): return "Wskaż \(named(target))"
+    case .highlight(let text, _, _, _, _): return "Zaznacz \(named(text))"
+    case .answer: return "Odpowiedz"
+    case .decline, .ask: return "Zapytaj"
+    }
+}
+
+/// Czasy narzędzi na stderr, gdy ustawiono PIRX_TRACE.
+enum BrainTrace {
+    static let isOn = ProcessInfo.processInfo.environment["PIRX_TRACE"] != nil
+
+    static func note(_ what: String, since began: Double) {
+        guard isOn else { return }
+        let text = String(format: "%.3f [czas] %@: %.0f ms\n", Date().timeIntervalSince1970, what, LiveClock.nowMs() - began)
+        FileHandle.standardError.write(Data(text.utf8))
+    }
+}
+
+extension String {
+    fileprivate func commonSuffix(with other: String) -> String {
+        String(String(reversed()).commonPrefix(with: String(other.reversed())).reversed())
+    }
+}
