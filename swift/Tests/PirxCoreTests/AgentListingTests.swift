@@ -250,4 +250,13 @@ import Testing
         #expect(!keepsSecrets(name: nil, bundleId: nil))
         #expect(!isOffLimitsForAgents(name: nil, bundleId: nil))
     }
+
+    @Test("A mail found by a word comes with that place of it, not with all it says")
+    func longLinesInSearch() {
+        let mail = "- [e7] row \u{201C}Anna, umowa, " + String(repeating: "bla ", count: 200) + "termin w piątek" + String(repeating: " dalej", count: 100) + "\u{201D}"
+        let found = lines([mail], about: "termin")[0]
+        #expect(found.hasPrefix("- [e7] row \u{201C}Anna, umowa") && found.contains("termin w piątek") && found.count < 260)
+        #expect(lines([mail], about: "umowa")[0].count < 260)
+        #expect(lines(["krótki wiersz"], about: "krótki") == ["krótki wiersz"])
+    }
 }

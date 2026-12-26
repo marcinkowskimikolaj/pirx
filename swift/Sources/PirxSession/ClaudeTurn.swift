@@ -691,20 +691,32 @@ extension RealSession {
         while !turn.ended, !Task.isCancelled, turn.additions == additions {
             let target = TargetInfo(appName: place.app, pid: place.pid)
             if let screen = await readWindow(target) {
-                let listing = agentListing(app: place.app, window: nil, reading: screen.reading, find: nil, isLoading: false, notes: [], menuCommands: [], frame: nil, id: { _ in "" })
+                let listing = agentListing(app: place.app, window: nil, reading: screen.reading, find: nil, isLoading: false, notes: [], menuCommands: [], frame: nil, id: { _ in "" }, isWhole: true)
                 let isThere = plainBlanks(listing).range(of: plainBlanks(text), options: [.caseInsensitive, .diacriticInsensitive]) != nil
                 if isThere != wantsGone { return AgentReply("It is \(wantsGone ? "gone" : "there").") }
                 if first == nil { first = listing }
                 if listing != last { (last, changedAt) = (listing, LiveClock.nowMs()) }
                 // Something else came instead, and nothing more happens.
                 if step.amount == nil, !wantsGone, listing != first, !screen.isLoading, LiveClock.nowMs() - changedAt > 2500 {
+                    if await pictureSays(text, in: place) { return AgentReply(Self.onlyInThePicture) }
                     return AgentReply("The window has changed and is quiet now, but it does not say \u{201C}\(text)\u{201D}.", isError: true)
                 }
             }
-            guard LiveClock.nowMs() - began < seconds * 1000 else { return AgentReply("After \(Int(seconds)) seconds the window still \(wantsGone ? "says" : "does not say") \u{201C}\(text)\u{201D}.", isError: true) }
+            guard LiveClock.nowMs() - began < seconds * 1000 else {
+                if !wantsGone, await pictureSays(text, in: place) { return AgentReply(Self.onlyInThePicture) }
+                return AgentReply("After \(Int(seconds)) seconds the window still \(wantsGone ? "says" : "does not say") \u{201C}\(text)\u{201D}.", isError: true)
+            }
             try? await Task.sleep(for: .milliseconds(200))
         }
         return turn.ended ? ClaudeTurn.over : ClaudeTurn.addedMeanwhile
+    }
+
+    static let onlyInThePicture = "It is there, but only in the picture of the window, such as behind a dialog: `screenshot` gives its words with ids."
+
+    /// A page hides what lies under its dialog from every reader of the screen, not from the eye.
+    private func pictureSays(_ text: String, in place: AgentMemory.Place) async -> Bool {
+        guard let words = await pictureText(pid: place.pid, app: place.app, memory: AgentMemory()) else { return false }
+        return plainBlanks(words).range(of: plainBlanks(text), options: [.caseInsensitive, .diacriticInsensitive]) != nil
     }
 
     /// The one control with that name, once it shows. All the checks of a step

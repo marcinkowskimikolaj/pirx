@@ -26,21 +26,6 @@ enum Fragment {
         ["skopiuj", "kopiuj", "skopiuj to", "skopiuj tekst", "kopiuj tekst", "skopiuj ten tekst", "tekst", "copy", "copy the text", "copy text", "text"].contains(foldedWords(text).joined(separator: " "))
     }
 
-    /// Przy pierwszym użyciu macOS przygotowuje model tekstu nawet minutę. Lepiej, gdy nikt nie czeka.
-    static func warm() {
-        let image = NSImage(size: NSSize(width: 160, height: 40), flipped: false) { frame in
-            NSColor.white.setFill()
-            frame.fill()
-            ("Pirx" as NSString).draw(at: NSPoint(x: 10, y: 8), withAttributes: [.font: NSFont.systemFont(ofSize: 20)])
-            return true
-        }
-        guard let picture = image.tiffRepresentation else { return }
-        Task.detached(priority: .background) {
-            try? await Task.sleep(for: .seconds(4))
-            _ = await text(picture)
-        }
-    }
-
     /// Wiersze tekstu z obrazka, od góry.
     nonisolated static func text(_ picture: Data) async -> String {
         await readWholePictureText(picture).map(\.text).joined(separator: "\n")

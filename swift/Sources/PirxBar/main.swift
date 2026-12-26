@@ -6,6 +6,7 @@ import PirxSession
 // PirxBar — Pirx z Claude: jedno pole u góry ekranu
 //
 //   --mcp                 narzędzia dla innych agentów (uruchamia je agent)
+//   --napisy              przygotuj w macOS model do czytania napisów i zakończ
 //   --mcp-own <gniazdo>   narzędzia dla naszego Claude (uruchamia je sam Claude)
 //   --podglad <folder>    zapisz obrazki wszystkich stanów pola i zakończ
 //   --polecenie "tekst"   wykonaj jedno polecenie po starcie
@@ -14,6 +15,8 @@ import PirxSession
 // ---------------------------------------------------------------------------
 
 let arguments = Array(CommandLine.arguments.dropFirst())
+if arguments.first == TextModel.argument { TextModel.prepareHere() }
+(TextModel.helper, TextModel.folder) = (Bundle.main.executableURL, dataFolder)
 if arguments.first == "--mcp" {
     (AgentRelay.appName, AgentRelay.switchPlace) = ("Pirx", L("Konfiguracja › Dodatki › Claude Code i Codex"))
     AgentRelay.run()

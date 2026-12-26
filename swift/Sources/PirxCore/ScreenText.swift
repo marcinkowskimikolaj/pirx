@@ -1,6 +1,8 @@
 import CoreGraphics
+import CoreText
 import Foundation
 import ImageIO
+import os
 import Vision
 
 // ---------------------------------------------------------------------------
@@ -53,7 +55,65 @@ private final class ResultBox<T>: @unchecked Sendable {
     var value: T?
 }
 
-private let textReader = ImpatientRunner()
+private let textReader = ImpatientRunner(), quickReader = ImpatientRunner()
+
+/// The exact reader needs a model that macOS prepares once for every new build of a program: mostly in seconds, but
+/// for hours when that service is busy, and until then every reader in the same process waits with it. So another
+/// process asks for it, and the quick reader works meanwhile.
+public enum TextModel {
+    /// Pirx itself, started again with `argument`. Without it (tests) the model counts as ready.
+    nonisolated(unsafe) public static var helper: URL?
+    /// Remembers here for which build it is ready.
+    nonisolated(unsafe) public static var folder = FileManager.default.temporaryDirectory
+    public static let argument = "--napisy"
+    private static let state = OSAllocatedUnfairLock(initialState: (isReady: false, isAsked: false))
+    private static var mark: URL { folder.appendingPathComponent("napisy") }
+    private static var build: String { (helper.flatMap { try? FileManager.default.attributesOfItem(atPath: $0.path)[.modificationDate] as? Date }?.timeIntervalSince1970).map { "\($0)" } ?? "" }
+
+    static var isReady: Bool {
+        guard helper != nil else { return true }
+        if state.withLock({ $0.isReady }) { return true }
+        guard (try? String(contentsOf: mark, encoding: .utf8)) == build else { return false }
+        state.withLock { $0.isReady = true }
+        return true
+    }
+
+    /// Ask for it, once in this process.
+    public static func prepare() {
+        guard let helper, !isReady, state.withLock({ let was = $0.isAsked; $0.isAsked = true; return !was }) else { return }
+        let process = Process()
+        process.executableURL = helper
+        process.arguments = [argument]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        process.qualityOfService = .utility
+        process.terminationHandler = { process in
+            guard process.terminationStatus == 0 else { return }
+            try? build.write(to: mark, atomically: true, encoding: .utf8)
+            state.withLock { $0.isReady = true }
+        }
+        try? process.run()
+    }
+
+    /// What that process does: read one word the exact way. It goes when Pirx does.
+    public static func prepareHere() -> Never {
+        let parent = getppid()
+        Thread.detachNewThread { while getppid() == parent { sleep(2) }; exit(1) }
+        let context = CGContext(data: nil, width: 160, height: 40, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0)
+        context?.setFillColor(gray: 1, alpha: 1)
+        context?.fill(CGRect(x: 0, y: 0, width: 160, height: 40))
+        context?.textPosition = CGPoint(x: 10, y: 12)
+        context.map { CTLineDraw(CTLineCreateWithAttributedString(NSAttributedString(string: "Pirx", attributes: [.init(kCTFontAttributeName as String): CTFontCreateWithName("Helvetica" as CFString, 20, nil)])), $0) }
+        guard let image = context?.makeImage() else { exit(1) }
+        exit(recognizeLines(image).isEmpty ? 1 : 0)
+    }
+}
+
+/// The exact way when it is ready and answers in time, or else the quick one, which mixes up a Polish letter now and then.
+private func read(limitMs: Int, _ image: @escaping @Sendable () -> CGImage?) -> [ScreenLine] {
+    if TextModel.isReady { if let lines = textReader.run(limitMs: limitMs, { image().map { recognizeLines($0) } ?? [] }) { return lines } } else { TextModel.prepare() }
+    return quickReader.run(limitMs: 1000) { image().map { recognizeLines($0, isQuick: true) } ?? [] } ?? []
+}
 
 /// Every line of text on the image; empty when it cannot be read in time. That
 /// takes some 50 ms, but macOS prepares its text model on the very first use,
@@ -61,36 +121,33 @@ private let textReader = ImpatientRunner()
 public func readScreenText(_ path: URL, limitMs: Int = 400) -> [ScreenLine] {
     // Loaded here: the caller may delete the file as soon as this returns.
     guard let data = try? Data(contentsOf: path) else { return [] }
-    return textReader.run(limitMs: limitMs) {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-            let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
-        else { return [] }
-        return recognizeLines(image)
-    } ?? []
+    return read(limitMs: limitMs) { image(from: data) }
+}
+
+private func image(from data: Data) -> CGImage? {
+    CGImageSourceCreateWithData(data as CFData, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
 }
 
 /// The same for a picture in memory, off the caller's thread.
 public func readPictureText(_ picture: Data, limitMs: Int = 1500) async -> [ScreenLine] {
     await withCheckedContinuation { done in
         DispatchQueue.global(qos: .userInitiated).async {
-            done.resume(returning: textReader.run(limitMs: limitMs) { recognizeLines(picture) } ?? [])
+            done.resume(returning: read(limitMs: limitMs) { image(from: picture) })
         }
     }
 }
 
-/// However long it takes: the first time in a newly installed app, macOS
-/// prepares its text model for up to a minute, and after that never again.
+/// The same with more patience.
 public func readWholePictureText(_ picture: Data) async -> [ScreenLine] {
     await withCheckedContinuation { done in
-        DispatchQueue.global(qos: .userInitiated).async { done.resume(returning: recognizeLines(picture)) }
+        DispatchQueue.global(qos: .userInitiated).async {
+            TextModel.prepare()
+            // A person waits for these words: a few seconds more are worth the right letters.
+            let until = Date().addingTimeInterval(8)
+            while !TextModel.isReady, Date() < until { usleep(100_000) }
+            done.resume(returning: read(limitMs: 8000) { image(from: picture) })
+        }
     }
-}
-
-private func recognizeLines(_ data: Data) -> [ScreenLine] {
-    guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-        let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
-    else { return [] }
-    return recognizeLines(image)
 }
 
 /// Every line in one part of a display, `area` from 0 to 1, with frames on the
@@ -102,7 +159,7 @@ func readScreenText(on display: DisplayGeometry, area: CGRect, limitMs: Int = 60
         x: part.minX * display.width, y: part.minY * display.height,
         width: part.width * display.width, height: part.height * display.height
     )) else { return nil }
-    return textReader.run(limitMs: limitMs) { recognizeLines(image).map { placed($0, in: part) } }
+    return read(limitMs: limitMs) { image }.map { placed($0, in: part) }
 }
 
 /// A line read from one part of an image, where it is on the whole of it.
@@ -116,9 +173,9 @@ func placed(_ line: ScreenLine, in part: CGRect) -> ScreenLine {
 /// Enough for a window that fills a Retina display.
 let SCREEN_TEXT_MAX_WIDTH: UInt32 = 2880
 
-private func recognizeLines(_ image: CGImage) -> [ScreenLine] {
+private func recognizeLines(_ image: CGImage, isQuick: Bool = false) -> [ScreenLine] {
     let request = VNRecognizeTextRequest()
-    request.recognitionLevel = .accurate
+    request.recognitionLevel = isQuick ? .fast : .accurate
     // Names of controls are not sentences: a "corrected" one is another one.
     request.usesLanguageCorrection = false
     let supported = (try? request.supportedRecognitionLanguages()) ?? []

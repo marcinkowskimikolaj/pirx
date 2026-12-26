@@ -367,10 +367,21 @@ func lines(_ lines: [String], about phrase: String) -> [String] {
         let from = max(next, row.lowerBound), to = row.upperBound + 1
         guard from < to else { continue }
         if !out.isEmpty, from > next { out.append("\u{2026}") }
-        out += lines[from..<to]
+        out += lines[from..<to].map { inBrief($0, about: wanted) }
         next = to
     }
     return out
+}
+
+/// A line of a search result: a mail with its whole text is cut to its beginning and the place that was looked for.
+func inBrief(_ line: String, about words: [Substring], keeps: Int = 240) -> String {
+    guard line.count > keeps else { return line }
+    let head = 100, text = plainBlanks(line)
+    let start = line.prefix(head) + "\u{2026}"
+    let hits = words.compactMap { text.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]).map { text.distance(from: text.startIndex, to: $0.lowerBound) } }
+    guard let last = hits.max(), last >= head else { return String(line.prefix(keeps)) + "\u{2026}" }
+    let from = max(head, last - 40)
+    return start + (from > head ? "\u{2026}" : "") + line.dropFirst(from).prefix(keeps - head) + (from + keeps - head < line.count ? "\u{2026}" : "")
 }
 
 /// A window as an agent reads it; with `find`, only the parts about that and

@@ -128,7 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.startDue(); Updater.shared.checkDaily() } }
         }
         Updater.shared.checkDaily()
-        if CGPreflightScreenCaptureAccess() { Fragment.warm() }
+        if CGPreflightScreenCaptureAccess() { TextModel.prepare() }
         settings.model.setPolicy = { [weak self] in self?.session.setActingPolicy($0) }
         let real = real
         settings.model.loadHere = { await real.loadPirxModel() }
