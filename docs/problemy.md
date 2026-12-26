@@ -1,5 +1,7 @@
 # Problemy i rozwiązania
 
+[In English](en/troubleshooting.md)
+
 Od najczęstszych. Komunikat na ekranie jest pogrubiony.
 
 ## macOS nie pozwala otworzyć Pirxa
@@ -10,17 +12,41 @@ Pirx nie ma płatnego certyfikatu Apple. Spróbuj go otworzyć, potem wejdź w U
 
 Wyłącz i włącz Pirxa w Ustawieniach macOS › Prywatność i ochrona › Dostępność. Jeśli budujesz ze źródeł innym podpisem, macOS traktuje go jak nowy program i zgodę trzeba dać jeszcze raz.
 
+## Nie działa zrzut ani pytanie o fragment ekranu
+
+Pirx musi mieć zgodę na obraz ekranu. Przeciągnij jego ikonę na listę „Nagrywanie ekranu”, a potem uruchom go ponownie. [Krok po kroku](przewodniki/fragment-ekranu.md#zgoda-na-obraz-ekranu)
+
+## Claude Code albo Codex nie widzi Pirxa
+
+Zacznij nową sesję, a aplikację Claude otwórz od nowa. Jeśli AI odpowiada, że agenci są wyłączeni, w Konfiguracji › Dodatki › Claude Code i Codex zmień **Na ile im pozwalasz**. [Więcej](przewodniki/inni-agenci.md#gdy-coś-nie-działa)
+
+## Skrót nie otwiera Pirxa
+
+Inna aplikacja mogła go zająć. Kliknij ikonę Pirxa na pasku menu, wybierz **Konfiguracja…** i w zakładce Start, w części Skróty, wybierz inny.
+
+## **Pirx nie może słuchać**
+
+Włącz Pirxa w Ustawieniach macOS › Prywatność i ochrona › Mikrofon.
+
 ## **Claude nie jest zalogowany** albo **Codex nie jest zalogowany**
 
 Otwórz Terminal, wpisz `claude` albo `codex login` i zaloguj się. Potem Konfiguracja › Mózg › Sprawdź.
 
-## **Limit Claude jest wyczerpany**
+## **Limit Claude jest wyczerpany** albo **Limit Codexa jest wyczerpany**
 
-Limit należy do Twojego abonamentu. Poczekaj na odnowienie albo w zakładce Mózg wybierz inny program.
+Limit należy do Twojego abonamentu. Poczekaj na odnowienie albo w zakładce Mózg wybierz inny model.
 
 ## **Model na tym Macu nie odpowiada**
 
-Uruchom Ollamę albo LM Studio. Sprawdzisz to poleceniem `curl http://localhost:11434/v1/models`.
+Uruchom Ollamę albo LM Studio. Ollamę sprawdzisz poleceniem `curl http://localhost:11434/v1/models`.
+
+## **Potrzeba ok. 5 GB wolnego miejsca na dysku**
+
+Tyle trzeba na pobranie modelu Pirxa. Zwolnij miejsce i kliknij **3,2 GB** jeszcze raz.
+
+## Model Pirxa nie radzi sobie z zadaniem
+
+Jest do prostych poleceń w oknie na wierzchu. [Czego nie robi](przewodniki/wlasny-model.md#model-pirxa)
 
 ## Własny model odpowiada, ale niczego nie klika
 
@@ -32,7 +58,7 @@ Przeglądarki oparte na Chromium włączają Dostępność dopiero, gdy ktoś o 
 
 ## Nie wpisuje w tle
 
-Część aplikacji przyjmuje klawisze tylko na wierzchu. Pirx powie, że tekst nie doszedł. Wydaj polecenie bez „w tle".
+Część aplikacji przyjmuje klawisze tylko na wierzchu. Pirx powie, że tekst nie doszedł. Wydaj polecenie bez „w tle”.
 
 ## Zrobił krok, ale zgłasza, że nic się nie zmieniło
 

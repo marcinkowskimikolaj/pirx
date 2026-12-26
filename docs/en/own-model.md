@@ -6,10 +6,12 @@
 
 No account, no key and no other app. It needs macOS 27 and about 5 GB of disk space.
 
-1. Settings › **Brain** › Pirx's model › **3.2 GB**.
+1. Settings › **Brain** › Pirx's model: click the download button, 3.2 GB. If you cancel, the next download goes on from where it stopped.
 2. Once downloaded, it is in use. The first time it takes longer to load.
 
-It is Gemma 4 E2B tuned for using a computer. Kamil Pyć made it for the [Skyfall](https://github.com/PycKamil/skyfall) project and shared it under Apache 2.0. Many thanks!
+To free the space, choose another model and click the bin next to Pirx's model.
+
+It is [Gemma 4 E2B](https://huggingface.co/KamilPyc/gemma-4-E2B-skyfall-coreai) tuned for using a computer. Kamil Pyć made it for the [Skyfall](https://github.com/PycKamil/skyfall) project and shared it under Apache 2.0. Many thanks!
 
 It is good for simple requests: click, type, tick, scroll, find. Longer tasks across several apps are better left to Claude or Codex. The request and the text of the window do not leave this Mac.
 
@@ -39,7 +41,7 @@ Pirx talks to Ollama on this Mac in Ollama's own way and asks for a memory of 16
 
 You pay the provider for these questions. One request usually takes several, each with the text of the window.
 
-## Limits
+## Limits of your own model
 
 - The address must start with `https://` unless it points to this Mac. Redirects are refused, so that the key cannot end up elsewhere.
 - Searching the internet and add-ons do not work.

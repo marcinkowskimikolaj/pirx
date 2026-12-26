@@ -8,11 +8,14 @@ Pirx loguje się za Ciebie, zakłada konta i wkleja kody. Hasła leżą we włas
 
 ![Zakładka Konta w Konfiguracji](../obrazy/konta-okno.png)
 
-1. Konfiguracja › **Konta** › **Dodaj konto**.
-2. Wpisz stronę (na przykład `github.com`), login i hasło. **Wygeneruj** tworzy silne hasło z 20 znaków; po zapisaniu skopiujesz je z listy kont.
-3. Masz kody z aplikacji 2FA? Wklej sekret, który strona pokazuje obok kodu QR. Pirx będzie liczył kody sam.
+1. Konfiguracja › **Konta** › **Dodaj konto**. Gdy jakieś już masz, przycisk nazywa się **Dodaj**.
+2. Wpisz stronę (na przykład `github.com`), login i hasło. **Wygeneruj** tworzy silne hasło z 20 znaków.
+3. Strona wymaga kodów z aplikacji 2FA? W pole **Klucz kodów** wklej tekst, który pokazuje obok kodu QR. Pirx będzie liczył kody sam.
+4. Kliknij **Zapisz**.
 
 Przełącznik przy koncie decyduje, czy agent może się na nie logować. Potem wystarczy: „zaloguj mnie na GitHuba”.
+
+**Kopiuj hasło** wkłada je do schowka na minutę.
 
 ## Dwa pęki kluczy
 
@@ -21,7 +24,7 @@ Przełącznik przy koncie decyduje, czy agent może się na nie logować. Potem 
 | Co w nim jest | konta agenta, skrzynka, klucz własnego modelu | Twoje hasła i jeden wpis „Sejf Pirxa”, czyli klucz do pęku Pirxa |
 | Kto z niego korzysta | tylko Pirx | Ty i macOS |
 
-Agent zakłada konta u siebie i nie zaśmieca Twoich haseł. Gdy któreś chcesz przejąć, kliknij przy koncie **Zmień**, a potem **Przenieś do Pęku kluczy Apple**. Znajdziesz je w aplikacji Dostęp do pęku kluczy.
+Agent zakłada konta u siebie i nie zaśmieca Twoich haseł. Gdy któreś chcesz przejąć, kliknij przy koncie **Zmień**, a potem **Przenieś do Pęku kluczy Apple**. Znajdziesz je w aplikacji Dostęp do pęku kluczy. Konto znika wtedy z Pirxa, chyba że ma kody 2FA: takie zostaje w obu miejscach.
 
 Plik leży w `~/Library/Application Support/Pirx/sejf.pirx` i otwiera się tylko na tym Macu.
 
@@ -31,16 +34,18 @@ Na dole zakładki widzisz, czy klucz jest zapisany. **Dodaj** albo **Zmień** pr
 
 ## Podłącz skrzynkę
 
-Na skrzynkę przychodzą kody i linki, gdy agent zakłada konto albo się loguje. Najlepiej podłącz osobną, a nie prywatną.
+Na skrzynkę przychodzą kody i linki, gdy agent zakłada konto albo się loguje. Najlepiej podłącz osobną, a nie prywatną: Konfiguracja › **Konta** › Skrzynka agenta › **Podłącz**.
 
 | Skrzynka | Co zrobić |
 |---|---|
-| Gmail w przeglądarce | Podaj adres. Zaloguj się na nią raz w przeglądarce albo wpisz też hasło, a Pirx zaloguje się sam. Otwiera ją w osobnej karcie, bierze kod i kartę zamyka. |
-| Inna, przez IMAP | Podaj adres i hasło. Gmail, iCloud i Yahoo wymagają tu hasła aplikacji z ustawień konta. |
+| **Gmail w przeglądarce** | Podaj adres. Zaloguj się na nią raz w przeglądarce albo wpisz też hasło, a Pirx zaloguje się sam. Otwiera ją w osobnej karcie, bierze kod i kartę zamyka. |
+| **Inna, przez IMAP** | Podaj adres i hasło. Gmail, iCloud i Yahoo wymagają tu hasła aplikacji z ustawień konta. |
 
 ## Poproś o nowe konto
 
 „Załóż mi konto na sklep.pl”. Pirx wygeneruje hasło, najpierw zapisze je w sejfie, a dopiero potem wpisze w formularz. Regulamin i test „nie jestem robotem” zostają dla Ciebie.
+
+Konta działają z Claude, Codexem i własnym modelem, a także w sesji [Claude Code albo Codexa](inni-agenci.md).
 
 ## Czego pilnuje
 

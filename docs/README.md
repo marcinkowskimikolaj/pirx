@@ -1,10 +1,11 @@
 # Dokumentacja Pirxa
 
-Zacznij od tego, co chcesz zrobić. In English: [First five minutes](en/start.md).
+Zacznij od tego, co chcesz zrobić, albo przejrzyj [wszystkie funkcje](funkcje.md). [In English](en/README.md)
 
 | Chcę… | Strona |
 |---|---|
 | uruchomić Pirxa pierwszy raz | [Pierwsze pięć minut](start.md) |
+| żeby Claude Code, Codex albo aplikacja Claude klikały za mnie w trakcie rozmowy | [Pirx dla Claude Code i Codexa](przewodniki/inni-agenci.md) |
 | pracować dalej, gdy on coś robi | [Praca w tle](przewodniki/praca-w-tle.md) |
 | zlecić drugą rzecz, zanim skończy pierwszą | [Kilka zadań naraz](przewodniki/kilka-zadan.md) |
 | żeby pokazał mi, gdzie kliknąć | [Prowadzenie krok po kroku](przewodniki/prowadzenie.md) |
@@ -15,10 +16,13 @@ Zacznij od tego, co chcesz zrobić. In English: [First five minutes](en/start.md
 | powtarzać polecenia jednym słowem albo o stałej porze | [Zapisane polecenia](przewodniki/zapisane-polecenia.md) |
 | mówić zamiast pisać i słyszeć odpowiedzi | [Głos](przewodniki/glos.md) |
 | żeby w danej aplikacji robił coś po mojemu | [Miejsca](przewodniki/miejsca.md) |
-| użyć Ollamy, OpenRoutera albo innego modelu | [Własny model](przewodniki/wlasny-model.md) |
-| żeby Claude Code albo Codex sam ustawiał mi Maca | [Pirx dla Claude Code i Codex](przewodniki/inni-agenci.md) |
+| wybrać, kto myśli: Claude, Codex, model na tym Macu, Ollama, OpenRouter | [Wybór modelu](przewodniki/wlasny-model.md) |
+| zdecydować, o co Pirx pyta i gdzie ma nic nie robić | [Zgody i granice](pojecia/zgody.md) |
+| żeby korzystał z Gmaila, Notion albo mojego serwera MCP | [Dodatki](przewodniki/dodatki.md) |
 | sprawdzić skrót, polecenie albo plik ustawień | [Spis poleceń i plików](spis.md) |
 | naprawić coś, co nie działa | [Problemy i rozwiązania](problemy.md) |
+
+**Dla Twojego AI:** [Instrukcja podłączenia](dla-ai.md). Wystarczy dać mu ten adres.
 
 **Jak to działa:** [Od polecenia do kliknięcia](pojecia/jak-dziala.md) · [Zgody i granice](pojecia/zgody.md) · [Słownik](slownik.md)
 

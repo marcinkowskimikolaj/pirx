@@ -163,7 +163,7 @@ extension RealSession {
 
     func listAccounts() -> AgentReply {
         let lines = Vault.shared.accounts.filter(\.isUsable).map { "- \u{201C}\($0.name)\u{201D}: \($0.host), login \($0.user)\($0.hasCodes ? ", with codes" : "")" }
-        let mail = Vault.mailbox.map { "Your own mailbox: \($0.address). Use it for new accounts." } ?? "There is no mailbox of your own yet: the person adds one in Pirx, Konfiguracja › Konta."
+        let mail = Vault.mailbox.map { "Your own mailbox: \($0.address). Use it for new accounts." } ?? "There is no mailbox of your own yet: the person adds one in Pirx, Accounts (Konta)."
         return AgentReply((lines.isEmpty ? "No accounts yet." : "Accounts you can sign in with:\n" + lines.joined(separator: "\n")) + "\n" + mail)
     }
 
@@ -234,7 +234,7 @@ extension RealSession {
             guard let code = Vault.shared.code(of: account), await put(code, into: field, pid: form.pid) else { return AgentReply("The code could not be filled in.", isError: true) }
             return AgentReply("The code is in. Send the form.")
         }
-        guard let mail = Vault.mail else { return AgentReply("There is no mailbox to look for it in. The person can add one in Pirx, Konfiguracja › Konta.", isError: true) }
+        guard let mail = Vault.mail else { return AgentReply("There is no mailbox to look for it in. The person can add one in Pirx, Accounts (Konta).", isError: true) }
         if mail.mailbox.isInBrowser == true { return await confirmInBrowser(mail.mailbox, host: host, field: field, form: form) }
         let began = Date()
         repeat {
@@ -307,7 +307,7 @@ extension RealSession {
     }
 
     func readMail(_ call: AgentCall) async -> AgentReply {
-        guard let mail = Vault.mail else { return AgentReply("There is no mailbox. The person can add one in Pirx, Konfiguracja › Konta.", isError: true) }
+        guard let mail = Vault.mail else { return AgentReply("There is no mailbox. The person can add one in Pirx, Accounts (Konta).", isError: true) }
         if mail.mailbox.isInBrowser == true { return AgentReply("Your mailbox \(mail.mailbox.address) is open in the browser: `open` https://mail.google.com/mail/?authuser=\(mail.mailbox.address) and read it there. For codes use `confirm`.") }
         do {
             let letters = try await mail.mailbox.newest(15, password: mail.password)

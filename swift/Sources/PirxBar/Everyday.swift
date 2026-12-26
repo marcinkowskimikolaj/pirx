@@ -70,7 +70,7 @@ enum Everyday: Equatable {
             let file = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask)[0].appendingPathComponent(name)
             guard CGPreflightScreenCaptureAccess() else {
                 DragHelp.shared.askForPictures()
-                return L("Do tego Pirx musi widzieć obraz ekranu. Przeciągnij jego ikonę na listę, która się właśnie otworzyła, i spróbuj jeszcze raz.")
+                return L("Do tego Pirx musi widzieć obraz ekranu. Przeciągnij jego ikonę na listę, która się właśnie otworzyła, i zgódź się na ponowne otwarcie Pirxa.")
             }
             _ = await Self.output(of: "/usr/sbin/screencapture", ["-x", file.path])
             return FileManager.default.fileExists(atPath: file.path) ? L("Na Biurku: \(name)") : L("Nie udało się.")

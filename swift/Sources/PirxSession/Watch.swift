@@ -48,7 +48,7 @@ extension RealSession {
     /// Something to wait for that takes longer than a request should.
     func watch(_ call: AgentCall, turn: ClaudeTurn) async -> AgentReply {
         turn.stopRecording()
-        guard watching.tasks.withLock({ $0.count }) < Watching.limit else { return AgentReply("Five things are watched already. The person ends them with „przestań pilnować”.", isError: true) }
+        guard watching.tasks.withLock({ $0.count }) < Watching.limit else { return AgentReply("Five things are watched already. The person ends them with “stop watching” („przestań pilnować”).", isError: true) }
         let minutes = min(max(call.amount ?? 120, 1), 480)
         let request = withLock { self.request }?.info.text ?? ""
         var wanted: WatchFor, app = "", pid: Int32 = 0, host: String?

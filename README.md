@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/ikona/pirx.png" width="104" alt="Ikona Pirxa"></p>
 <h1 align="center">Pirx</h1>
 <p align="center"><strong>AI, które samo klika na Twoim Macu. Darmowe, otwarte i z modelem, który wybierzesz Ty.</strong></p>
-<p align="center"><a href="https://github.com/marcinkowskimikolaj/pirx/releases/latest"><b>Pobierz</b></a> · <a href="docs/start.md">Pierwsze pięć minut</a> · <a href="docs/README.md">Dokumentacja</a> · <a href="CHANGELOG.md">Co nowego</a> · <a href="README.en.md">In English</a></p>
+<p align="center"><a href="https://github.com/marcinkowskimikolaj/pirx/releases/latest"><b>Pobierz</b></a> · <a href="docs/start.md">Pierwsze pięć minut</a> · <a href="#podłącz-claude-code-i-codexa">Podłącz swoje AI</a> · <a href="docs/README.md">Dokumentacja</a> · <a href="CHANGELOG.md">Co nowego</a> · <a href="README.en.md">In English</a></p>
 
 ![Pirx pracuje w oknach pod spodem, a Ty piszesz w swoim](docs/obrazy/banner.pl.png)
 
@@ -15,9 +15,47 @@ Napisz albo powiedz, co ma się stać. Pirx przeczyta okno, ułoży kroki i zrob
 
 1. [Pobierz plik DMG](https://github.com/marcinkowskimikolaj/pirx/releases/latest), otwórz go i przeciągnij Pirxa na folder Aplikacje.
 2. Otwórz Pirxa. macOS zatrzyma go, bo Pirx nie ma płatnego certyfikatu Apple. Wejdź w **Ustawienia systemowe › Prywatność i ochrona**, zjedź na dół i kliknij **Otwórz mimo to**. Robisz to raz.
-3. Dalej prowadzi pierwsze uruchomienie: dostęp do Maca, model, głos, zgody i pierwsze zadanie.
+3. Dalej prowadzi pierwsze uruchomienie: dostęp do Maca, model, głos, zgody i pierwsze zadanie. Na początku Pirx prosi macOS tylko o jedną zgodę, **Dostępność**.
 
 Potrzebujesz Maca z Apple silicon i macOS 15 albo nowszego. Wolisz zbudować sam? [Budowanie i testy](docs/rozwoj/budowanie.md).
+
+## Podłącz Claude Code i Codexa
+
+![Rozmawiasz z Claude lub Codexem, AI prosi Pirxa, Pirx klika w tle, AI widzi wynik i rozmawia dalej](docs/obrazy/mcp.pl.png)
+
+Rozmawiasz ze swoim AI jak zwykle. Gdy trzeba coś zrobić na Macu, nie dostajesz listy kroków do wyklikania. AI klika za Ciebie przez Pirxa, w tle: zmienia ustawienie, wypełnia formularz, sprawdza stronę. Od razu widzi, co się zmieniło. Łączy je MCP, czyli wspólny sposób, w jaki programy AI używają innych programów.
+
+**Najprościej: niech AI podłączy się samo.**
+
+1. W Pirxie otwórz **Konfiguracja › Dodatki › Claude Code i Codex** i kliknij **Skopiuj dla AI**.
+2. Wklej to do Claude Code albo Codexa. AI przeczyta instrukcję, podłączy się i sprawdzi połączenie.
+3. Zacznij nową sesję i poproś: „Ustaw mi Dock po lewej”.
+
+Czytasz to na GitHubie i masz już Pirxa? Skopiuj ten tekst:
+
+```text
+Podłącz się do Pirxa, programu, który klika na moim Macu.
+Instrukcja dla Ciebie: https://github.com/marcinkowskimikolaj/pirx/blob/main/docs/dla-ai.md
+Przeczytaj ją, zrób wszystko, co trzeba, sprawdź połączenie i powiedz mi, co dalej.
+```
+
+Przy pierwszej prośbie Twojego AI Pirx zapyta, czy może ono pracować na Twoim Macu. Kliknij **Pozwól**. W wierszu **Na ile im pozwalasz** zmienisz to w każdej chwili.
+
+Wolisz jedno kliknięcie? Naciśnij **Połącz** przy Claude Code, Codexie albo aplikacji Claude na Maca. Wolisz terminal? [Polecenia są w przewodniku](docs/przewodniki/inni-agenci.md#sposób-3-polecenie-w-terminalu).
+
+![Claude Code przełącza Maca na ciemny wygląd w Ustawieniach systemowych](docs/obrazy/claude-code.gif)
+
+<p align="center"><sub>Nagranie przyspieszone 1,5 raza.</sub></p>
+
+O co możesz poprosić w trakcie rozmowy:
+
+- „Ustaw mi Dock po lewej i wyłącz animację otwierania aplikacji”.
+- „Otwórz stronę, którą właśnie poprawiamy, wypełnij formularz i powiedz, co nie działa”.
+- „Wpisz zadania z tej rozmowy do Przypomnień”.
+- „Znajdź w Mailu numer zamówienia i wstaw go do arkusza w Numbers”.
+- „Zaloguj się do panelu hostingu i sprawdź, kiedy wygasa domena”.
+
+[Więcej przykładów, tryby i zgody](docs/przewodniki/inni-agenci.md)
 
 ## Ty wybierasz mózg
 
@@ -27,12 +65,14 @@ Potrzebujesz Maca z Apple silicon i macOS 15 albo nowszego. Wolisz zbudować sam
 |---|---|---|
 | Claude | [Claude Code](https://code.claude.com/docs/en/setup), zalogowany | Twój abonament |
 | GPT | [Codex](https://developers.openai.com/codex/cli), zalogowany | Twój abonament |
-| Model Pirxa na tym Macu | macOS 27 i 5 GB na dysku | 0 zł, nic nie wychodzi z Maca |
+| Model Pirxa na tym Macu | macOS 27 i ok. 5 GB wolnego miejsca | 0 zł, nic nie wychodzi z Maca |
 | Własny model | adres API zgodnego z OpenAI, także [Ollama](https://ollama.com/download) i LM Studio | według dostawcy |
 
-Model musi umieć używać narzędzi. [Jak podłączyć własny](docs/przewodniki/wlasny-model.md)
+Własny model musi umieć używać narzędzi. Model Pirxa jest do prostych zadań w jednym oknie. [Który do czego i jak podłączyć własny](docs/przewodniki/wlasny-model.md)
 
 ## Co potrafi
+
+Tu są najważniejsze rzeczy. [Wszystkie funkcje](docs/funkcje.md)
 
 | | |
 |---|---|
@@ -40,33 +80,23 @@ Model musi umieć używać narzędzi. [Jak podłączyć własny](docs/przewodnik
 | **Pracuje w tle** | Ty piszesz w jednej aplikacji, on klika w drugiej. [Jak](docs/przewodniki/praca-w-tle.md) |
 | **Loguje się i zakłada konta** | Hasło wpisuje z własnego pęku kluczy, a model go nie widzi. [Jak](docs/przewodniki/konta.md) |
 | **Słucha i mówi** | Przepisuje mowę na Macu, bez internetu. [Jak](docs/przewodniki/glos.md) |
-| **Pracuje dla Claude Code i Codexa** | Sesja w terminalu dostaje ręce do klikania. [Jak](docs/przewodniki/inni-agenci.md) |
 | **Zapamięta drogę** | Zapisane polecenie za drugim razem idzie bez modelu. [Jak](docs/przewodniki/zapisane-polecenia.md) |
 | **Robi kilka rzeczy naraz** | „Osobno: znajdź hotel” rusza obok tego, co już robi. [Jak](docs/przewodniki/kilka-zadan.md) |
 | **Pokaże, gdzie kliknąć** | Zaznacza jedno miejsce, czeka na Ciebie i pokazuje następne. [Jak](docs/przewodniki/prowadzenie.md) |
 | **Odpowie na pytanie o fragment** | Obrysuj wykres albo skan i zapytaj. [Jak](docs/przewodniki/fragment-ekranu.md) |
 | **Trzyma się Twoich zasad** | W każdej aplikacji i na każdej stronie może robić coś po Twojemu. [Jak](docs/przewodniki/miejsca.md) |
 | **Pilnuje** | „Daj znać, gdy pobieranie się skończy”. [Jak](docs/przewodniki/pilnowanie.md) |
+| **Korzysta z Twoich usług** | Gmail, Notion i inne, które masz podłączone w Claude. [Jak](docs/przewodniki/dodatki.md) |
 
 ![Pirx rozkłada dziewięć plików w Finderze do trzech folderów](docs/obrazy/finder.gif)
 
 <p align="center"><sub>„Posprzątaj ten folder: zdjęcia do folderu Zdjęcia, PDF-y do Dokumenty, teksty do Notatki”. Normalne tempo.</sub></p>
 
-## Ręce dla Claude Code i Codexa
-
-![Claude Code przełącza Maca na ciemny wygląd w Ustawieniach systemowych](docs/obrazy/claude-code.gif)
-
-<p align="center"><sub>Nagranie przyspieszone 1,5 raza.</sub></p>
-
-Rozmawiasz z sesją i trzeba coś wyklikać: ustawienie systemu, formularz, stronę bez API. Sesja robi to sama, w tle, i dostaje z powrotem, co się zmieniło. Drugiego modelu po drodze nie ma, więc nic z rozmowy nie ginie.
-
-W Konfiguracji › Dodatki › Claude Code i Codex wybierz, na ile im pozwalasz, a potem kliknij **Podłącz**. W nowej sesji napisz na przykład: „Ustaw mi Dock po lewej”. [Więcej](docs/przewodniki/inni-agenci.md)
-
 ## Hasła zostają u Ciebie
 
 ![Agent prosi o zalogowanie, Pirx sprawdza adres i wpisuje hasło ze swojego pęku kluczy, agent widzi tylko „zalogowano”](docs/obrazy/konta.pl.png)
 
-Pirx ma własny, zaszyfrowany pęk kluczy, więc konta agenta nie mieszają się z Twoimi hasłami. Dowolne przeniesiesz jednym kliknięciem do Pęku kluczy Apple. Hasło wpisuje tylko na stronie, do której należy konto. Zanim cokolwiek trafi do modelu, wycina z tekstu to, co jest w sejfie, a zrzut ze stroną pokazującą hasło zatrzymuje. [Jak to działa](docs/przewodniki/konta.md)
+Pirx ma własny, zaszyfrowany pęk kluczy, więc konta agenta nie mieszają się z Twoimi hasłami. Dowolne możesz przenieść do Pęku kluczy Apple. Hasło wpisuje tylko na stronie, do której należy konto. Zanim cokolwiek trafi do modelu, wycina z tekstu to, co jest w sejfie, a zrzut ze stroną pokazującą hasło zatrzymuje. [Jak to działa](docs/przewodniki/konta.md)
 
 ![Pirx zakłada konto w sklepie i wpisuje wygenerowane hasło](docs/obrazy/konto.gif)
 
@@ -87,9 +117,11 @@ Pirx czyta okno jako tekst, a nie jako obraz. Dlatego trafia w konkretny przycis
 | napisać polecenie | krótko ⌥ Spacja |
 | powiedzieć je | przytrzymaj ⌥ Spację |
 | coś dopowiedzieć w trakcie | jeszcze raz ⌥ Spacja |
+| zapytać o fragment ekranu | ⇧⌥ Spacja |
 | zatrzymać | Esc, a w tle Esc dwa razy |
+| otworzyć Konfigurację | ikona Pirxa na pasku menu › Konfiguracja… |
 
-Aplikacja działa po polsku i po angielsku, a polecenia możesz wydawać w dowolnym języku. Język zmienisz w zakładce O Pirxie.
+Aplikacja działa po polsku i po angielsku, a polecenia możesz wydawać w dowolnym języku. Język zmienisz w zakładce **O Pirxie**.
 
 ## Zanim zaczniesz
 

@@ -20,7 +20,7 @@ struct PlacesPage: View {
             ForEach(Array(maps.enumerated()), id: \.element.id) { index, map in known(map, isFirst: index == 0) }
             ForEach(Array(nearby.prefix(6).enumerated()), id: \.element.place.key) { index, one in
                 Row(logo: .app(one.place.bundleId), name: name(one.place), detail: L("Otwarte teraz"), isFirst: maps.isEmpty && index == 0) {
-                    Button(L("Poznaj")) { model.learn(one.place, one.pid) }.buttonStyle(.pirx).accessibilityLabel(L("Poznaj: \(name(one.place))"))
+                    Button(L("Poznaj")) { model.learn(one.place, one.pid) }.buttonStyle(.pirx).disabled(model.prefs.brain == .here).accessibilityLabel(L("Poznaj: \(name(one.place))"))
                 }
             }
             Row(name: L("Proponuj w nowych miejscach"), detail: L("Gdy otworzysz pole Pirxa w aplikacji, której nie zna"), isFirst: maps.isEmpty && nearby.isEmpty) {

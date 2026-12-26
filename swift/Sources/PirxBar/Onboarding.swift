@@ -206,6 +206,7 @@ struct SetupView: View {
                     }
                 }
             }
+            AgentsCard(model: model)
             Card(L("Na co dzień")) {
                 Row(name: L("Uruchamiaj Pirxa przy logowaniu"), detail: L("Skrót działa wtedy od razu po włączeniu Maca"), isFirst: true) {
                     Toggle(L("Uruchamiaj Pirxa przy logowaniu"), isOn: Binding { model.startsAtLogin } set: { model.setStartsAtLogin($0) }).toggleStyle(PirxSwitch())
@@ -215,9 +216,6 @@ struct SetupView: View {
             Card(L("Dobrze wiedzieć")) {
                 Row(name: L("Zatrzymanie"), detail: L("Zatrzymuje w każdej chwili. Gdy Pirx pracuje w tle, naciśnij dwa razy"), isFirst: true) { Keys(text: "Esc") }
                 Row(name: L("Dopowiedzenie"), detail: L("W trakcie pracy zmienia albo uzupełnia polecenie")) { Keys(text: model.prefs.key.name) }
-                Row(name: L("Claude Code i Codex"), detail: L("Mogą zlecać Pirxowi pracę prosto ze swojej rozmowy")) {
-                    Button(L("Podłącz")) { finish(); model.tab = .addOns }.buttonStyle(.pirxQuiet)
-                }
             }
         }
     }

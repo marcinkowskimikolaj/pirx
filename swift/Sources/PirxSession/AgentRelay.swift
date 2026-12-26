@@ -15,7 +15,7 @@ public final class AgentRelay: @unchecked Sendable {
 
     /// What the app is called to an agent, and where it is let in.
     nonisolated(unsafe) public static var appName = "Pirx"
-    nonisolated(unsafe) public static var switchPlace = "Konfiguracja › Dodatki › Claude Code i Codex"
+    nonisolated(unsafe) public static var switchPlace = "Add-ons (Dodatki) › Claude Code and Codex"
 
     static var instructions: String { """
         \(appName) lets you work the Mac's apps for the person at this Mac. `open` an app, `look` at it, then `click`, \

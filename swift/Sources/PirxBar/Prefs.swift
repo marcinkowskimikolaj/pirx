@@ -161,6 +161,8 @@ struct Prefs {
         get { text("agents").flatMap(Agents.init) ?? .off }
         nonmutating set { set(newValue.rawValue, "agents") }
     }
+    /// Dopóki nikt nie wybrał, pierwsza prośba kończy się pytaniem, a nie odmową.
+    var hasChosenAgents: Bool { text("agents") != nil }
     var agentSettings: AgentSettings {
         var settings = AgentSettings()
         (settings.isOn, settings.access, settings.asksSecondOpinion) = (agents != .off, agents == .look ? .look : .act, false)

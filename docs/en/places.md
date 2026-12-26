@@ -30,7 +30,7 @@ A map says where a place has its search, how to select many things at once and w
 
 ## What it has learned
 
-When a task takes the long way round, Pirx notes a shorter one. It only uses the hints you **Keep**. It does not learn from sites in a browser, so that no page can plant something for good.
+When a task takes the long way round, Pirx notes a shorter one. It only uses the hints you **Keep**. The switch **Learns** turns this off. It does not learn from sites in a browser, so that no page can plant something for good.
 
 ## Known from the start
 

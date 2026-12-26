@@ -1,21 +1,38 @@
 # Zgody i granice
 
+[In English](../en/permissions.md)
+
 Pirx działa sam przy krokach, które da się cofnąć, a przed resztą pyta. To zabezpieczenie przed pomyłką, nie sejf.
 
 ## Kiedy pyta
 
 | Sytuacja | Co się dzieje |
 |---|---|
-| pierwszy krok w nowej aplikacji | pytanie: raz, zawsze albo nie |
+| pierwszy krok w nowej aplikacji | pytanie: **Zawsze**, **Tylko teraz** albo **Nie** |
 | wysłanie, usunięcie, zakup, wylogowanie, publikacja | pytanie za każdym razem |
 | skrypt, który robi coś poza znaną, nieszkodliwą listą | pytanie z pełną treścią skryptu |
-| zmiana przez dodatek (np. Gmail) | pytanie za każdym razem |
+| odczyt przez [dodatek](../przewodniki/dodatki.md) (np. Gmail) | pytanie: **Zawsze**, **Tylko teraz** albo **Nie** |
+| zmiana przez dodatek | pytanie za każdym razem |
+| logowanie albo nowe konto, o którym nie było mowy w poleceniu | pytanie, chyba że wybierzesz **Działa bez pytania** |
 
 ![Pytanie „Kliknąć Wyślij?” z przyciskami Wyślij i Nie](../obrazy/zgoda.png)
 
-## Wyjątek: sesje z terminala
+Prosisz o wypisanie z newslettera albo o nowe konto? Wtedy przycisk, który robi dokładnie to, nie pyta drugi raz.
 
-Claude Code i Codex mają własne ustawienie w zakładce Dodatki. W trybie **Działają same** robią, o co prosisz w terminalu, bez pytań: także wysyłają i usuwają. Płatność i zamknięcie konta zawsze potwierdzasz kliknięciem, również wtedy, gdy sesja naciska Enter w formularzu z przyciskiem płacenia. [Tryby](../przewodniki/inni-agenci.md)
+## Jak to ustawić
+
+Wszystko jest w Konfiguracji › **Zgody**:
+
+| Część | Co robi |
+|---|---|
+| **Nowa aplikacja** | **Pyta** przy pierwszym kroku w każdej nowej aplikacji albo **Działa bez pytania**. Przed wysłaniem, usunięciem i zakupem Pirx pyta tak czy inaczej |
+| **Dostęp do Maca** | dwie zgody macOS: Sterowanie (Dostępność) jest potrzebne zawsze, Obraz okna tylko do [obrazu ekranu](../przewodniki/fragment-ekranu.md#zgoda-na-obraz-ekranu) |
+| **Ze zgodą na stałe** | aplikacje i odczyty z odpowiedzią **Zawsze**; **Cofnij** ją usuwa |
+| **Zablokowane** | przez **Dodaj** wskazujesz aplikacje, w których Pirx ma nic nie robić. Dotyczy to też sesji Claude Code i Codexa |
+
+## Wyjątek: Claude Code, Codex i aplikacja Claude
+
+Mają własne ustawienie, **Na ile im pozwalasz**, w zakładce Dodatki. W trybie **Pytają** zgoda na przycisk, na przykład „Wyślij”, obowiązuje w tej aplikacji do końca pracy sesji. W trybie **Działają same** robią, o co prosisz, bez pytań: także wysyłają i usuwają. Płatność i zamknięcie konta zawsze potwierdzasz kliknięciem, również wtedy, gdy sesja naciska Enter w formularzu z przyciskiem płacenia. [Tryby](../przewodniki/inni-agenci.md#na-ile-im-pozwalasz)
 
 ## Co jest zgodą
 
@@ -36,8 +53,10 @@ Zgodą jest tylko **prawdziwe kliknięcie**. Model ani strona w przeglądarce ni
 |---|---|
 | polecenie, treść okna na wierzchu, zaznaczony tekst | do dostawcy wybranego mózgu; przy modelu na tym Macu donikąd |
 | nazwy plików, gdy prosisz o znalezienie pliku; schowek, gdy o nim wspomnisz | jak wyżej |
-| zrzut okna, gdy sam tekst nie wystarcza | jak wyżej |
+| zrzut okna, gdy sam tekst nie wystarcza; obrysowany fragment ekranu | jak wyżej |
 | mowa przepisywana Parakeetem albo Whisperem | zostaje na Macu |
+| mowa przy programie do dyktowania | przetwarza ją ten program, na swoich zasadach |
+| okna, które czyta sesja Claude Code, Codexa albo aplikacji Claude | do dostawcy tej sesji |
 | dziennik działań, zapamiętane drogi | zostają na Macu |
 | mapy, wskazówki i Twoje zasady dla miejsc | leżą na Macu; model dostaje te, które dotyczą miejsca, w którym pracuje |
 | klucz własnego modelu | w pęku kluczy Pirxa; wysyłany tylko pod podany adres |

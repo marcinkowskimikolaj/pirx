@@ -6,11 +6,11 @@ Pirx signs in for you, opens accounts and fills in codes. Passwords are kept in 
 
 ## Add an account
 
-1. Settings › **Accounts** › **Add account**.
-2. Enter the site (for example `github.com`), the login and the password. **Generate** makes a strong one of 20 characters; once saved, you can copy it from the list.
+1. Settings › **Accounts** › **Add account**. Once there are accounts, the button says **Add**.
+2. Enter the site (for example `github.com`), the login and the password. **Generate** makes a strong one of 20 characters; once saved, you can copy it from the list with **Copy password**. The clipboard forgets it after a minute.
 3. Does the site use an authenticator app? Paste the secret it shows next to the QR code into **Authenticator key**. Pirx works out the codes itself.
 
-The switch next to an account sets whether the agent may sign in with it. After that, "sign me in to GitHub" is enough.
+The switch next to an account sets whether the agent may sign in with it. After that, "sign me in to GitHub" is enough. It works from [Claude Code, Codex and the Claude app](claude-code-codex.md) too.
 
 ## Two keychains
 

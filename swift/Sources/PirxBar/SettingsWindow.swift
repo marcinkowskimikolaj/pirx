@@ -115,6 +115,13 @@ final class SettingsModel: ObservableObject {
 
     func changed() { version += 1 }
 
+    /// Które programy mają już Pirxa.
+    @Published private(set) var agentStates: [AgentClient: AgentConnection] = [:]
+    func refreshAgents() async {
+        let path = Bundle.main.executablePath ?? ""
+        agentStates = await Task.detached { Dictionary(uniqueKeysWithValues: AgentClient.allCases.map { ($0, AgentInstaller().state(of: $0, executable: path)) }) }.value
+    }
+
     func binding<T>(_ get: @escaping () -> T, _ set: @escaping (T) -> Void) -> Binding<T> {
         Binding { get() } set: { [weak self] in
             set($0)
@@ -286,7 +293,7 @@ private struct Sidebar: View {
 
     /// Uprawnienia macOS: jedna linia, gdy wszystko działa, i to, czego brakuje, gdy nie.
     @ViewBuilder private var access: some View {
-        if model.accessibility, model.screen {
+        if model.accessibility {
             Button { model.tab = .consent } label: {
                 HStack(spacing: 8) {
                     Circle().fill(Color(hex: 0x2E8B57)).frame(width: 8, height: 8)
@@ -355,7 +362,12 @@ private struct StartPage: View {
             Row(logo: .svg("shield-check"), name: L("Zgody"), detail: (model.live.policy == .always ? L("Działa bez pytania") : L("Pyta w nowych aplikacjach")) + L(", \(granted) \(polishCount(granted, L("aplikacja"), L("aplikacje"), L("aplikacji"))) ze zgodą")) {
                 Button(L("Zmień")) { model.tab = .consent }.buttonStyle(.pirxQuiet).accessibilityLabel(L("Zmień zgody"))
             }
+            let joined = AgentClient.allCases.filter { model.agentStates[$0] == .added }
+            Row(logo: .svg("square-terminal"), name: L("Claude Code i Codex"), detail: joined.isEmpty ? L("W trakcie rozmowy mogą klikać na Twoim Macu") : L("Połączone: \(joined.map(\.name).joined(separator: ", "))")) {
+                Button(joined.isEmpty ? L("Połącz") : L("Zmień")) { model.tab = .addOns }.buttonStyle(.pirxQuiet).accessibilityLabel("\(joined.isEmpty ? L("Połącz") : L("Zmień")): \(L("Claude Code i Codex"))")
+            }
         }
+        .task { await model.refreshAgents() }
         if !recent.isEmpty { Card(L("Ostatnio zrobione"), L("Zapisane tylko na tym Macu")) {
             do {
                 HStack(spacing: 0) {
@@ -696,6 +708,7 @@ struct BrainPage: View {
     private var hereCard: some View {
         Card(L("Model Pirxa"), L("Gemma 4 E2B dostrojona do sterowania komputerem. Zrobił ją Kamil Pyć w projekcie Skyfall, za co wielkie dzięki")) {
             Row(name: L("Do czego się nadaje"), detail: L("Klikanie, wpisywanie, szukanie, przewijanie i pytania o to, co widać. Dłuższe zadania w kilku aplikacjach lepiej zostawić Claude albo Codexowi"), isFirst: true) { EmptyView() }
+            Row(name: L("Czego nie robi"), detail: L("Pracy w tle, kont, zasad z Miejsc i pytań o fragment ekranu. Do tego wybierz Claude, Codexa albo własny model")) { EmptyView() }
             Row(name: L("Strona modelu"), detail: "huggingface.co/KamilPyc") { Button(L("Otwórz")) { NSWorkspace.shared.open(URL(string: "https://huggingface.co/KamilPyc/gemma-4-E2B-skyfall-coreai")!) }.buttonStyle(.pirx) }
         }
     }
@@ -757,7 +770,7 @@ private struct HereDownload: View {
         Button {
             store.ready = { model.refresh(); model.use(.here) }
             store.download()
-        } label: { ButtonText(text: "3,2 GB", icon: "download") }.buttonStyle(.pirx).accessibilityLabel(L("Pobierz model Pirxa, 3,2 GB"))
+        } label: { ButtonText(text: L("3,2 GB"), icon: "download") }.buttonStyle(.pirx).accessibilityLabel(L("Pobierz model Pirxa, 3,2 GB"))
     }
 }
 
@@ -927,6 +940,7 @@ private struct AddOnsPage: View {
     var body: some View {
         let known = model.prefs.knownConnectors, on = model.prefs.chosenConnectors.count
         PageTitle(title: L("Dodatki"), fact: model.prefs.brain != .claude ? L("Connectory i serwery działają tylko z Claude") : L("Odczyt można dozwolić na stałe, o każdą zmianę Pirx pyta"))
+        AgentsCard(model: model)
         Card(title: L("Connectory z konta Claude"), detail: !model.connectorsProblem.isEmpty ? model.connectorsProblem : known.isEmpty ? L("Usługi podłączone na claude.ai, na przykład Gmail albo Notion. Pirx może z nich korzystać") : L("\(on) z \(known.count) włączonych"), trailing: {
             Button { model.listConnectors() } label: { ButtonText(text: model.isListing ? L("Sprawdzam") : known.isEmpty ? L("Pobierz listę") : L("Odśwież"), icon: "refresh-cw") }
                 .buttonStyle(.pirx).disabled(model.isListing)
@@ -955,7 +969,6 @@ private struct AddOnsPage: View {
                 .padding(.horizontal, 20).padding(.bottom, 8)
             }
         }
-        AgentsCard(model: model)
     }
 
     private func current(_ server: AddOns.Server) -> AddOns.Server? { model.prefs.servers.first { $0.id == server.id } }
@@ -969,77 +982,6 @@ private struct AddOnsPage: View {
 
     private func field(_ server: AddOns.Server, _ path: WritableKeyPath<AddOns.Server, String>) -> Binding<String> {
         model.binding({ current(server)?[keyPath: path] ?? "" }) { value in change(server) { $0[keyPath: path] = value } }
-    }
-}
-
-/// Claude Code i Codex, które mogą używać Pirxa jak narzędzia.
-private struct AgentsCard: View {
-    @ObservedObject var model: SettingsModel
-    @State private var states: [AgentClient: AgentConnection] = [:]
-    @State private var busy: AgentClient?
-    @State private var failed: AgentClient?
-
-    private var executable: String { Bundle.main.executablePath ?? "" }
-
-    var body: some View {
-        Card(title: L("Claude Code i Codex"), detail: rules, trailing: {
-            Segments(options: [(Prefs.Agents.off, L("Wyłączone")), (.look, L("Czytają")), (.act, L("Pytają")), (.alone, L("Działają same"))], selection: model.binding({ model.prefs.agents }, { model.prefs.agents = $0 }))
-        }) {
-            if model.prefs.agents != .off {
-                VStack(spacing: 0) {
-                    ForEach(AgentClient.allCases) { client in
-                        Row(name: client.name, detail: detail(client), isFirst: client == AgentClient.allCases.first) { action(client) }
-                    }
-                }
-                .padding(.bottom, 8)
-            }
-        }
-        .task { await refresh() }
-    }
-
-    private var rules: String {
-        switch model.prefs.agents {
-        case .off: L("Mogą klikać na Macu przez Pirxa. Wybierz, na ile im pozwalasz, i kliknij Podłącz")
-        case .look: L("Czytają okna, niczego nie zmieniają")
-        case .act: L("Pytają o każdą aplikację i o ważne kroki")
-        case .alone: L("Robią, o co prosisz w terminalu, bez pytań. Potwierdzasz tylko płatność i zamknięcie konta")
-        }
-    }
-
-    private func detail(_ client: AgentClient) -> String {
-        if failed == client { return L("Nie udało się. Spróbuj jeszcze raz") }
-        return switch states[client] {
-        case .added? where client == .claudeApp: L("Podłączony. Zamknij i otwórz aplikację Claude, potem poproś o coś na Macu")
-        case .found? where client == .claudeApp: L("Podłącz raz i otwórz aplikację Claude od nowa")
-        case .added?: L("Podłączony. Działa w każdej nowej sesji, wystarczy poprosić o coś na Macu")
-        case .found?: L("Podłącz raz i zacznij nową sesję")
-        case .missing?: L("Nie ma go na tym Macu")
-        case nil: L("Sprawdzam")
-        }
-    }
-
-    @ViewBuilder private func action(_ client: AgentClient) -> some View {
-        if busy == client { ProgressView().controlSize(.small) } else if let state = states[client], state != .missing {
-            Button(state == .added ? L("Odłącz") : L("Podłącz")) { change(client, connect: state != .added) }
-                .buttonStyle(.pirx).disabled(busy != nil).accessibilityLabel("\(state == .added ? L("Odłącz") : L("Podłącz")) \(client.name)")
-        }
-    }
-
-    private func change(_ client: AgentClient, connect: Bool) {
-        (busy, failed) = (client, nil)
-        Task {
-            let path = executable
-            let isDone = await Task.detached { () -> Bool in
-                (try? connect ? AgentInstaller().connect(client, executable: path) : AgentInstaller().remove(client)) != nil
-            }.value
-            await refresh()
-            (busy, failed) = (nil, isDone ? nil : client)
-        }
-    }
-
-    private func refresh() async {
-        let path = executable
-        states = await Task.detached { Dictionary(uniqueKeysWithValues: AgentClient.allCases.map { ($0, AgentInstaller().state(of: $0, executable: path)) }) }.value
     }
 }
 
@@ -1117,7 +1059,7 @@ private struct TimeLine: View {
                     Pill(text: now.words(), tone: .accent)
                 } else {
                     Segments(options: [(Schedule.Days.daily, L("Codziennie")), (.workdays, L("W dni robocze"))], selection: Binding(get: { now.days }, set: { when?.days = $0 }))
-                    Text("o").font(Look.sans(13)).foregroundStyle(Look.muted)
+                    Text(L("o godzinie")).font(Look.sans(13)).foregroundStyle(Look.muted)
                     Field(label: L("Godzina"), prompt: "8:00", text: $typed).frame(width: 74)
                         .onChange(of: typed) { _, new in setMinute(new) }
                     if Schedule.minute(typed) == nil { Text(L("Wpisz jak 8:30")).font(Look.sans(12)).foregroundStyle(Color(hex: 0xB42318)) }

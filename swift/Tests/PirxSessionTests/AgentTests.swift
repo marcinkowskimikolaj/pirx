@@ -88,7 +88,7 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
         relay.receive(call(1, "look"))
         let answer = try await lines.answer(1)
         #expect(answer.isError)
-        #expect(answer.text.contains("Konfiguracja"))
+        #expect(answer.text.contains("Add-ons"))
     }
 
     @Test("The app sees an agent from its start to its end, and again after the app was away")
@@ -657,6 +657,8 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
     @Test("An agent cannot stop the owner's own request")
     func stopIsForAgents() async throws {
         let setup = try Setup()
+        // A busy Mac must not end the question before the agent tries to.
+        setup.harness.driver.confirmationTimeoutMs = 15_000
         setup.harness.driver.submitRequest("click Move to Trash")
         try await setup.wait(for: Self.isConfirm)
         setup.relay.receive(call(1, "stop"))

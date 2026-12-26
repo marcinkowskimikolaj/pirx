@@ -532,7 +532,7 @@ extension RealSession {
         )
         if call.tool == .connect { return await answer(call, settings: settings) }
         if guest?.looksOnly == true, ![.look, .screenshot, .files, .wait, .done].contains(call.tool) {
-            return AgentReply("The person lets agents read the screen and nothing more. They can change that in Pirx: Konfiguracja › Dodatki › Claude Code i Codex.", isError: true)
+            return AgentReply("The person lets agents read the screen and nothing more. They can change that in Pirx: Add-ons (Dodatki) › Claude Code and Codex.", isError: true)
         }
         // A late call of the request before must not become a step of this one.
         guard let turn = runningClaudeTurn, brainIsAsking else { return ClaudeTurn.over }

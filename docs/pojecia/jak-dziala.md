@@ -1,12 +1,14 @@
 # Od polecenia do kliknięcia
 
-Pirx czyta okna jako tekst, a nie jako obraz. Dlatego klika w konkretny przycisk, a nie w miejsce na zdjęciu, i działa szybko.
+[In English](../en/how-it-works.md)
+
+Pirx czyta okna jako tekst, a nie jako obraz. Dlatego klika w konkretny przycisk, a nie w miejsce na zdjęciu.
 
 ```mermaid
 sequenceDiagram
     participant Ty
     participant Pirx
-    participant M as Mózg (Claude, Codex, własny)
+    participant M as Mózg (Claude, Codex, model na tym Macu, własny)
     participant App as Aplikacja
     Ty->>Pirx: polecenie
     alt krótkie polecenie, np. „nowa karta"
@@ -28,7 +30,7 @@ sequenceDiagram
 
 ## Cztery pomysły, na których to stoi
 
-**Elementy, nie piksele.** macOS udostępnia programom drzewo okna: przyciski, pola, wiersze. Każdy dostaje krótki numer, na przykład `[e12]`, i model posługuje się tym numerem. Obraz jest dopiero wtedy, gdy tekstu nie ma: rysunki, mapy, gry.
+**Elementy, nie piksele.** macOS udostępnia programom drzewo okna: przyciski, pola, wiersze. Każdy dostaje krótki numer, na przykład `[e12]`, i model posługuje się tym numerem. Obraz jest dopiero wtedy, gdy tekstu nie ma: rysunki, mapy, gry. Wymaga osobnej [zgody na obraz ekranu](../przewodniki/fragment-ekranu.md#zgoda-na-obraz-ekranu).
 
 **Kilka kroków naraz.** Model widzi cały formularz, więc wypełnia go jednym pytaniem zamiast sześciu. Większość czasu zadania to czekanie na model, dlatego liczy się każde zaoszczędzone pytanie.
 

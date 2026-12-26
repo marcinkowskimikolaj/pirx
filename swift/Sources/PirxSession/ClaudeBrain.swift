@@ -298,7 +298,7 @@ public final class ClaudeBrain: Brain, @unchecked Sendable {
         if said.contains("login") || said.contains("authenticat") || said.contains("oauth") {
             return L("Claude nie jest zalogowany. Otwórz Terminal, wpisz „claude” i zaloguj się.")
         }
-        if said.contains("limit") { return "Limit Claude jest wyczerpany. \(text)" }
+        if said.contains("limit") { return L("Limit Claude jest wyczerpany. \(text)") }
         return text.isEmpty ? L("Claude nie odpowiedział. Spróbuj jeszcze raz.") : L("Claude zgłosił błąd: \(text)")
     }
 }

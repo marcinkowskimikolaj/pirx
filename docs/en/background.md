@@ -1,0 +1,31 @@
+# Work in the background
+
+[Po polsku](../przewodniki/praca-w-tle.md)
+
+Pirx can work in one app while you are in another. It does not come to the front and does not take your pointer.
+
+## Start in the background
+
+Add "in the background" and the name of the app to your request:
+
+> In the background, in Safari: find the three cheapest flights to Rome in March.
+
+## Leave while it works
+
+1. Give a request as usual.
+2. Click another app, or switch to it with ⌘Tab.
+
+Pirx finishes behind your windows. When you come back to its app, it goes on in front.
+
+## Stop it
+
+Press **Esc twice within a second**. A single Esc belongs to the app you are in.
+
+## What it does not do there
+
+- Drag and draw.
+- Work in the window you are typing in. Give it another app or another browser.
+
+To turn this off, go to Settings › **Start** › **Keeps working in the background**. Pirx then pauses when you switch to another app.
+
+Next: [Several tasks at once](several-tasks.md)

@@ -173,13 +173,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         // Zmiana w Konfiguracji dotyczy też sesji, która właśnie pracuje.
         if let agentsBefore, agentsBefore != prefs.agents { beside.stopGuests() }
         agentsBefore = prefs.agents
-        guard prefs.agents != .off else {
+        guard prefs.agents != .off || !prefs.hasChosenAgents else {
             agentServer?.stop()
             return agentServer = nil
         }
         guard agentServer == nil else { return }
         agentServer = AgentServer { [weak self] call in
             guard call.tool == .begin, let token = call.session else { return AgentReply("Start with `look`.", isError: true) }
+            if !Prefs().hasChosenAgents, await self?.allowsAgents(call.client) != true {
+                return AgentReply("The person does not let you work on this Mac. Do not ask again; they can change it in Pirx, \(AgentRelay.switchPlace).", isError: true)
+            }
             let name = [GuestBrain.shownName(call.client), call.folder].compactMap { $0 }.joined(separator: " · ")
             guard let socket = await self?.beside.host(name, token: token, agents: Prefs().agents) else {
                 return AgentReply("Two other tasks work beside Pirx already. Try again when one of them is done.", isError: true)
@@ -188,6 +191,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         agentServer?.start()
     }
+    /// Pierwsza prośba obcego AI: jedno pytanie i jedno kliknięcie zamiast szukania ustawienia.
+    private func allowsAgents(_ client: String) async -> Bool {
+        if let askingAgents { return await askingAgents.value }
+        let task = Task { () -> Bool in
+            let alert = NSAlert(), name = client.isEmpty ? L("Twoje AI") : GuestBrain.shownName(client)
+            alert.messageText = L("\(name) chce pracować na Twoim Macu")
+            alert.informativeText = L("Będzie czytać okna i klikać przez Pirxa, gdy o coś poprosisz. O każdą nową aplikację i o ważne kroki Pirx jeszcze zapyta. Zmienisz to w Dodatkach.")
+            alert.icon = Look.appIcon
+            alert.addButton(withTitle: L("Pozwól"))
+            alert.addButton(withTitle: L("Nie pozwalaj"))
+            alert.window.level = .floating
+            NSApp.activate()
+            let yes = await withCheckedContinuation { done in
+                // Nie zatrzymuje reszty Pirxa, jak zrobiłoby to runModal.
+                alert.layout()
+                alert.window.center()
+                let host = NSWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
+                host.isReleasedWhenClosed = false
+                host.level = .floating
+                host.center()
+                host.makeKeyAndOrderFront(nil)
+                alert.beginSheetModal(for: host) { answer in
+                    host.orderOut(nil)
+                    done.resume(returning: answer == .alertFirstButtonReturn)
+                }
+            }
+            prefs.agents = yes ? .act : .off
+            settings.model.changed()
+            return yes
+        }
+        askingAgents = task
+        defer { askingAgents = nil }
+        return await task.value
+    }
+    private var askingAgents: Task<Bool, Never>?
     private var agentServer: AgentServer?
     private var agentsBefore: Prefs.Agents?
 
@@ -384,7 +422,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard CGPreflightScreenCaptureAccess() else {
             DragHelp.shared.askForPictures()
             panel.show(typing: false)
-            return model.state = .answer(request: L("Fragment ekranu"), text: L("Do tego Pirx musi widzieć obraz ekranu. Przeciągnij jego ikonę na listę, która się właśnie otworzyła, i spróbuj jeszcze raz."), isError: true, isFinal: true)
+            return model.state = .answer(request: L("Fragment ekranu"), text: L("Do tego Pirx musi widzieć obraz ekranu. Przeciągnij jego ikonę na listę, która się właśnie otworzyła, i zgódź się na ponowne otwarcie Pirxa."), isError: true, isFinal: true)
         }
         close()
         isPicking = true
@@ -617,7 +655,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         model.offer = nil
         let real = real
         Task.detached { real.readyFront() }
-        guard prefs.offersMaps, prefs.brain.isReady else { return }
+        guard prefs.offersMaps, prefs.brain != .here, prefs.brain.isReady else { return }
         Task {
             guard let place = await Task.detached(operation: { real.placeToLearn() }).value, panel.isVisible, model.state.takesText,
                 model.offer == nil else { return }

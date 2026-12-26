@@ -8,9 +8,9 @@ W zakładce **Miejsca** mówisz Pirxowi, co ma robić po Twojemu w danej aplikac
 
 ## Twoje zasady
 
-1. Otwórz aplikację albo stronę, której zasada dotyczy.
+1. Otwórz aplikację albo stronę, której zasada dotyczy. Na liście są tylko otwarte i już poznane miejsca.
 2. Konfiguracja › **Miejsca** › Twoje zasady › **Dodaj**.
-3. Wybierz miejsce i napisz, co Pirx ma tam robić.
+3. Przy **Gdzie** wybierz miejsce, w polu **Zasada** napisz, co Pirx ma tam robić, i kliknij **Zapisz**.
 
 | Gdzie | Zasada |
 |---|---|
@@ -24,13 +24,13 @@ Zasada działa od następnego polecenia w tym miejscu.
 
 Mapa mówi, gdzie w danym miejscu jest szukanie, zaznaczanie wielu rzeczy i główne przyciski.
 
-- **Poznaj** przy otwartej aplikacji: Pirx rozgląda się ok. 30 sekund i niczego nie zmienia. Potem pokazuje mapę, a Ty ją zachowujesz albo odrzucasz.
+- **Poznaj** przy otwartej aplikacji: Pirx rozgląda się ok. 30 sekund i niczego nie zmienia. Potem pokazuje mapę, a Ty klikasz **Zachowaj** albo **Odrzuć**.
 - **Pokaż** otwiera mapę, a kosz ją usuwa. Obok widać, w ilu poleceniach była użyta.
-- **Proponuj w nowych miejscach**: Pirx zapyta o to sam, gdy otworzysz go w aplikacji, której nie zna.
+- **Proponuj w nowych miejscach**: Pirx zapyta o to sam, gdy otworzysz jego pole w aplikacji, której nie zna. Najwyżej dwa razy w każdym miejscu, a po **Nie pytaj tu** już nigdy.
 
 ## Czego się nauczył
 
-Gdy zadanie poszło okrężną drogą, Pirx zapisuje krótszą. Używa tylko tych wskazówek, przy których klikniesz **Zachowaj**. Ze stron w przeglądarce się nie uczy, żeby żadna nie podsunęła mu czegoś na stałe.
+Gdy zadanie poszło okrężną drogą, Pirx zapisuje krótszą. Używa tylko tych wskazówek, przy których klikniesz **Zachowaj**. Przełącznik **Uczy się** wyłącza zapisywanie nowych. Liczba przy zakładce **Miejsca** mówi, ile czeka na przejrzenie. Ze stron w przeglądarce się nie uczy, żeby żadna nie podsunęła mu czegoś na stałe.
 
 ## Znane od razu
 
