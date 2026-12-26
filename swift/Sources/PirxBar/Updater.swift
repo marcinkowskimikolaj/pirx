@@ -25,7 +25,7 @@ struct Release: Equatable, Sendable {
     init?(_ data: Data) {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let tag = json["tag_name"] as? String, json["draft"] as? Bool != true, json["prerelease"] as? Bool != true,
             let page = (json["html_url"] as? String).flatMap(URL.init), let files = json["assets"] as? [[String: Any]],
-            let file = files.first(where: { ($0["name"] as? String)?.hasSuffix(".zip") == true }), let archive = (file["browser_download_url"] as? String).flatMap(URL.init), archive.scheme == "https"
+            let file = files.first(where: { ($0["name"] as? String)?.hasSuffix(".zip") == true }), let archive = (file["browser_download_url"] as? String).flatMap(URL.init), archive.scheme == "https" || Updater.trial != nil
         else { return nil }
         version = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
         (notes, self.archive, self.page) = (json["body"] as? String ?? "", archive, page)
@@ -41,6 +41,8 @@ final class Updater: ObservableObject {
     enum State: Equatable { case idle, checking, current, available(Release), loading(Double), ready(Release), failed(String) }
     static let shared = Updater()
     static let repository = "marcinkowskimikolaj/pirx"
+    /// Próba aktualizacji przed wydaniem: adres udawanego wydania, tylko przy osobnym folderze danych. Podpis sprawdzamy tak samo.
+    nonisolated static let trial = ProcessInfo.processInfo.environment["PIRX_DANE"] == nil ? nil : ProcessInfo.processInfo.environment["PIRX_WYDANIE"].flatMap(URL.init)
 
     @Published private(set) var state = State.idle
     private(set) var checkedAt = UserDefaults.standard.object(forKey: "pirx.updateChecked") as? Date
@@ -57,16 +59,23 @@ final class Updater: ObservableObject {
 
     /// Raz na dobę, gdy człowiek tego nie wyłączył.
     func checkDaily() {
-        if case .failed = state { state = .idle }
-        guard isAutomatic, isOfficial, state == .idle || state == .current, checkedAt.map({ Date().timeIntervalSince($0) > 86400 }) ?? true else { return }
+        guard isAutomatic, isOfficial, checkedAt.map({ Date().timeIntervalSince($0) > 86400 }) ?? true else { return }
+        switch state {
+        case .idle, .current, .failed: break
+        default: return
+        }
+        // Bez internetu ponawia co kwadrans.
+        guard Date().timeIntervalSince(triedAt) > 900 else { return }
+        triedAt = Date()
         check()
     }
+    private var triedAt = Date.distantPast
 
     func check() {
         guard ![.checking].contains(state), !isBusy else { return }
         state = .checking
         Task {
-            var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(Self.repository)/releases/latest")!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+            var request = URLRequest(url: Self.trial ?? URL(string: "https://api.github.com/repos/\(Self.repository)/releases/latest")!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
             request.setValue("Pirx", forHTTPHeaderField: "User-Agent")
             guard let (data, answer) = try? await URLSession.shared.data(for: request) else { return state = .failed("Nie udało się połączyć z GitHubem.") }
             checkedAt = Date()
