@@ -11,15 +11,15 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .start: "Start"
-        case .voice: "Głos"
-        case .brain: "Mózg"
-        case .consent: "Zgody"
-        case .accounts: "Konta"
-        case .places: "Miejsca"
-        case .addOns: "Dodatki"
-        case .requests: "Polecenia"
-        case .about: "O Tobie"
-        case .info: "O Pirxie"
+        case .voice: L("Głos")
+        case .brain: L("Mózg")
+        case .consent: L("Zgody")
+        case .accounts: L("Konta")
+        case .places: L("Miejsca")
+        case .addOns: L("Dodatki")
+        case .requests: L("Polecenia")
+        case .about: L("O Tobie")
+        case .info: L("O Pirxie")
         }
     }
     var icon: String {
@@ -61,6 +61,14 @@ final class SettingsModel: ObservableObject {
     var setPolicy: (ActingPolicy) -> Void = { _ in }
     /// Otwiera pole, z gotowym tekstem albo puste.
     var tryIt: (String) -> Void = { _ in }
+    /// Otwarte aplikacje i strony, których Pirx jeszcze nie zna, i poznanie jednej z nich.
+    var placesToLearn: @Sendable () -> [(place: AppPlace, pid: pid_t)] = { [] }
+    var learn: (AppPlace, pid_t) -> Void = { _, _ in }
+    /// Skrót zajęła inna aplikacja.
+    @Published var isShortcutTaken = false
+    /// Otwórz ustawienia własnego modelu, chociaż myśli inny.
+    @Published var showsOwnModel = false
+    @Published var connectorsProblem = ""
     private var checking: (any Brain)?
 
     init(prefs: Prefs, live: LiveSettings, voice: VoiceInput) {
@@ -125,13 +133,13 @@ final class SettingsModel: ObservableObject {
             let sound = recorder.stop()
             Task {
                 let text = try? await SpeechEngine.shared.text(of: sound, speech)
-                trial = text.map { $0.isEmpty ? .failed("Nic nie słyszę. Sprawdź mikrofon.") : .heard($0) } ?? .failed("Nie udało się przepisać.")
+                trial = text.map { $0.isEmpty ? .failed(L("Nic nie słyszę. Sprawdź mikrofon.")) : .heard($0) } ?? .failed(L("Nie udało się przepisać."))
             }
         } else if trial != .writing {
             trial = .listening
             Task {
                 Task { try? await SpeechEngine.shared.load(speech) }
-                do { try await recorder.start() } catch { trial = .failed("Pirx nie ma dostępu do mikrofonu. Włącz go w Ustawieniach systemowych.") }
+                do { try await recorder.start() } catch { trial = .failed(L("Pirx nie ma dostępu do mikrofonu. Włącz go w Ustawieniach systemowych.")) }
             }
         }
     }
@@ -140,13 +148,25 @@ final class SettingsModel: ObservableObject {
 
     /// Zapytaj Claude Code, co jest podłączone na koncie. Trwa kilka sekund.
     func listConnectors() {
-        guard !isListing, let claude = ClaudeBrain.findClaude() else { return }
+        guard !isListing else { return }
+        guard let claude = ClaudeBrain.findClaude() else { return connectorsProblem = L("Najpierw zainstaluj Claude Code i zaloguj się") }
         isListing = true
         Task {
             let found = await AddOns.connectors(claude: claude)
             if !found.isEmpty { prefs.knownConnectors = found }
+            connectorsProblem = found.isEmpty ? L("Na koncie Claude nie ma podłączonych usług. Dodasz je na claude.ai, w ustawieniach") : ""
             isListing = false
             changed()
+        }
+    }
+
+    /// Model Pirxa: wczytaj go i zmierz czas.
+    var loadHere: () async -> String? = { nil }
+    private func checkHere() {
+        let began = Date()
+        Task {
+            let problem = await loadHere()
+            checks[.here] = problem.map { .failed($0) } ?? .works(L("Wczytany w \(String(format: "%.1f", Date().timeIntervalSince(began))) s"))
         }
     }
 
@@ -155,14 +175,14 @@ final class SettingsModel: ObservableObject {
         guard checks[kind] != .running else { return }
         checks[kind] = .running
         let socket = FileManager.default.temporaryDirectory.appendingPathComponent("sf-\(UUID().uuidString.prefix(6))")
-        let brain = prefs.makeBrain(kind, socket: socket)
+        guard let brain = prefs.makeBrain(kind, socket: socket) else { return checkHere() }
         checking = brain
         let began = Date()
         brain.ask("Odpowiedz jednym słowem: działa") { [weak self] event in
             Task { @MainActor in
                 switch event {
                 case .text, .using: return
-                case .done: self?.checks[kind] = .works("Odpowiedział w \(String(format: "%.1f", Date().timeIntervalSince(began))) s")
+                case .done: self?.checks[kind] = .works(L("Odpowiedział w \(String(format: "%.1f", Date().timeIntervalSince(began))) s"))
                 case .failed(let why): self?.checks[kind] = .failed(why)
                 }
                 brain.reset()
@@ -226,6 +246,7 @@ struct SettingsView: View {
 
 private struct Sidebar: View {
     @ObservedObject var model: SettingsModel
+    @ObservedObject private var updater = Updater.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -235,7 +256,7 @@ private struct Sidebar: View {
             }
             .padding(.horizontal, 8).padding(.bottom, 16)
             ForEach([SettingsTab.start, .voice, .brain, .consent, .accounts]) { item($0) }
-            Text("Rozszerzenia").font(Look.sans(12, .medium)).foregroundStyle(Look.muted).padding(.horizontal, 8).padding(.top, 20).padding(.bottom, 4)
+            Text(L("Rozszerzenia")).font(Look.sans(12, .medium)).foregroundStyle(Look.muted).padding(.horizontal, 8).padding(.top, 20).padding(.bottom, 4)
             ForEach([SettingsTab.places, .addOns, .requests, .about, .info]) { item($0) }
             Spacer(minLength: 16)
             access
@@ -250,8 +271,9 @@ private struct Sidebar: View {
                 Icon(name: tab.icon)
                 Text(tab.title).font(Look.sans(13, isOn ? .medium : .regular))
                 Spacer()
+                if tab == .info, updater.hasNew { Pill(text: L("Nowa wersja"), tone: .accent, hasDot: false) }
                 let new = tab == .places ? AppHints.shared.all.filter { !$0.isKept }.count : 0
-                if new > 0 { Pill(text: "\(new)", tone: .accent, hasDot: false).accessibilityLabel("\(new) do przejrzenia") }
+                if new > 0 { Pill(text: "\(new)", tone: .accent, hasDot: false).accessibilityLabel(L("\(new) do przejrzenia")) }
             }
             .foregroundStyle(isOn ? Look.ink : Look.nav).padding(.horizontal, 8).frame(height: 34)
             .background {
@@ -268,16 +290,16 @@ private struct Sidebar: View {
             Button { model.tab = .consent } label: {
                 HStack(spacing: 8) {
                     Circle().fill(Color(hex: 0x2E8B57)).frame(width: 8, height: 8)
-                    Text("Gotowy do pracy").font(Look.sans(12, .medium)).foregroundStyle(Look.muted)
+                    Text(L("Gotowy do pracy")).font(Look.sans(12, .medium)).foregroundStyle(Look.muted)
                 }
                 .padding(.horizontal, 12).frame(height: 32).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).help("Dostęp do Maca jest włączony")
+            .buttonStyle(.plain).help(L("Dostęp do Maca jest włączony"))
         } else {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Dostęp do Maca").font(Look.sans(12, .medium)).foregroundStyle(Look.muted).padding(.bottom, 4)
-                row("mouse-pointer-click", Color(hex: 0x151838), "Sterowanie", model.accessibility)
-                row("eye", Color(hex: 0x4572F2), "Obraz okna", model.screen)
+                Text(L("Dostęp do Maca")).font(Look.sans(12, .medium)).foregroundStyle(Look.muted).padding(.bottom, 4)
+                row("mouse-pointer-click", Color(hex: 0x151838), L("Sterowanie"), model.accessibility)
+                row("eye", Color(hex: 0x4572F2), L("Obraz okna"), model.screen)
             }
             .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .shadow(color: Look.ink.opacity(0.05), radius: 1, y: 1)
@@ -290,7 +312,7 @@ private struct Sidebar: View {
                 Icon(name: icon, size: 12).foregroundStyle(.white).frame(width: 22, height: 22).background(color, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                 Text(name).font(Look.sans(13))
                 Spacer()
-                Text(isOn ? "tak" : "brak").font(Look.mono(12)).foregroundStyle(isOn ? Color(hex: 0x24603A) : Color(hex: 0xB42318))
+                Text(isOn ? L("tak") : L("brak")).font(Look.mono(12)).foregroundStyle(isOn ? Color(hex: 0x24603A) : Color(hex: 0xB42318))
             }
             .frame(height: 32).contentShape(Rectangle())
         }
@@ -320,27 +342,27 @@ private struct StartPage: View {
 
     var body: some View {
         let brain = model.prefs.brain, voice = model.voice.connector, granted = model.live.allowedApps.count
-        PageTitle(title: "Co mam zrobić?", fact: "W dowolnej aplikacji naciśnij \(model.prefs.key.name) i napisz, albo przytrzymaj i mów")
+        PageTitle(title: L("Co mam zrobić?"), fact: voice?.canStart == true ? L("W dowolnej aplikacji naciśnij \(model.prefs.key.name) i napisz, albo przytrzymaj i mów") : L("W dowolnej aplikacji naciśnij \(model.prefs.key.name) i napisz"))
         problems(brain)
         if model.accessibility, model.ready.contains(brain) { ask }
-        Card("Jak pracuje") {
-            Row(logo: .svg("brain"), name: "Mózg", detail: brain == .own ? "Własny model: \(model.prefs.model(.own))" : "\(brain.name), \(brain.modelName(model.prefs.model(brain))), internet \(model.prefs.searchesWeb ? "włączony" : "wyłączony")", isFirst: true) {
-                Button("Zmień") { model.tab = .brain }.buttonStyle(.pirxQuiet).accessibilityLabel("Zmień mózg")
+        Card(L("Jak pracuje")) {
+            Row(logo: .svg("brain"), name: L("Mózg"), detail: brain == .own ? L("Własny model: \(model.prefs.model(.own))") : "\(brain.name), \(brain.modelName(model.prefs.model(brain))), internet \(model.prefs.searchesWeb ? L("włączony") : L("wyłączony"))", isFirst: true) {
+                Button(L("Zmień")) { model.tab = .brain }.buttonStyle(.pirxQuiet).accessibilityLabel(L("Zmień mózg"))
             }
-            Row(logo: .svg("mic"), name: "Głos", detail: voice.map { $0.name + ($0.model == nil ? ", osobny program" : ", na tym Macu") } ?? "Wyłączony, tylko pisanie") {
-                Button("Zmień") { model.tab = .voice }.buttonStyle(.pirxQuiet).accessibilityLabel("Zmień głos")
+            Row(logo: .svg("mic"), name: L("Głos"), detail: voice.map { $0.name + ($0.model == nil ? L(", osobny program") : L(", na tym Macu")) } ?? L("Wyłączony, tylko pisanie")) {
+                Button(L("Zmień")) { model.tab = .voice }.buttonStyle(.pirxQuiet).accessibilityLabel(L("Zmień głos"))
             }
-            Row(logo: .svg("shield-check"), name: "Zgody", detail: (model.live.policy == .always ? "Działa bez pytania" : "Pyta w nowych aplikacjach") + ", \(granted) \(polishCount(granted, "aplikacja", "aplikacje", "aplikacji")) ze zgodą") {
-                Button("Zmień") { model.tab = .consent }.buttonStyle(.pirxQuiet).accessibilityLabel("Zmień zgody")
+            Row(logo: .svg("shield-check"), name: L("Zgody"), detail: (model.live.policy == .always ? L("Działa bez pytania") : L("Pyta w nowych aplikacjach")) + L(", \(granted) \(polishCount(granted, L("aplikacja"), L("aplikacje"), L("aplikacji"))) ze zgodą")) {
+                Button(L("Zmień")) { model.tab = .consent }.buttonStyle(.pirxQuiet).accessibilityLabel(L("Zmień zgody"))
             }
         }
-        if !recent.isEmpty { Card("Ostatnie polecenia", "Zapisane tylko na tym Macu") {
+        if !recent.isEmpty { Card(L("Ostatnio zrobione"), L("Zapisane tylko na tym Macu")) {
             do {
                 HStack(spacing: 0) {
-                    Text("Polecenie").frame(maxWidth: .infinity, alignment: .leading)
-                    Text("Aplikacja").frame(width: 130, alignment: .leading)
-                    Text("Wynik").frame(width: 110, alignment: .leading)
-                    Text("Kiedy").frame(width: 104, alignment: .trailing)
+                    Text(L("Polecenie")).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(L("Aplikacja")).frame(width: 130, alignment: .leading)
+                    Text(L("Wynik")).frame(width: 110, alignment: .leading)
+                    Text(L("Kiedy")).frame(width: 104, alignment: .trailing)
                 }
                 .font(Look.sans(12)).foregroundStyle(Look.muted).padding(.horizontal, 12).frame(height: 32)
                 .background(Look.strip, in: RoundedRectangle(cornerRadius: 8, style: .continuous)).padding(.horizontal, 8)
@@ -351,7 +373,7 @@ private struct StartPage: View {
                     Button { model.tryIt(item.request) } label: {
                         Text(item.request).font(Look.sans(13, .medium)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).help("Wstaw do pola: \(item.request)").padding(.trailing, 16)
+                    .buttonStyle(.plain).help(L("Wstaw do pola: \(item.request)")).padding(.trailing, 16)
                     Text(item.app).foregroundStyle(Look.muted).lineLimit(1).frame(width: 130, alignment: .leading)
                     Pill(text: item.outcome.name, tone: item.outcome.tone).frame(width: 110, alignment: .leading)
                     Text(item.when).font(Look.mono(12)).foregroundStyle(Look.muted).frame(width: 104, alignment: .trailing)
@@ -360,19 +382,26 @@ private struct StartPage: View {
             }
         }
         }
-        Card(title: "Skróty", trailing: {
+        if model.isShortcutTaken { Text(L("Skrót \(model.prefs.key.name) zajęła inna aplikacja. Wybierz niżej inny")).font(Look.sans(13)).foregroundStyle(Color(hex: 0xB42318)) }
+        Card(L("Możesz też powiedzieć"), L("Albo napisać, w dowolnej chwili")) {
+            said(L("Codziennie o 8 streść moją pocztę"), L("Zrobi to sam o tej porze"), true)
+            said(L("Daj znać, gdy pobieranie się skończy"), L("Pilnuje w tle i powie, gdy to się stanie"))
+            said(L("Osobno: znajdź hotel w Rzymie"), L("Zacznie drugie zadanie obok tego, które trwa"))
+            said(L("Zapisz to jako Raport"), L("Potem wystarczy „Raport”, a znana droga idzie bez modelu"))
+        }
+        Card(title: L("Skróty"), trailing: {
             Segments(options: KeyChoice.allCases.map { ($0, $0.name) }, selection: model.binding({ model.prefs.key }, { model.prefs.key = $0 }))
         }) {
-            key("krótko", "Otwiera pole do pisania", true)
-            key("przytrzymany", "Słucha, dopóki trzymasz", false)
-            Row(name: "Pyta o obrysowany fragment ekranu") { Keys(text: model.prefs.key.fragment.name) }
-            key("w trakcie pracy", "Dopowiadasz albo zmieniasz polecenie", false)
-            Row(name: "Zatrzymuje pracę i zamyka odpowiedź") { Keys(text: "Esc") }
-            Row(name: "Pracuje dalej w tle", detail: "Gdy przejdziesz do innej aplikacji. Wtedy zatrzymujesz go, naciskając Esc dwa razy") {
-                Toggle("Pracuje dalej w tle", isOn: model.binding({ model.prefs.worksBehind }, { model.prefs.worksBehind = $0 })).toggleStyle(PirxSwitch())
+            key(L("krótko"), L("Otwiera pole do pisania"), true)
+            key(L("przytrzymany"), L("Słucha, dopóki trzymasz"), false)
+            Row(name: L("Pyta o obrysowany fragment ekranu")) { Keys(text: model.prefs.key.fragment.name) }
+            key(L("w trakcie pracy"), L("Dopowiadasz albo zmieniasz polecenie"), false)
+            Row(name: L("Zatrzymuje pracę i zamyka odpowiedź")) { Keys(text: "Esc") }
+            Row(name: L("Pracuje dalej w tle"), detail: L("Gdy przejdziesz do innej aplikacji. Wtedy zatrzymujesz go, naciskając Esc dwa razy")) {
+                Toggle(L("Pracuje dalej w tle"), isOn: model.binding({ model.prefs.worksBehind }, { model.prefs.worksBehind = $0 })).toggleStyle(PirxSwitch())
             }
-            Row(name: "Uruchamia się przy logowaniu") {
-                Toggle("Uruchamia się przy logowaniu", isOn: Binding { model.startsAtLogin } set: { model.setStartsAtLogin($0) }).toggleStyle(PirxSwitch())
+            Row(name: L("Uruchamia się przy logowaniu")) {
+                Toggle(L("Uruchamia się przy logowaniu"), isOn: Binding { model.startsAtLogin } set: { model.setStartsAtLogin($0) }).toggleStyle(PirxSwitch())
             }
         }
         .task {
@@ -386,7 +415,7 @@ private struct StartPage: View {
         VStack(alignment: .leading, spacing: 12) {
             Button { model.tryIt("") } label: {
                 HStack {
-                    Text("Napisz polecenie").font(Look.sans(15)).foregroundStyle(Look.muted)
+                    Text(L("Napisz polecenie")).font(Look.sans(15)).foregroundStyle(Look.muted)
                     Spacer()
                     Keys(text: model.prefs.key.name)
                 }
@@ -395,12 +424,16 @@ private struct StartPage: View {
             }
             .buttonStyle(.plain)
             HStack(spacing: 8) {
-                ForEach(["Streść to, co mam na ekranie", "Ułóż to okno po lewej", "Przypomnij mi za 10 minut o herbacie"], id: \.self) { text in
+                ForEach([L("Streść to, co mam na ekranie"), L("Ułóż to okno po lewej"), L("Za 10 minut przypomnij mi o herbacie")], id: \.self) { text in
                     Button(text) { model.tryIt(text) }.buttonStyle(.pirx)
                 }
             }
         }
         .padding(.bottom, 8)
+    }
+
+    private func said(_ text: String, _ what: String, _ isFirst: Bool = false) -> some View {
+        Row(name: L("„\(text)”"), detail: what, isFirst: isFirst) { Button(L("Wstaw")) { model.tryIt(text) }.buttonStyle(.pirx).accessibilityLabel(L("Wstaw do pola: \(text)")) }
     }
 
     private func key(_ how: String, _ what: String, _ isFirst: Bool) -> some View {
@@ -409,20 +442,20 @@ private struct StartPage: View {
 
     @ViewBuilder private func problems(_ brain: BrainKind) -> some View {
         if !model.accessibility || !model.ready.contains(brain) {
-            Card("Do zrobienia") {
+            Card(L("Do zrobienia")) {
                 if !model.accessibility {
-                    Row(name: "Włącz Pirxa w Dostępności", detail: "Ustawienia macOS › Prywatność i ochrona › Dostępność", isFirst: true) {
-                        Button("Otwórz") { Task { await model.permissions.requestAccessibility() } }.buttonStyle(.pirxMain)
+                    Row(name: L("Włącz Pirxa w Dostępności"), detail: L("Ustawienia macOS › Prywatność i ochrona › Dostępność"), isFirst: true) {
+                        Button(L("Otwórz")) { Task { await model.permissions.requestAccessibility() } }.buttonStyle(.pirxMain)
                     }
                 }
                 if !model.ready.contains(brain) {
                     if brain == .own {
-                        Row(name: "Dokończ własny model", detail: "Wpisz adres i nazwę modelu", isFirst: model.accessibility) {
-                            Button("Uzupełnij") { model.tab = .brain }.buttonStyle(.pirxMain)
+                        Row(name: L("Dokończ własny model"), detail: L("Wpisz adres i nazwę modelu"), isFirst: model.accessibility) {
+                            Button(L("Uzupełnij")) { model.tab = .brain }.buttonStyle(.pirxMain)
                         }
                     } else {
-                        Row(name: "Zainstaluj \(brain.name)", detail: "Potem zaloguj się w Terminalu poleceniem „\(brain.login)”", isFirst: model.accessibility) {
-                        Button("Instrukcja") { NSWorkspace.shared.open(brain.install) }.buttonStyle(.pirxMain)
+                        Row(name: L("Zainstaluj \(brain.name)"), detail: L("Potem zaloguj się w Terminalu poleceniem „\(brain.login)”"), isFirst: model.accessibility) {
+                        Button(L("Instrukcja")) { NSWorkspace.shared.open(brain.install) }.buttonStyle(.pirxMain)
                     }
                     }
                 }
@@ -439,7 +472,7 @@ func polishCount(_ n: Int, _ one: String, _ few: String, _ many: String) -> Stri
 struct Recent: Identifiable {
     enum Outcome {
         case done, stopped, failed
-        var name: String { switch self { case .done: "Zrobione"; case .stopped: "Zatrzymane"; case .failed: "Nie wyszło" } }
+        var name: String { switch self { case .done: L("Zrobione"); case .stopped: L("Zatrzymane"); case .failed: L("Nie wyszło") } }
         var tone: Pill.Tone { switch self { case .done: .good; case .stopped: .plain; case .failed: .bad } }
     }
     var id = UUID()
@@ -447,13 +480,14 @@ struct Recent: Identifiable {
 
     var when: String {
         let time = date.formatted(.dateTime.hour().minute())
-        return Calendar.current.isDateInToday(date) ? "dziś \(time)" : Calendar.current.isDateInYesterday(date) ? "wczoraj \(time)"
+        return Calendar.current.isDateInToday(date) ? L("dziś \(time)") : Calendar.current.isDateInYesterday(date) ? L("wczoraj \(time)")
             : date.formatted(.dateTime.day().month(.twoDigits)) + " " + time
     }
 
     static func load(_ entries: [ActionLogEntry] = ActionLog.shared.entries(), limit: Int = 6) -> [Recent] {
         var all: [Recent] = []
-        for entry in entries.reversed() where !entry.request.isEmpty {
+        // Sesje z terminala piszą do tego samego dziennika pod swoją nazwą, na przykład „Claude Code · folder”.
+        for entry in entries.reversed() where !entry.request.isEmpty && !entry.request.contains(" · ") && !AgentClient.allCases.contains(where: { $0.name == entry.request }) {
             // Najnowszy wpis mówi, jak się skończyło; starsze mogą dodać aplikację.
             if let last = all.last, last.request == entry.request, last.date.timeIntervalSince(entry.timestamp) < 600 { continue }
             guard all.count < limit else { break }
@@ -475,19 +509,19 @@ struct VoicePage: View {
 
     var body: some View {
         let chosen = model.voice.connector
-        if !isEmbedded { PageTitle(title: "Głos", fact: chosen == nil ? "Wyłączony, polecenia tylko wpisujesz" : "Przytrzymaj \(model.prefs.key.held) i mów") }
+        if !isEmbedded { PageTitle(title: L("Głos"), fact: chosen == nil ? L("Wyłączony, polecenia tylko wpisujesz") : chosen?.canStart == false ? L("Naciśnij \(model.prefs.key.name) i mów skrótem swojego programu") : L("Przytrzymaj \(model.prefs.key.held) i mów")) }
         if let speech = chosen?.model { trial(speech) }
-        Card("Modele na tym Macu", "Działają bez internetu i bez konta") {
+        Card(L("Modele na tym Macu"), L("Działają bez internetu i bez konta")) {
             ForEach(SpeechModel.allCases) { speech in modelRow(speech, chosen?.id == speech.id) }
         }
-        Card(title: "Programy", detail: "Pirx otwiera pole, a tekst wpisuje program", trailing: {
-            if draft == nil { Button { choose() } label: { ButtonText(text: "Dodaj", icon: "plus") }.buttonStyle(.pirx) }
+        Card(title: L("Programy"), detail: L("Pirx otwiera pole, a tekst wpisuje program"), trailing: {
+            if draft == nil { Button { choose() } label: { ButtonText(text: L("Dodaj"), icon: "plus") }.buttonStyle(.pirx) }
         }) {
             if draft != nil { newProgram }
             ForEach(Array(VoiceConnector.available().filter { $0.model == nil }.enumerated()), id: \.element.id) { index, program in
-                Row(logo: .app(program.bundleId), name: program.name, detail: program.start == nil ? program.hint ?? "Mówisz jego skrótem, gdy pole jest otwarte" : "Włącza się razem z polem", isFirst: index == 0) {
+                Row(logo: .app(program.bundleId), name: program.name, detail: program.start == nil ? program.hint ?? L("Mówisz jego skrótem, gdy pole jest otwarte") : L("Włącza się razem z polem"), isFirst: index == 0) {
                     if VoiceConnector.own().contains(where: { $0.id == program.id }) {
-                        Button("Usuń") {
+                        Button(L("Usuń")) {
                             try? VoiceConnector.remove(program.id)
                             model.changed()
                         }
@@ -497,20 +531,20 @@ struct VoicePage: View {
                 }
             }
         }
-        Card("Po podyktowaniu") {
-            Row(name: "Zaczyna od razu", detail: "Wyłączone: najpierw czytasz tekst i wciskasz Enter", isFirst: true) {
-                Toggle("Zaczyna od razu", isOn: model.binding({ model.voice.sendsAtOnce }, { model.voice.sendsAtOnce = $0 }))
+        Card(L("Po podyktowaniu")) {
+            Row(name: L("Zaczyna od razu"), detail: L("Wyłączone: najpierw czytasz tekst i wciskasz Enter"), isFirst: true) {
+                Toggle(L("Zaczyna od razu"), isOn: model.binding({ model.voice.sendsAtOnce }, { model.voice.sendsAtOnce = $0 }))
                     .toggleStyle(PirxSwitch())
             }
-            Row(name: "Czyta odpowiedzi na głos", detail: "Bez internetu. Lepsze głosy: Ustawienia macOS › Dostępność") {
-                Toggle("Czyta odpowiedzi na głos", isOn: model.binding({ model.prefs.speaks }, { model.prefs.speaks = $0 })).toggleStyle(PirxSwitch())
+            Row(name: L("Czyta odpowiedzi na głos"), detail: L("Bez internetu. Lepsze głosy: Ustawienia macOS › Dostępność")) {
+                Toggle(L("Czyta odpowiedzi na głos"), isOn: model.binding({ model.prefs.speaks }, { model.prefs.speaks = $0 })).toggleStyle(PirxSwitch())
             }
             if model.prefs.speaks {
-                Row(name: "Słucha po swoim pytaniu", detail: "Sam włącza mikrofon i kończy, gdy zamilkniesz. Potrzebny model mowy na tym Macu") {
-                    Toggle("Słucha po swoim pytaniu", isOn: model.binding({ model.prefs.listensAfterQuestion }, { model.prefs.listensAfterQuestion = $0 })).toggleStyle(PirxSwitch())
+                Row(name: L("Słucha po swoim pytaniu"), detail: L("Sam włącza mikrofon i kończy, gdy zamilkniesz. Potrzebny model mowy na tym Macu")) {
+                    Toggle(L("Słucha po swoim pytaniu"), isOn: model.binding({ model.prefs.listensAfterQuestion }, { model.prefs.listensAfterQuestion = $0 })).toggleStyle(PirxSwitch())
                 }
             }
-            Row(name: "Bez głosu", detail: "Polecenia tylko wpisujesz") { use(chosen == nil) { pick(nil) } }
+            Row(name: L("Bez głosu"), detail: L("Polecenia tylko wpisujesz")) { use(chosen == nil) { pick(nil) } }
         }
         .onAppear { store.ready = { pick(VoiceConnector(id: $0.id, name: $0.name, bundleId: "")) } }
     }
@@ -522,24 +556,24 @@ struct VoicePage: View {
     }
 
     @ViewBuilder private func use(_ isChosen: Bool, _ choose: @escaping () -> Void) -> some View {
-        if isChosen { Pill(text: "Używany", tone: .good) } else { Button("Użyj", action: choose).buttonStyle(.pirx) }
+        if isChosen { Pill(text: L("Używany"), tone: .good) } else { Button(L("Użyj"), action: choose).buttonStyle(.pirx) }
     }
 
     private func modelRow(_ speech: SpeechModel, _ isChosen: Bool) -> some View {
         VStack(spacing: 0) {
             Row(logo: .svg(speech.logo), name: speech.name, detail: detail(speech), isFirst: speech == .parakeet) {
-                if speech == .parakeet, !isChosen { Pill(text: "Polecany", tone: .accent, hasDot: false) }
+                if speech == .parakeet, !isChosen { Pill(text: L("Polecany"), tone: .accent, hasDot: false) }
                 switch store.stages[speech] {
-                case .downloading, .preparing: Button("Przerwij") { store.cancel(speech) }.buttonStyle(.pirx)
+                case .downloading, .preparing: Button(L("Przerwij")) { store.cancel(speech) }.buttonStyle(.pirx)
                 default:
                     if speech.isReady {
                         if !isChosen {
-                            Button { store.delete(speech) } label: { Icon(name: "trash-2", size: 15) }.buttonStyle(.pirx).accessibilityLabel("Usuń \(speech.name) z dysku")
+                            Button { store.delete(speech) } label: { Icon(name: "trash-2", size: 15) }.buttonStyle(.pirx).accessibilityLabel(L("Usuń \(speech.name) z dysku"))
                         }
                         use(isChosen) { pick(VoiceConnector(id: speech.id, name: speech.name, bundleId: "")) }
                     } else {
                         Button { store.download(speech) } label: { ButtonText(text: "\(speech.megabytes) MB", icon: "download") }.buttonStyle(.pirx)
-                            .accessibilityLabel("Pobierz \(speech.name), \(speech.megabytes) MB")
+                            .accessibilityLabel(L("Pobierz \(speech.name), \(speech.megabytes) MB"))
                     }
                 }
             }
@@ -549,34 +583,34 @@ struct VoicePage: View {
                     Text("\(Int(part * Double(speech.megabytes))) / \(speech.megabytes) MB").font(Look.mono(12)).foregroundStyle(Look.muted)
                 }
                 .padding(.leading, 65).padding(.trailing, 20).padding(.bottom, 16)
-                .accessibilityElement(children: .ignore).accessibilityLabel("Pobieranie").accessibilityValue("\(Int(part * 100)) procent")
+                .accessibilityElement(children: .ignore).accessibilityLabel(L("Pobieranie")).accessibilityValue(L("\(Int(part * 100)) procent"))
             }
         }
     }
 
     private func detail(_ speech: SpeechModel) -> String {
         switch store.stages[speech] {
-        case .preparing: speech == .parakeet ? "Przygotowuję" : "Przygotowuję, za pierwszym razem kilka minut"
+        case .preparing: speech == .parakeet ? L("Przygotowuję") : L("Przygotowuję, za pierwszym razem kilka minut")
         case .failed(let why): why
         default: speech.note
         }
     }
 
     private func trial(_ speech: SpeechModel) -> some View {
-        Card("Próba", nil) {
+        Card(L("Próba"), nil) {
             HStack(spacing: 16) {
                 Group {
                     switch model.trial {
-                    case .idle: Text("Powiedz zdanie i zobacz, co usłyszał \(speech.name)")
-                    case .listening: Text("Słucham")
-                    case .writing: Text("Przepisuję")
-                    case .heard(let text): Text("„\(text)”").foregroundStyle(Look.ink).textSelection(.enabled)
+                    case .idle: Text(L("Powiedz zdanie i zobacz, co usłyszał \(speech.name)"))
+                    case .listening: Text(L("Słucham"))
+                    case .writing: Text(L("Przepisuję"))
+                    case .heard(let text): Text(L("„\(text)”")).foregroundStyle(Look.ink).textSelection(.enabled)
                     case .failed(let why): Text(why)
                     }
                 }
                 .foregroundStyle(Look.muted).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                 Button { model.tryVoice(speech) } label: {
-                    ButtonText(text: model.trial == .listening ? "Gotowe" : "Mów", icon: model.trial == .listening ? "check" : "mic")
+                    ButtonText(text: model.trial == .listening ? L("Gotowe") : L("Mów"), icon: model.trial == .listening ? "check" : "mic")
                 }
                 .buttonStyle(.pirx).disabled(model.trial == .writing)
             }
@@ -591,16 +625,16 @@ struct VoicePage: View {
                 Logo(mark: .app(edited.wrappedValue.bundleId))
                 Text(edited.wrappedValue.name).fontWeight(.medium)
             }
-            Field(label: "Link, który zaczyna słuchać", prompt: "Link, który zaczyna słuchać (opcjonalnie)", text: link(edited, \.start))
-            Field(label: "Link, który kończy", prompt: "Link, który kończy (opcjonalnie)", text: link(edited, \.stop))
+            Field(label: L("Link, który zaczyna słuchać"), prompt: L("Link, który zaczyna słuchać (opcjonalnie)"), text: link(edited, \.start))
+            Field(label: L("Link, który kończy"), prompt: L("Link, który kończy (opcjonalnie)"), text: link(edited, \.stop))
             HStack {
-                Button("Dodaj") {
+                Button(L("Dodaj")) {
                     if let draft { try? VoiceConnector.add(draft) }
                     draft = nil
                     model.changed()
                 }
                 .buttonStyle(.pirxMain)
-                Button("Anuluj") { draft = nil }.buttonStyle(.pirx)
+                Button(L("Anuluj")) { draft = nil }.buttonStyle(.pirx)
             }
         }
         .padding(.horizontal, 20).padding(.bottom, 16)
@@ -611,7 +645,7 @@ struct VoicePage: View {
     }
 
     private func choose() {
-        guard let (id, name) = chooseApp("Wybierz program do dyktowania, który wpisuje tekst w miejscu kursora.") else { return }
+        guard let (id, name) = chooseApp(L("Wybierz program do dyktowania, który wpisuje tekst w miejscu kursora.")) else { return }
         draft = VoiceConnector(id: id, name: name, bundleId: id)
     }
 }
@@ -633,42 +667,55 @@ struct BrainPage: View {
 
     var body: some View {
         let brain = model.prefs.brain, isChosen = !isEmbedded || model.prefs.hasChosenBrain
-        if !isEmbedded { PageTitle(title: "Mózg", fact: "Dostaje polecenie i treść okna na wierzchu\(brain == .own ? "" : ", na Twoim koncie \(brain.name)")") }
-        Card(isEmbedded ? "Modele" : "Kto myśli", "Claude i Codex używają Twojego logowania i limitu") {
+        if !isEmbedded { PageTitle(title: L("Mózg"), fact: brain == .here ? L("Polecenie i treść okna nie opuszczają tego Maca") : L("Dostaje polecenie i treść okna na wierzchu\(brain == .own ? "" : L(", na Twoim koncie \(brain.name)"))")) }
+        Card(isEmbedded ? L("Modele") : L("Kto myśli"), L("Claude i Codex używają Twojego logowania i limitu")) {
             ForEach(BrainKind.allCases) { kind in
                 Row(logo: .svg(kind.logo), name: kind.name, detail: detail(kind), isFirst: kind == .claude) {
-                    if kind == .own && !model.ready.contains(kind) {
-                        if kind == brain, isChosen { Pill(text: "Do uzupełnienia", tone: .bad) } else {
-                            Button("Ustaw") { model.use(kind) }.buttonStyle(.pirx)
+                    if kind == .here, !HereModel.isInstalled { HereDownload(model: model) } else if kind == .own && !model.ready.contains(kind) {
+                        if kind == brain, isChosen { Pill(text: L("Do uzupełnienia"), tone: .bad) } else {
+                            Button(L("Ustaw")) { model.use(kind) }.buttonStyle(.pirx)
                         }
                     } else if !model.ready.contains(kind) {
-                        Button { NSWorkspace.shared.open(kind.install) } label: { ButtonText(text: "Zainstaluj", icon: "external-link") }.buttonStyle(.pirx)
+                        Button { NSWorkspace.shared.open(kind.install) } label: { ButtonText(text: L("Zainstaluj"), icon: "external-link") }.buttonStyle(.pirx)
                     } else {
-                        if isChosen { Button(model.checks[kind] == .running ? "Pytam" : "Sprawdź") { model.check(kind) }.buttonStyle(.pirx).disabled(model.checks[kind] == .running) }
-                        if kind == brain, isChosen { Pill(text: "Używany", tone: .good) } else {
-                            Button("Użyj") { model.use(kind) }.buttonStyle(.pirx)
+                        if isChosen { Button(model.checks[kind] == .running ? L("Pytam") : L("Sprawdź")) { model.check(kind) }.buttonStyle(.pirx).disabled(model.checks[kind] == .running) }
+                        if kind == brain, isChosen { Pill(text: L("Używany"), tone: .good) } else {
+                            Button(L("Użyj")) { model.use(kind) }.buttonStyle(.pirx)
+                        }
+                        if kind == .here, kind != brain {
+                            Button { HereStore.shared.delete(); model.refresh(); model.changed() } label: { Icon(name: "trash-2", size: 15) }.buttonStyle(.pirx).accessibilityLabel(L("Usuń \(kind.name) z dysku"))
                         }
                     }
                 }
             }
         }
-        if isChosen { if brain == .own { OwnModelCard(model: model) } else { subscription(brain) } }
+        if isChosen { if brain == .own { OwnModelCard(model: model) } else if brain == .here { hereCard } else { subscription(brain) } }
+        if brain != .own, model.showsOwnModel { OwnModelCard(model: model) }
+    }
+
+    private var hereCard: some View {
+        Card(L("Model Pirxa"), L("Gemma 4 E2B dostrojona do sterowania komputerem. Zrobił ją Kamil Pyć w projekcie Skyfall, za co wielkie dzięki")) {
+            Row(name: L("Do czego się nadaje"), detail: L("Klikanie, wpisywanie, szukanie, przewijanie i pytania o to, co widać. Dłuższe zadania w kilku aplikacjach lepiej zostawić Claude albo Codexowi"), isFirst: true) { EmptyView() }
+            Row(name: L("Strona modelu"), detail: "huggingface.co/KamilPyc") { Button(L("Otwórz")) { NSWorkspace.shared.open(URL(string: "https://huggingface.co/KamilPyc/gemma-4-E2B-skyfall-coreai")!) }.buttonStyle(.pirx) }
+        }
     }
 
     private func detail(_ kind: BrainKind) -> String {
-        if kind == .own, model.checks[kind] ?? .idle == .idle { return "Ollama albo LM Studio na tym Macu, OpenRouter i podobne" }
-        return model.ready.contains(kind) ? status(kind) : "Brak na tym Macu. Logowanie: „\(kind.login)” w Terminalu"
+        if kind == .here, !HereModel.fits { return L("Bez konta i bez internetu. Wymaga macOS 27") }
+        if kind == .here, model.checks[kind] ?? .idle == .idle { return L("Bez konta i bez internetu, proste zadania") }
+        if kind == .own, model.checks[kind] ?? .idle == .idle { return L("Ollama albo LM Studio na tym Macu, OpenRouter i podobne") }
+        return model.ready.contains(kind) ? status(kind) : L("Brak na tym Macu. Logowanie: „\(kind.login)” w Terminalu")
     }
 
     private func subscription(_ brain: BrainKind) -> some View {
         Card(title: "Model", detail: brain.models.first { $0.id == model.prefs.model(brain) }?.detail, trailing: {
             Segments(options: brain.models.map { ($0.id, $0.name) }, selection: model.binding({ model.prefs.model(brain) }, { model.prefs.setModel($0, brain) }))
         }) {
-            Row(name: "Szuka w internecie", detail: "Gdy odpowiedzi nie ma na ekranie") {
-                toggle("Szuka w internecie", { model.prefs.searchesWeb }, { model.prefs.searchesWeb = $0 })
+            Row(name: L("Szuka w internecie"), detail: L("Gdy odpowiedzi nie ma na ekranie")) {
+                toggle(L("Szuka w internecie"), { model.prefs.searchesWeb }, { model.prefs.searchesWeb = $0 })
             }
             if brain == .codex {
-                Row(name: "Szybka kolejka", detail: "Krótszy czas odpowiedzi, większe zużycie limitu") { toggle("Szybka kolejka", { model.prefs.codexFast }, { model.prefs.codexFast = $0 }) }
+                Row(name: L("Szybka kolejka"), detail: L("Krótszy czas odpowiedzi, większe zużycie limitu")) { toggle(L("Szybka kolejka"), { model.prefs.codexFast }, { model.prefs.codexFast = $0 }) }
             }
         }
     }
@@ -679,8 +726,8 @@ struct BrainPage: View {
 
     private func status(_ kind: BrainKind) -> String {
         switch model.checks[kind] ?? .idle {
-        case .idle: "Zainstalowany"
-        case .running: "Czekam na odpowiedź"
+        case .idle: L("Zainstalowany")
+        case .running: L("Czekam na odpowiedź")
         case .works(let how): how
         case .failed(let why): why
         }
@@ -688,6 +735,32 @@ struct BrainPage: View {
 }
 
 /// Adres, nazwa i klucz modelu spoza Claude i Codexa.
+private struct HereDownload: View {
+    @ObservedObject var model: SettingsModel
+    @ObservedObject private var store = HereStore.shared
+
+    var body: some View {
+        switch store.stage {
+        case .downloading(let part):
+            ProgressView(value: part).frame(width: 90)
+            Text("\(Int(part * 100))%").font(Look.mono(12)).foregroundStyle(Look.muted)
+            Button(L("Przerwij")) { store.cancel() }.buttonStyle(.pirx)
+        case .checking: Text(L("Sprawdzam")).font(Look.sans(12)).foregroundStyle(Look.muted)
+        case .failed(let why):
+            Text(why).font(Look.sans(12)).foregroundStyle(Color(hex: 0xB42318)).frame(maxWidth: 220)
+            get
+        case .idle: if HereModel.fits { get }
+        }
+    }
+
+    private var get: some View {
+        Button {
+            store.ready = { model.refresh(); model.use(.here) }
+            store.download()
+        } label: { ButtonText(text: "3,2 GB", icon: "download") }.buttonStyle(.pirx).accessibilityLabel(L("Pobierz model Pirxa, 3,2 GB"))
+    }
+}
+
 private struct OwnModelCard: View {
     @ObservedObject var model: SettingsModel
     @State private var key = ""
@@ -698,49 +771,49 @@ private struct OwnModelCard: View {
     @State private var news = ""
 
     private var place: ApiBrain.Place { model.prefs.ownPlace }
-    private static let providers = [("http://localhost:11434/v1", "Ollama"), ("http://localhost:1234/v1", "LM Studio"), ("https://openrouter.ai/api/v1", "OpenRouter"), ("", "Inny")]
+    private static let providers = [("http://localhost:11434/v1", "Ollama"), ("http://localhost:1234/v1", "LM Studio"), ("https://openrouter.ai/api/v1", "OpenRouter"), ("", L("Inny"))]
 
     /// Co ma do zaoferowania program albo dostawca. Pytanie nie zawiera niczego poza kluczem.
     private func list() async {
-        guard let url = place.url else { return found = [] }
+        guard let url = place.models else { return found = [] }
         isAsking = true
         defer { isAsking = false }
-        var request = URLRequest(url: url.appendingPathComponent("models"), timeoutInterval: 8)
+        var request = URLRequest(url: url, timeoutInterval: 8)
         let key = ModelKey.read()
         if !key.isEmpty { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
         let answer = try? await URLSession.shared.data(for: request)
         let models = answer.flatMap { try? JSONSerialization.jsonObject(with: $0.0) as? [String: Any] }?["data"] as? [[String: Any]]
         found = models?.compactMap { $0["id"] as? String }.sorted() ?? []
-        let name = Self.providers.first { $0.0 == model.prefs.ownAddress }?.1 ?? "Serwer"
-        news = models == nil ? "\(name) nie odpowiada. Uruchom program i odśwież listę" : found.isEmpty ? "\(name) działa, ale nie ma jeszcze żadnego modelu" : "\(found.count) \(polishCount(found.count, "model", "modele", "modeli")) do wyboru"
+        let name = Self.providers.first { $0.0 == model.prefs.ownAddress }?.1 ?? L("Serwer")
+        news = models == nil ? L("\(name) nie odpowiada. Uruchom program i odśwież listę") : found.isEmpty ? L("\(name) działa, ale nie ma jeszcze żadnego modelu") : L("\(found.count) \(polishCount(found.count, "model", L("modele"), L("modeli"))) do wyboru")
     }
 
     var body: some View {
-        Card(title: "Własny model", detail: "Musi umieć używać narzędzi", trailing: { EmptyView() }) {
+        Card(title: L("Własny model"), detail: L("Musi umieć używać narzędzi"), trailing: { EmptyView() }) {
             VStack(alignment: .leading, spacing: 16) {
                 Segments(options: Self.providers, selection: model.binding({ Self.providers.contains { $0.0 == model.prefs.ownAddress } ? model.prefs.ownAddress : "" }, { model.prefs.ownAddress = $0 }))
-                line("Adres", place.url == nil ? "Zacznij od https:// albo http://localhost" : where_, isBad: place.url == nil) {
-                    Field(label: "Adres", prompt: "https://openrouter.ai/api/v1", text: model.binding({ model.prefs.ownAddress }, { model.prefs.ownAddress = $0 }))
+                line(L("Adres"), place.url == nil ? L("Zacznij od https:// albo http://localhost") : where_, isBad: place.url == nil) {
+                    Field(label: L("Adres"), prompt: "https://openrouter.ai/api/v1", text: model.binding({ model.prefs.ownAddress }, { model.prefs.ownAddress = $0 }))
                 }
-                line("Nazwa modelu", news.isEmpty ? "Tak, jak podaje ją program albo dostawca" : news, isBad: false) {
+                line(L("Nazwa modelu"), news.isEmpty ? L("Tak, jak podaje ją program albo dostawca") : news, isBad: false) {
                     HStack(spacing: 8) {
-                        Field(label: "Nazwa modelu", prompt: "na przykład qwen3:14b", text: model.binding({ model.prefs.model(.own) }, { model.prefs.setModel($0, .own) }))
+                        Field(label: L("Nazwa modelu"), prompt: L("na przykład qwen3:14b"), text: model.binding({ model.prefs.model(.own) }, { model.prefs.setModel($0, .own) }))
                         if found.isEmpty {
-                            Button(isAsking ? "Szukam" : "Pobierz listę") { Task { await list() } }.buttonStyle(.pirx).disabled(isAsking || place.url == nil)
+                            Button(isAsking ? L("Szukam") : L("Pobierz listę")) { Task { await list() } }.buttonStyle(.pirx).disabled(isAsking || place.url == nil)
                         } else {
-                            Menu("Wybierz") { ForEach(found, id: \.self) { name in Button(name) { model.prefs.setModel(name, .own); model.changed() } } }.menuStyle(.button).buttonStyle(.pirx).fixedSize()
+                            Menu(L("Wybierz")) { ForEach(found, id: \.self) { name in Button(name) { model.prefs.setModel(name, .own); model.changed() } } }.menuStyle(.button).buttonStyle(.pirx).fixedSize()
                         }
                     }
                 }
-                line("Klucz", problem.isEmpty ? (hasKey ? "Zapisany w pęku kluczy Pirxa" : "Model na tym Macu go nie potrzebuje") : problem, isBad: !problem.isEmpty) {
+                line(L("Klucz"), problem.isEmpty ? (hasKey ? L("Zapisany w pęku kluczy Pirxa") : L("Model na tym Macu go nie potrzebuje")) : problem, isBad: !problem.isEmpty) {
                     HStack(spacing: 8) {
                         if hasKey {
-                            Text("••••••••••••").font(Look.mono(13)).foregroundStyle(Look.muted).accessibilityLabel("Klucz jest zapisany")
+                            Text("••••••••••••").font(Look.mono(13)).foregroundStyle(Look.muted).accessibilityLabel(L("Klucz jest zapisany"))
                             Spacer()
-                            Button("Usuń klucz") { ModelKey.save(""); hasKey = false; model.changed() }.buttonStyle(.pirx)
+                            Button(L("Usuń klucz")) { ModelKey.save(""); hasKey = false; model.changed() }.buttonStyle(.pirx)
                         } else {
-                            Field(label: "Klucz", prompt: "Wklej klucz", text: $key, isSecret: true).onSubmit(save)
-                            Button("Zapisz", action: save).buttonStyle(.pirx).disabled(key.trimmingCharacters(in: .whitespaces).isEmpty)
+                            Field(label: L("Klucz"), prompt: L("Wklej klucz"), text: $key, isSecret: true).onSubmit(save)
+                            Button(L("Zapisz"), action: save).buttonStyle(.pirx).disabled(key.trimmingCharacters(in: .whitespaces).isEmpty)
                         }
                     }
                 }
@@ -756,12 +829,12 @@ private struct OwnModelCard: View {
 
     private var where_: String {
         let host = place.url?.host ?? ""
-        return ApiBrain.Place.isLocal(host) ? "Treść okna nie opuszcza tego Maca" : "Treść okna trafia do \(host)"
+        return ApiBrain.Place.isLocal(host) ? L("Treść okna nie opuszcza tego Maca") : L("Treść okna trafia do \(host)")
     }
 
     private func save() {
         hasKey = ModelKey.save(key) && !key.isEmpty
-        problem = hasKey ? "" : "Nie udało się zapisać klucza"
+        problem = hasKey ? "" : L("Nie udało się zapisać klucza")
         if hasKey { key = "" }
         model.changed()
     }
@@ -781,25 +854,25 @@ private struct ConsentPage: View {
     @ObservedObject var model: SettingsModel
 
     var body: some View {
-        PageTitle(title: "Zgody", fact: "Wysłanie, usunięcie i zakup potwierdzasz zawsze sam, kliknięciem")
-        Card(title: "Nowa aplikacja", detail: "Pierwsze kliknięcie Pirxa w aplikacji, której jeszcze nie używał", trailing: {
+        PageTitle(title: L("Zgody"), fact: L("Wysłanie, usunięcie i zakup potwierdzasz zawsze sam, kliknięciem"))
+        Card(title: L("Nowa aplikacja"), detail: L("Pierwsze kliknięcie Pirxa w aplikacji, której jeszcze nie używał"), trailing: {
             Segments(
-                options: [(ActingPolicy.ask, "Pyta"), (.always, "Działa bez pytania")],
+                options: [(ActingPolicy.ask, L("Pyta")), (.always, L("Działa bez pytania"))],
                 selection: model.binding({ model.live.policy == .always ? .always : .ask }, { model.setPolicy($0) })
             )
         }) { EmptyView() }
-        Card("Dostęp do Maca", "Włączasz go w Ustawieniach macOS") {
-            Row(name: "Sterowanie (Dostępność)", detail: "Czyta okna, klika i pisze", isFirst: true) {
-                Pill(text: model.accessibility ? "Włączone" : "Brak", tone: model.accessibility ? .good : .bad)
-                Button(model.accessibility ? "Pokaż" : "Włącz") {
+        Card(L("Dostęp do Maca"), L("Włączasz go w Ustawieniach macOS")) {
+            Row(name: L("Sterowanie (Dostępność)"), detail: L("Czyta okna, klika i pisze"), isFirst: true) {
+                Pill(text: model.accessibility ? L("Włączone") : L("Brak"), tone: model.accessibility ? .good : .bad)
+                Button(model.accessibility ? L("Pokaż") : L("Włącz")) {
                     if model.accessibility { model.permissions.openAccessibilitySettings() } else { Task { await model.permissions.requestAccessibility() } }
                 }
                 .buttonStyle(.pirx)
             }
-            Row(name: "Obraz okna (Nagrywanie ekranu)", detail: model.screen ? "Rysunki, mapy i gry" : "Rysunki, mapy i gry. Po włączeniu uruchom Pirxa ponownie") {
-                Pill(text: model.screen ? "Włączone" : "Brak", tone: model.screen ? .good : .plain)
-                if !model.screen { Button("Uruchom ponownie") { model.permissions.relaunch() }.buttonStyle(.pirx) }
-                Button(model.screen ? "Pokaż" : "Włącz") {
+            Row(name: L("Obraz okna (Nagrywanie ekranu)"), detail: model.screen ? L("Pytania o fragment ekranu, zrzuty, rysunki, mapy i gry") : L("Pytania o fragment ekranu, zrzuty, rysunki, mapy i gry. Po włączeniu uruchom Pirxa ponownie")) {
+                Pill(text: model.screen ? L("Włączone") : L("Brak"), tone: model.screen ? .good : .plain)
+                if !model.screen { Button(L("Uruchom ponownie")) { model.permissions.relaunch() }.buttonStyle(.pirx) }
+                Button(model.screen ? L("Pokaż") : L("Włącz")) {
                     if !model.screen { model.permissions.requestScreenRecording() }
                     model.permissions.openScreenRecordingSettings()
                 }
@@ -807,7 +880,7 @@ private struct ConsentPage: View {
             }
         }
         let tools = AllowedTools(), allowed = model.live.allowedApps.sorted { $0.value < $1.value }
-        Card("Ze zgodą na stałe", allowed.isEmpty && tools.names.isEmpty ? "Nikt. Aplikacje dochodzą, gdy klikniesz „Zawsze”" : nil) {
+        Card(L("Ze zgodą na stałe"), allowed.isEmpty && tools.names.isEmpty ? L("Nikt. Aplikacje dochodzą, gdy klikniesz „Zawsze”") : nil) {
             ForEach(Array(allowed.enumerated()), id: \.element.key) { index, app in
                 Row(logo: .app(app.key), name: shownName(app.key) ?? app.value, isFirst: index == 0) { undo { model.live.removeAllowedApp(bundleId: app.key) } }
             }
@@ -818,19 +891,19 @@ private struct ConsentPage: View {
         }
         let guests = LiveSettings.guests, forGuests = guests.allowedApps.sorted { $0.value < $1.value }
         if !forGuests.isEmpty {
-            Card("Ze zgodą na stałe dla sesji z terminala", "Claude Code i Codex mają zgody osobne od Twoich") {
+            Card(L("Ze zgodą na stałe dla sesji z terminala"), L("Claude Code i Codex mają zgody osobne od Twoich")) {
                 ForEach(Array(forGuests.enumerated()), id: \.element.key) { index, app in
                     Row(logo: .app(app.key), name: shownName(app.key) ?? app.value, isFirst: index == 0) { undo { guests.removeAllowedApp(bundleId: app.key) } }
                 }
             }
         }
         let blocked = model.live.blockedApps.sorted { $0.value < $1.value }
-        Card(title: "Zablokowane", detail: "Terminal i programy z hasłami są tu na stałe", trailing: {
+        Card(title: L("Zablokowane"), detail: L("Terminal i programy z hasłami są tu na stałe"), trailing: {
             Button {
-                guard let (id, name) = chooseApp("Wybierz aplikację, w której Pirx ma nic nie robić.") else { return }
+                guard let (id, name) = chooseApp(L("Wybierz aplikację, w której Pirx ma nic nie robić.")) else { return }
                 model.live.blockApp(bundleId: id, name: name)
                 model.changed()
-            } label: { ButtonText(text: "Dodaj", icon: "plus") }.buttonStyle(.pirx)
+            } label: { ButtonText(text: L("Dodaj"), icon: "plus") }.buttonStyle(.pirx)
         }) {
             ForEach(Array(blocked.enumerated()), id: \.element.key) { index, app in
                 Row(logo: .app(app.key), name: shownName(app.key) ?? app.value, isFirst: index == 0) { undo { model.live.unblockApp(bundleId: app.key) } }
@@ -839,7 +912,7 @@ private struct ConsentPage: View {
     }
 
     private func undo(_ act: @escaping () -> Void) -> some View {
-        Button("Cofnij") {
+        Button(L("Cofnij")) {
             act()
             model.changed()
         }
@@ -854,9 +927,9 @@ private struct AddOnsPage: View {
 
     var body: some View {
         let known = model.prefs.knownConnectors, on = model.prefs.chosenConnectors.count
-        PageTitle(title: "Dodatki", fact: model.prefs.brain != .claude ? "Connectory i serwery działają tylko z Claude" : "Odczyt można dozwolić na stałe, o każdą zmianę Pirx pyta")
-        Card(title: "Connectory z konta Claude", detail: known.isEmpty ? "Lista jeszcze niepobrana" : "\(on) z \(known.count) włączonych", trailing: {
-            Button { model.listConnectors() } label: { ButtonText(text: model.isListing ? "Sprawdzam" : known.isEmpty ? "Pobierz listę" : "Odśwież", icon: "refresh-cw") }
+        PageTitle(title: L("Dodatki"), fact: model.prefs.brain != .claude ? L("Connectory i serwery działają tylko z Claude") : L("Odczyt można dozwolić na stałe, o każdą zmianę Pirx pyta"))
+        Card(title: L("Connectory z konta Claude"), detail: !model.connectorsProblem.isEmpty ? model.connectorsProblem : known.isEmpty ? L("Usługi podłączone na claude.ai, na przykład Gmail albo Notion. Pirx może z nich korzystać") : L("\(on) z \(known.count) włączonych"), trailing: {
+            Button { model.listConnectors() } label: { ButtonText(text: model.isListing ? L("Sprawdzam") : known.isEmpty ? L("Pobierz listę") : L("Odśwież"), icon: "refresh-cw") }
                 .buttonStyle(.pirx).disabled(model.isListing)
         }) {
             ForEach(Array(known.enumerated()), id: \.element) { index, name in
@@ -867,18 +940,18 @@ private struct AddOnsPage: View {
                 }
             }
         }
-        Card(title: "Własne serwery MCP", detail: "Polecenie uruchamia program na tym Macu", trailing: {
-            Button { model.prefs.servers.append(AddOns.Server(name: "", target: "", isOn: false)); model.changed() } label: { ButtonText(text: "Dodaj", icon: "plus") }
+        Card(title: L("Własne serwery MCP"), detail: L("Serwer MCP to program, który daje modelowi dostęp do usługi. Adres zaczyna się od https://, polecenie uruchamia program na tym Macu"), trailing: {
+            Button { model.prefs.servers.append(AddOns.Server(name: "", target: "", isOn: false)); model.changed() } label: { ButtonText(text: L("Dodaj"), icon: "plus") }
                 .buttonStyle(.pirx)
         }) {
             ForEach(model.prefs.servers) { server in
                 HStack(spacing: 8) {
-                    Field(label: "Nazwa", prompt: "Nazwa", text: field(server, \.name)).frame(width: 140)
-                    Field(label: "Adres albo polecenie", prompt: "https://… albo npx pakiet", text: field(server, \.target))
-                    Toggle("Włączony", isOn: model.binding({ current(server)?.isOn ?? false }, { on in change(server) { $0.isOn = on } }))
+                    Field(label: L("Nazwa"), prompt: L("Nazwa"), text: field(server, \.name)).frame(width: 140)
+                    Field(label: L("Adres albo polecenie"), prompt: L("https://… albo npx pakiet"), text: field(server, \.target))
+                    Toggle(L("Włączony"), isOn: model.binding({ current(server)?.isOn ?? false }, { on in change(server) { $0.isOn = on } }))
                         .toggleStyle(PirxSwitch())
                     Button { model.prefs.servers.removeAll { $0.id == server.id }; model.changed() } label: { Icon(name: "trash-2", size: 15) }
-                        .buttonStyle(.pirx).accessibilityLabel("Usuń \(server.name)")
+                        .buttonStyle(.pirx).accessibilityLabel(L("Usuń \(server.name)"))
                 }
                 .padding(.horizontal, 20).padding(.bottom, 8)
             }
@@ -910,8 +983,8 @@ private struct AgentsCard: View {
     private var executable: String { Bundle.main.executablePath ?? "" }
 
     var body: some View {
-        Card(title: "Claude Code i Codex", detail: rules, trailing: {
-            Segments(options: [(Prefs.Agents.off, "Wyłączone"), (.look, "Czytają"), (.act, "Pytają"), (.alone, "Działają same")], selection: model.binding({ model.prefs.agents }, { model.prefs.agents = $0 }))
+        Card(title: L("Claude Code i Codex"), detail: rules, trailing: {
+            Segments(options: [(Prefs.Agents.off, L("Wyłączone")), (.look, L("Czytają")), (.act, L("Pytają")), (.alone, L("Działają same"))], selection: model.binding({ model.prefs.agents }, { model.prefs.agents = $0 }))
         }) {
             if model.prefs.agents != .off {
                 VStack(spacing: 0) {
@@ -927,27 +1000,27 @@ private struct AgentsCard: View {
 
     private var rules: String {
         switch model.prefs.agents {
-        case .off: "Sesja w terminalu może czytać okna i klikać przez Pirxa"
-        case .look: "Czytają okna, niczego nie zmieniają"
-        case .act: "Pytają o każdą aplikację i o ważne kroki"
-        case .alone: "Robią, o co prosisz w terminalu, bez pytań. Potwierdzasz tylko płatność i zamknięcie konta"
+        case .off: L("Mogą klikać na Macu przez Pirxa. Wybierz, na ile im pozwalasz, i kliknij Podłącz")
+        case .look: L("Czytają okna, niczego nie zmieniają")
+        case .act: L("Pytają o każdą aplikację i o ważne kroki")
+        case .alone: L("Robią, o co prosisz w terminalu, bez pytań. Potwierdzasz tylko płatność i zamknięcie konta")
         }
     }
 
     private func detail(_ client: AgentClient) -> String {
-        if failed == client { return "Nie udało się. Spróbuj jeszcze raz" }
+        if failed == client { return L("Nie udało się. Spróbuj jeszcze raz") }
         return switch states[client] {
-        case .added?: "Podłączony. Działa w każdej nowej sesji, wystarczy poprosić o coś na Macu"
-        case .found?: "Podłącz raz i zacznij nową sesję"
-        case .missing?: "Nie ma go na tym Macu"
-        case nil: "Sprawdzam"
+        case .added?: L("Podłączony. Działa w każdej nowej sesji, wystarczy poprosić o coś na Macu")
+        case .found?: L("Podłącz raz i zacznij nową sesję")
+        case .missing?: L("Nie ma go na tym Macu")
+        case nil: L("Sprawdzam")
         }
     }
 
     @ViewBuilder private func action(_ client: AgentClient) -> some View {
         if busy == client { ProgressView().controlSize(.small) } else if let state = states[client], state != .missing {
-            Button(state == .added ? "Odłącz" : "Podłącz") { change(client, connect: state != .added) }
-                .buttonStyle(.pirx).disabled(busy != nil).accessibilityLabel("\(state == .added ? "Odłącz" : "Podłącz") \(client.name)")
+            Button(state == .added ? L("Odłącz") : L("Podłącz")) { change(client, connect: state != .added) }
+                .buttonStyle(.pirx).disabled(busy != nil).accessibilityLabel("\(state == .added ? L("Odłącz") : L("Podłącz")) \(client.name)")
         }
     }
 
@@ -976,21 +1049,21 @@ private struct RequestsPage: View {
 
     var body: some View {
         let count = model.prefs.saved.count
-        PageTitle(title: "Polecenia", fact: "\(count) \(polishCount(count, "zapisane", "zapisane", "zapisanych")). Wpisz albo powiedz samą nazwę, a z porą ruszą same")
-        Card(title: "Zapisane", trailing: {
-            Button { model.prefs.saved.append(SavedRequest()); model.changed() } label: { ButtonText(text: "Dodaj", icon: "plus") }.buttonStyle(.pirx)
+        PageTitle(title: L("Polecenia"), fact: L("\(count) \(polishCount(count, L("zapisane"), L("zapisane"), L("zapisanych"))). Wpisz albo powiedz samą nazwę, a z porą ruszą same"))
+        Card(title: L("Zapisane"), trailing: {
+            Button { model.prefs.saved.append(SavedRequest()); model.changed() } label: { ButtonText(text: L("Dodaj"), icon: "plus") }.buttonStyle(.pirx)
         }) {
             if model.prefs.saved.isEmpty {
-                Text("Pusto. Dodaj tu polecenie albo po udanym zadaniu powiedz „zapisz to jako Raport”.")
+                Text(L("Pusto. Dodaj tu polecenie albo po udanym zadaniu powiedz „zapisz to jako Raport”."))
                     .font(Look.sans(13)).foregroundStyle(Look.muted).padding(.horizontal, 20).padding(.bottom, 16)
             }
             ForEach(model.prefs.saved) { item in
                 if item.id != model.prefs.saved.first?.id { Look.divider.frame(height: 1).padding(.horizontal, 20).padding(.bottom, 16) }
                 HStack(alignment: .top, spacing: 8) {
-                    Field(label: "Nazwa", prompt: "Nazwa", text: field(item, \.name)).frame(width: 140)
-                    Field(label: "Polecenie", prompt: "Całe polecenie", text: field(item, \.text), lines: 1...4)
+                    Field(label: L("Nazwa"), prompt: L("Nazwa"), text: field(item, \.name)).frame(width: 140)
+                    Field(label: L("Polecenie"), prompt: L("Całe polecenie"), text: field(item, \.text), lines: 1...4)
                     Button { model.prefs.saved.removeAll { $0.id == item.id }; model.changed() } label: { Icon(name: "trash-2", size: 15) }
-                        .buttonStyle(.pirx).accessibilityLabel("Usuń \(item.name)")
+                        .buttonStyle(.pirx).accessibilityLabel(L("Usuń \(item.name)"))
                 }
                 .padding(.horizontal, 20).padding(.bottom, 8)
                 TimeLine(when: Binding(get: { model.prefs.saved.first { $0.id == item.id }?.when }, set: { new in
@@ -1003,10 +1076,10 @@ private struct RequestsPage: View {
                 .padding(.horizontal, 20).padding(.bottom, Recipes.shared.recipe(for: item.text) == nil ? 14 : 8)
                 if let recipe = Recipes.shared.recipe(for: item.text) {
                     HStack(spacing: 8) {
-                        Pill(text: "Od ręki, \(recipe.count) \(polishCount(recipe.count, "krok", "kroki", "kroków"))", tone: .good)
-                        Text("Pirx zna drogę i nie pyta modelu").font(Look.sans(12)).foregroundStyle(Look.muted)
+                        Pill(text: L("Od ręki, \(recipe.count) \(polishCount(recipe.count, L("krok"), L("kroki"), L("kroków")))"), tone: .good)
+                        Text(L("Pirx zna drogę i nie pyta modelu")).font(Look.sans(12)).foregroundStyle(Look.muted)
                         Spacer()
-                        Button("Zapomnij drogę") { Recipes.shared.forget(item.text); model.changed() }.buttonStyle(.pirxQuiet)
+                        Button(L("Zapomnij drogę")) { Recipes.shared.forget(item.text); model.changed() }.buttonStyle(.pirxQuiet)
                     }
                     .padding(.horizontal, 20).padding(.bottom, 16)
                 }
@@ -1042,16 +1115,16 @@ private struct TimeLine: View {
                 if now.days == .once {
                     Pill(text: now.words(), tone: .accent)
                 } else {
-                    Segments(options: [(Schedule.Days.daily, "Codziennie"), (.workdays, "W dni robocze")], selection: Binding(get: { now.days }, set: { when?.days = $0 }))
+                    Segments(options: [(Schedule.Days.daily, L("Codziennie")), (.workdays, L("W dni robocze"))], selection: Binding(get: { now.days }, set: { when?.days = $0 }))
                     Text("o").font(Look.sans(13)).foregroundStyle(Look.muted)
-                    Field(label: "Godzina", prompt: "8:00", text: $typed).frame(width: 74)
+                    Field(label: L("Godzina"), prompt: "8:00", text: $typed).frame(width: 74)
                         .onChange(of: typed) { _, new in setMinute(new) }
-                    if Schedule.minute(typed) == nil { Text("Wpisz jak 8:30").font(Look.sans(12)).foregroundStyle(Color(hex: 0xB42318)) }
+                    if Schedule.minute(typed) == nil { Text(L("Wpisz jak 8:30")).font(Look.sans(12)).foregroundStyle(Color(hex: 0xB42318)) }
                 }
                 Spacer()
-                Button("Usuń porę") { when = nil }.buttonStyle(.pirxQuiet)
+                Button(L("Usuń porę")) { when = nil }.buttonStyle(.pirxQuiet)
             } else {
-                Button("Ustaw porę") { when = Schedule(days: .daily, minute: 8 * 60, after: Date()) }.buttonStyle(.pirxQuiet).padding(.leading, -10)
+                Button(L("Ustaw porę")) { when = Schedule(days: .daily, minute: 8 * 60, after: Date()) }.buttonStyle(.pirxQuiet).padding(.leading, -10)
                 Spacer()
             }
         }
@@ -1063,56 +1136,8 @@ private struct TimeLine: View {
 // MARK: O Tobie
 
 /// Co Pirx wie o aplikacjach i stronach: mapy z kalibracji i wskazówki z zadań.
-private struct PlacesPage: View {
-    @ObservedObject var model: SettingsModel
-    @State private var open: String?
-
-    var body: some View {
-        let maps = AppMaps.shared.all.sorted { $0.made > $1.made }
-        PageTitle(title: "Miejsca", fact: "Aplikacje i strony, które Pirx poznał")
-        if maps.isEmpty, AppHints.shared.all.isEmpty {
-            Card(title: "", trailing: { EmptyView() }) {
-                EmptyState(icon: "map", title: "Pirx nie zna jeszcze żadnego miejsca", text: "Otwórz aplikację albo stronę, w której często pracujesz, i wywołaj Pirxa. Zaproponuje, że się w niej rozejrzy, i potem będzie działał szybciej.") { EmptyView() }
-            }
-        }
-        Card(title: "Mapy", detail: model.prefs.offersMaps ? "W nowym miejscu Pirx proponuje kalibrację" : "Propozycje kalibracji są wyłączone", trailing: {
-            Toggle("Proponuj kalibrację", isOn: model.binding({ model.prefs.offersMaps }, { model.prefs.offersMaps = $0 })).toggleStyle(PirxSwitch())
-        }) {
-            ForEach(Array(maps.enumerated()), id: \.element.id) { index, map in
-                VStack(alignment: .leading, spacing: 0) {
-                    Row(logo: .app(map.place.bundleId), name: map.place.name, detail: "Poznane \(map.made.formatted(.dateTime.day().month().year().locale(Locale(identifier: "pl_PL"))))", isFirst: index == 0) {
-                        Button(open == map.id ? "Zwiń" : "Pokaż") { open = open == map.id ? nil : map.id }.buttonStyle(.pirx)
-                        Button { AppMaps.shared.remove(map.id); model.changed() } label: { Icon(name: "trash-2", size: 15) }
-                            .buttonStyle(.pirx).accessibilityLabel("Usuń mapę: \(map.place.name)")
-                    }
-                    if open == map.id {
-                        VStack(alignment: .leading, spacing: 8) {
-                            ForEach(map.lines, id: \.self) { Text($0).font(Look.sans(12)).foregroundStyle(Look.nav).fixedSize(horizontal: false, vertical: true) }
-                        }
-                        .textSelection(.enabled).padding(.horizontal, 20).padding(.bottom, 16)
-                    }
-                }
-            }
-        }
-        let hints = AppHints.shared.all
-        Card(title: "Czego się nauczył", detail: "Wskazówki po trudniejszych zadaniach. Pirx używa tylko tych, które zachowasz", trailing: {
-            Toggle("Uczy się", isOn: model.binding({ model.prefs.learns }, { model.prefs.learns = $0 })).toggleStyle(PirxSwitch())
-        }) {
-            ForEach(Array(hints.enumerated()), id: \.element.id) { index, hint in
-                Row(logo: .app(hint.bundleId), name: hint.app, detail: hint.text, isFirst: index == 0) {
-                    if hint.isKept { Pill(text: "Używana", tone: .good) } else {
-                        Button("Zachowaj") { AppHints.shared.keep(hint.id); model.changed() }.buttonStyle(.pirx)
-                    }
-                    Button { AppHints.shared.remove(hint.id); model.changed() } label: { Icon(name: "trash-2", size: 15) }
-                        .buttonStyle(.pirx).accessibilityLabel("Usuń wskazówkę")
-                }
-            }
-        }
-    }
-}
-
 /// Nazwa, jaką aplikacja ma w Finderze: „Kalendarz”, nie „Calendar”.
-private func shownName(_ bundleId: String) -> String? {
+func shownName(_ bundleId: String) -> String? {
     NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId).map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") }
 }
 
@@ -1123,9 +1148,9 @@ private struct AboutPage: View {
     @State private var loaded = ""
 
     var body: some View {
-        PageTitle(title: "O Tobie", fact: "Dołączane do każdego polecenia")
-        Card("Notatka", "Możesz też powiedzieć: „zapamiętaj, że wolę krótkie odpowiedzi”") {
-            Field(label: "O mnie", prompt: "Maile podpisuję samym imieniem. Notatki trzymam w Obsidianie.", text: $text, lines: 8...18)
+        PageTitle(title: L("O Tobie"), fact: L("Dołączane do każdego polecenia"))
+        Card(L("Notatka"), L("Możesz też powiedzieć: „zapamiętaj, że wolę krótkie odpowiedzi”")) {
+            Field(label: L("O mnie"), prompt: L("Maile podpisuję samym imieniem. Notatki trzymam w Obsidianie."), text: $text, lines: 8...18)
                 .padding(.horizontal, 20).padding(.bottom, 16)
         }
         .onAppear { (text, loaded) = (model.prefs.about, model.prefs.about) }

@@ -1,6 +1,6 @@
 # Dokumentacja Pirxa
 
-Zacznij od tego, co chcesz zrobić.
+Zacznij od tego, co chcesz zrobić. In English: [First five minutes](en/start.md).
 
 | Chcę… | Strona |
 |---|---|
@@ -14,6 +14,7 @@ Zacznij od tego, co chcesz zrobić.
 | dowiedzieć się, gdy coś się skończy | [Pilnowanie](przewodniki/pilnowanie.md) |
 | powtarzać polecenia jednym słowem albo o stałej porze | [Zapisane polecenia](przewodniki/zapisane-polecenia.md) |
 | mówić zamiast pisać i słyszeć odpowiedzi | [Głos](przewodniki/glos.md) |
+| żeby w danej aplikacji robił coś po mojemu | [Miejsca](przewodniki/miejsca.md) |
 | użyć Ollamy, OpenRoutera albo innego modelu | [Własny model](przewodniki/wlasny-model.md) |
 | żeby Claude Code albo Codex sam ustawiał mi Maca | [Pirx dla Claude Code i Codex](przewodniki/inni-agenci.md) |
 | sprawdzić skrót, polecenie albo plik ustawień | [Spis poleceń i plików](spis.md) |

@@ -21,16 +21,16 @@ Potrzebujesz Maca z Apple silicon i macOS 15 albo nowszego. Wolisz zbudować sam
 
 ## Ty wybierasz mózg
 
-![Claude, GPT przez Codex, OpenRouter i inne API albo model na Twoim Macu](docs/obrazy/modele.pl.png)
+![Claude, GPT przez Codex, własny model albo model Pirxa na tym Macu](docs/obrazy/modele.pl.png)
 
 | Model | Czego potrzebujesz | Koszt |
 |---|---|---|
 | Claude | [Claude Code](https://code.claude.com/docs/en/setup), zalogowany | Twój abonament |
 | GPT | [Codex](https://developers.openai.com/codex/cli), zalogowany | Twój abonament |
-| OpenRouter i każde API zgodne z OpenAI | adres i klucz | według dostawcy |
-| Model na Twoim Macu | [Ollama](https://ollama.com/download) albo LM Studio | 0 zł, nic nie wychodzi z Maca |
+| Model Pirxa na tym Macu | macOS 27 i 5 GB na dysku | 0 zł, nic nie wychodzi z Maca |
+| Własny model | adres API zgodnego z OpenAI, także [Ollama](https://ollama.com/download) i LM Studio | według dostawcy |
 
-Model musi umieć używać narzędzi. Claude i GPT sprawdziłem na prawdziwych zadaniach, a połączenie z własnym modelem na razie tylko na serwerze testowym: daj znać, jak działa u Ciebie. [Jak podłączyć własny](docs/przewodniki/wlasny-model.md)
+Model musi umieć używać narzędzi. [Jak podłączyć własny](docs/przewodniki/wlasny-model.md)
 
 ## Co potrafi
 
@@ -45,7 +45,12 @@ Model musi umieć używać narzędzi. Claude i GPT sprawdziłem na prawdziwych z
 | **Robi kilka rzeczy naraz** | „Osobno: znajdź hotel” rusza obok tego, co już robi. [Jak](docs/przewodniki/kilka-zadan.md) |
 | **Pokaże, gdzie kliknąć** | Zaznacza jedno miejsce, czeka na Ciebie i pokazuje następne. [Jak](docs/przewodniki/prowadzenie.md) |
 | **Odpowie na pytanie o fragment** | Obrysuj wykres albo skan i zapytaj. [Jak](docs/przewodniki/fragment-ekranu.md) |
+| **Trzyma się Twoich zasad** | W każdej aplikacji i na każdej stronie może robić coś po Twojemu. [Jak](docs/przewodniki/miejsca.md) |
 | **Pilnuje** | „Daj znać, gdy pobieranie się skończy”. [Jak](docs/przewodniki/pilnowanie.md) |
+
+![Pirx rozkłada dziewięć plików w Finderze do trzech folderów](docs/obrazy/finder.gif)
+
+<p align="center"><sub>„Posprzątaj ten folder: zdjęcia do folderu Zdjęcia, PDF-y do Dokumenty, teksty do Notatki”. Normalne tempo.</sub></p>
 
 ## Ręce dla Claude Code i Codexa
 
@@ -55,7 +60,7 @@ Model musi umieć używać narzędzi. Claude i GPT sprawdziłem na prawdziwych z
 
 Rozmawiasz z sesją i trzeba coś wyklikać: ustawienie systemu, formularz, stronę bez API. Sesja robi to sama, w tle, i dostaje z powrotem, co się zmieniło. Drugiego modelu po drodze nie ma, więc nic z rozmowy nie ginie.
 
-Konfiguracja › Dodatki › Claude Code i Codex › **Podłącz**. W nowej sesji napisz na przykład: „Ustaw mi Dock po lewej”. [Więcej](docs/przewodniki/inni-agenci.md)
+W Konfiguracji › Dodatki › Claude Code i Codex wybierz, na ile im pozwalasz, a potem kliknij **Podłącz**. W nowej sesji napisz na przykład: „Ustaw mi Dock po lewej”. [Więcej](docs/przewodniki/inni-agenci.md)
 
 ## Hasła zostają u Ciebie
 
@@ -84,6 +89,8 @@ Pirx czyta okno jako tekst, a nie jako obraz. Dlatego trafia w konkretny przycis
 | coś dopowiedzieć w trakcie | jeszcze raz ⌥ Spacja |
 | zatrzymać | Esc, a w tle Esc dwa razy |
 
+Aplikacja działa po polsku i po angielsku, a polecenia możesz wydawać w dowolnym języku. Język zmienisz w zakładce O Pirxie.
+
 ## Zanim zaczniesz
 
 **Polecenie i treść okna trafiają do modelu, który wybierzesz.** Jeśli nic nie ma opuszczać Maca, użyj modelu na tym Macu. Sam Pirx niczego nie zbiera; raz na dobę pyta GitHuba o nową wersję, co możesz wyłączyć.
@@ -96,4 +103,4 @@ To zabezpieczenie przed pomyłką, nie piaskownica. [Zgody i granice](docs/pojec
 
 Coś nie działa? [Zgłoś problem](https://github.com/marcinkowskimikolaj/pirx/issues) albo napisz: mikolaj@simplify.com.pl. Chcesz coś zmienić? [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Pirx wyrósł ze [Skyfalla](https://github.com/PycKamil/skyfall) Kamila Pycia. Dzięki, Kamil! Pozostałe pomysły i biblioteki wymienia [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Licencja: [MIT](LICENSE).
+Pirx wyrósł ze [Skyfalla](https://github.com/PycKamil/skyfall) Kamila Pycia, a [model na tym Macu](https://huggingface.co/KamilPyc/gemma-4-E2B-skyfall-coreai) też jest dziełem Kamila. Wielkie dzięki! Pozostałe pomysły i biblioteki wymienia [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Licencja: [MIT](LICENSE).

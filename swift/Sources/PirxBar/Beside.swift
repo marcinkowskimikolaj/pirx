@@ -12,7 +12,7 @@ final class Beside {
 
     /// „Osobno: znajdź hotel w Rzymie”. Bez tego słowa polecenie w trakcie pracy jest dopowiedzeniem.
     nonisolated static func request(in text: String) -> String? {
-        text.wholeMatch(of: /\s*(?:osobno|równolegle|w międzyczasie)[\s,:]+(.{3,})/.ignoresCase().dotMatchesNewlines()).map { $0.output.1.prefix(1).uppercased() + $0.output.1.dropFirst() }
+        text.wholeMatch(of: /\s*(?:osobno|równolegle|w międzyczasie|separately|meanwhile)[\s,:]+(.{3,})/.ignoresCase().dotMatchesNewlines()).map { $0.output.1.prefix(1).uppercased() + $0.output.1.dropFirst() }
     }
 
     /// Fałsz, gdy obok pracuje już tyle, ile może.

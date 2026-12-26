@@ -98,6 +98,38 @@ public func focusedField(pid: pid_t? = nil) -> FocusedField? {
     )
 }
 
+/// The button that pays in the form the cursor is in: Enter there presses it. The nearest part of the page with a button counts,
+/// so that a search field above a list of things to buy asks nothing.
+/// `last`: the field a step has just used; an app behind another one often does not say where its cursor is.
+public func payingButton(pid: pid_t, last: AXUIElement? = nil) -> String? {
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, axMessagingTimeout)
+    func read(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
+    }
+    let focused = read(app, kAXFocusedUIElementAttribute as String).flatMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? unsafeDowncast($0, to: AXUIElement.self) : nil }
+    let isField = focused.map { ["AXTextField", "AXTextArea", "AXComboBox", "AXSecureTextField"].contains(axString($0, kAXRoleAttribute as String) ?? "") } == true
+    guard var part = isField ? focused : last ?? focused else { return nil }
+    for _ in 0..<8 {
+        guard let parent = read(part, kAXParentAttribute as String), CFGetTypeID(parent) == AXUIElementGetTypeID() else { return nil }
+        part = unsafeDowncast(parent, to: AXUIElement.self)
+        let role = axString(part, kAXRoleAttribute as String) ?? ""
+        if role == "AXWindow" || role == "AXApplication" { return nil }
+        var buttons: [String] = [], left = 300, rest = [part]
+        while let next = rest.popLast(), left > 0 {
+            left -= 1
+            if axString(next, kAXRoleAttribute as String) == "AXButton" {
+                buttons.append(axString(next, kAXTitleAttribute as String).flatMap { $0.isEmpty ? nil : $0 } ?? axString(next, kAXDescriptionAttribute as String) ?? "")
+            } else { rest += (read(next, kAXChildrenAttribute as String) as? [AXUIElement] ?? []).reversed() }
+        }
+        buttons.removeAll(where: \.isEmpty)
+        // A newsletter below a form is no payment.
+        if !buttons.isEmpty { return buttons.first { costsMoneyOrAccount($0) && !foldedWords($0).contains { $0.hasPrefix("sub") } } }
+    }
+    return nil
+}
+
 /// The same for a field of a walked window, as if it had the focus.
 public func field(of element: Element) -> FocusedField {
     let subrole = element.ref.flatMap { axString($0.element, kAXSubroleAttribute as String) }

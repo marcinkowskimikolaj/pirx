@@ -11,6 +11,8 @@ Te rzeczy Pirx robi od razu, bez pytania modelu.
 | zablokuj ekran | blokuje Maca |
 | zapamiętaj, że wolę krótkie odpowiedzi | dopisuje to w Konfiguracji, w części O Tobie |
 
+Po angielsku też: „volume 30”, „next song”, „window left”, „take a screenshot”, „remember that I prefer short answers”.
+
 ## Schowek
 
 - **Weź ze schowka:** „przetłumacz to, co mam w schowku". Pirx dołączy tekst ze schowka tylko wtedy, gdy o nim wspomnisz. Hasła skopiowane z menedżera haseł pomija.

@@ -1,5 +1,7 @@
 # Konta i hasła
 
+[In English](../en/accounts.md)
+
 Pirx loguje się za Ciebie, zakłada konta i wkleja kody. Hasła leżą we własnym, zaszyfrowanym pęku kluczy Pirxa i wpisuje je sam Pirx. Model dostaje tylko wiadomość, że pole jest wypełnione.
 
 ## Dodaj konto
@@ -7,7 +9,7 @@ Pirx loguje się za Ciebie, zakłada konta i wkleja kody. Hasła leżą we włas
 ![Zakładka Konta w Konfiguracji](../obrazy/konta-okno.png)
 
 1. Konfiguracja › **Konta** › **Dodaj konto**.
-2. Wpisz stronę (na przykład `github.com`), login i hasło. Hasło możesz też wygenerować.
+2. Wpisz stronę (na przykład `github.com`), login i hasło. **Wygeneruj** tworzy silne hasło z 20 znaków; po zapisaniu skopiujesz je z listy kont.
 3. Masz kody z aplikacji 2FA? Wklej sekret, który strona pokazuje obok kodu QR. Pirx będzie liczył kody sam.
 
 Przełącznik przy koncie decyduje, czy agent może się na nie logować. Potem wystarczy: „zaloguj mnie na GitHuba”.
@@ -22,6 +24,10 @@ Przełącznik przy koncie decyduje, czy agent może się na nie logować. Potem 
 Agent zakłada konta u siebie i nie zaśmieca Twoich haseł. Gdy któreś chcesz przejąć, kliknij przy koncie **Zmień**, a potem **Przenieś do Pęku kluczy Apple**. Znajdziesz je w aplikacji Dostęp do pęku kluczy.
 
 Plik leży w `~/Library/Application Support/Pirx/sejf.pirx` i otwiera się tylko na tym Macu.
+
+## Klucz do własnego modelu
+
+Na dole zakładki widzisz, czy klucz jest zapisany. **Dodaj** albo **Zmień** prowadzi do zakładki Mózg, gdzie się go wkleja. [Własny model](wlasny-model.md)
 
 ## Podłącz skrzynkę
 

@@ -1,3 +1,4 @@
+import PirxCore
 import AppKit
 import PirxSession
 
@@ -14,7 +15,7 @@ import PirxSession
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 if arguments.first == "--mcp" {
-    (AgentRelay.appName, AgentRelay.switchPlace) = ("Pirx", "Konfiguracja › Dodatki › Claude Code i Codex")
+    (AgentRelay.appName, AgentRelay.switchPlace) = ("Pirx", L("Konfiguracja › Dodatki › Claude Code i Codex"))
     AgentRelay.run()
 }
 if arguments.first == "--mcp-own" { AgentRelay.runOwn(arguments.dropFirst().first) }

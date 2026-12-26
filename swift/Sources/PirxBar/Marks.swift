@@ -144,6 +144,6 @@ struct MarkNote: View {
         .fixedSize()
         .padding(.leading, number == nil ? 10 : 6).padding(.trailing, text.isEmpty ? 6 : 10).padding(.vertical, 6)
         .background(Color(red: 0.06, green: 0.09, blue: 0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .accessibilityElement(children: .ignore).accessibilityLabel(number.map { "Krok \($0). \(text)" } ?? text)
+        .accessibilityElement(children: .ignore).accessibilityLabel(number.map { L("Krok \($0). \(text)") } ?? text)
     }
 }

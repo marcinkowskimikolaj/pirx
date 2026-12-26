@@ -39,13 +39,13 @@ struct Schedule: Codable, Equatable {
 
     func words(_ now: Date = Date(), _ calendar: Calendar = .current) -> String {
         switch days {
-        case .daily: return "codziennie o \(clock)"
-        case .workdays: return "w dni robocze o \(clock)"
+        case .daily: return L("codziennie o \(clock)")
+        case .workdays: return L("w dni robocze o \(clock)")
         case .once:
             guard let date else { return "" }
-            let time = date.formatted(.dateTime.hour().minute().locale(Locale(identifier: "pl_PL")))
-            let day = calendar.isDate(date, inSameDayAs: now) ? "dziś" : date < now ? "wczoraj" : "jutro"
-            return "\(day) o \(time)"
+            let time = date.formatted(.dateTime.hour().minute().locale(AppLanguage.current.locale))
+            let day = calendar.isDate(date, inSameDayAs: now) ? L("dziś") : date < now ? L("wczoraj") : L("jutro")
+            return L("\(day) o \(time)")
         }
     }
 
@@ -60,7 +60,8 @@ struct Schedule: Codable, Equatable {
     static func minute(_ text: String, _ part: String?) -> Int? {
         guard let minute = minute(text) else { return nil }
         switch part?.lowercased() {
-        case "wieczorem", "po południu": return minute < 12 * 60 ? minute + 12 * 60 : minute
+        case "wieczorem", "po południu", "pm", "in the evening", "in the afternoon", "at night": return minute < 12 * 60 ? minute + 12 * 60 : minute
+        case "am" where minute >= 12 * 60 && minute < 13 * 60: return minute - 12 * 60
         case "w nocy": return minute >= 12 * 60 && minute < 13 * 60 ? minute - 12 * 60 : (8 * 60..<12 * 60).contains(minute) ? minute + 12 * 60 : minute
         default: return minute
         }
@@ -96,12 +97,33 @@ struct Schedule: Codable, Equatable {
             // Pora, która dziś minęła, to jutrzejsza.
             return (Schedule(days: .once, minute: 0, date: match.output.1 != nil || today <= now ? tomorrow : today, after: now), request)
         }
+        return parseEnglish(text, now: now, calendar, rest: rest)
+    }
+
+    /// The same said in English: "every day at 8 summarise my mail", "in 10 minutes remind me about the tea", "tomorrow at 5pm …".
+    private static func parseEnglish(_ text: String, now: Date, _ calendar: Calendar, rest: (Substring) -> String?) -> (when: Schedule, request: String)? {
+        if let match = text.wholeMatch(of: /(every day|daily|on workdays|on weekdays|every weekday)\s+at\s+(\d{1,2}(?:[:.]\d{2})?)\s*(am|pm|in the evening|in the afternoon|at night|in the morning)?[\s,:]+(.+)/.ignoresCase().dotMatchesNewlines()),
+            let minute = minute(String(match.output.2), match.output.3.map(String.init)), let request = rest(match.output.4) {
+            return (Schedule(days: ["every day", "daily"].contains(match.output.1.lowercased()) ? .daily : .workdays, minute: minute, after: now), request)
+        }
+        if let match = text.wholeMatch(of: /in\s+(\d{1,3}|an?)\s+(minutes?|hours?)[\s,:]+(.+)/.ignoresCase().dotMatchesNewlines()), let request = rest(match.output.3) {
+            let seconds = Double(Int(match.output.1) ?? 1) * (match.output.2.lowercased().hasPrefix("m") ? 60 : 3600)
+            guard seconds > 0, seconds <= 24 * 3600 else { return nil }
+            return (Schedule(days: .once, minute: 0, date: now.addingTimeInterval(seconds), after: now), request)
+        }
+        if let match = text.wholeMatch(of: /(tomorrow\s+)?at\s+(\d{1,2}(?:[:.]\d{2})?)\s*(am|pm|in the evening|in the afternoon|at night|in the morning)?[\s,:]+(.+)/.ignoresCase().dotMatchesNewlines()),
+            !["meeting", "appointment", "call", "there", "i", "lunch", "dinner", "flight", "train"].contains(match.output.4.split(separator: " ").first?.lowercased() ?? ""),
+            let minute = minute(String(match.output.2), match.output.3.map(String.init)), let request = rest(match.output.4),
+            let today = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: now), let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) {
+            return (Schedule(days: .once, minute: 0, date: match.output.1 != nil || today <= now ? tomorrow : today, after: now), request)
+        }
         return nil
     }
 }
 
 /// „Zapisz to jako Raport”: nazwa dla poprzedniego polecenia.
 func nameToSave(_ text: String) -> String? {
-    text.wholeMatch(of: /(?:zapisz|zapamiętaj)\s+(?:to|to polecenie|ostatnie polecenie)\s+jako\s+(.{1,60}?)[.!]?/.ignoresCase())
+    (text.wholeMatch(of: /(?:zapisz|zapamiętaj)\s+(?:to|to polecenie|ostatnie polecenie)\s+jako\s+(.{1,60}?)[.!]?/.ignoresCase())
+        ?? text.wholeMatch(of: /(?:save|remember)\s+(?:this|that|it)\s+as\s+(.{1,60}?)[.!]?/.ignoresCase()))
         .map { $0.output.1.trimmingCharacters(in: CharacterSet(charactersIn: " „”\"")) }.flatMap { $0.isEmpty ? nil : $0 }
 }

@@ -1,3 +1,4 @@
+import PirxCore
 import Foundation
 
 // ---------------------------------------------------------------------------
@@ -50,7 +51,7 @@ public struct Mailbox: Codable, Equatable, Sendable {
     private func run(_ lines: [String], password: String) async throws -> Data {
         guard !server.isEmpty, server.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || ".-".contains($0)) }) else { throw Failure(text: "Nie znam serwera tej poczty.") }
         func quoted(_ text: String) -> String { text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") }
-        guard !(address + password).contains(where: \.isNewline) else { throw Failure(text: "Hasło ma znak nowego wiersza.") }
+        guard !(address + password).contains(where: \.isNewline) else { throw Failure(text: L("Hasło ma znak nowego wiersza.")) }
         let settings = (lines + ["user = \"\(quoted(address)):\(quoted(password))\"", "silent", "max-time = 25", "connect-timeout = 10"]).joined(separator: "\n") + "\n"
         return try await Task.detached {
             let curl = Process(), input = Pipe(), output = Pipe()
@@ -65,9 +66,9 @@ public struct Mailbox: Codable, Equatable, Sendable {
             curl.waitUntilExit()
             switch curl.terminationStatus {
             case 0: return data
-            case 67: throw Failure(text: "Skrzynka nie przyjęła hasła. Gmail, iCloud i Yahoo chcą hasła aplikacji, nie zwykłego.")
+            case 67: throw Failure(text: L("Skrzynka nie przyjęła hasła. Gmail, iCloud i Yahoo chcą hasła aplikacji, nie zwykłego."))
             case 6, 7, 28: throw Failure(text: "Serwer poczty nie odpowiada.")
-            default: throw Failure(text: "Nie udało się odczytać poczty (\(curl.terminationStatus)).")
+            default: throw Failure(text: L("Nie udało się odczytać poczty (\(curl.terminationStatus))."))
             }
         }.value
     }

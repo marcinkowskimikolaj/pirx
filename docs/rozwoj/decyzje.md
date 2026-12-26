@@ -14,7 +14,7 @@ Po jednym akapicie: co wybraliśmy, dlaczego i z czego rezygnujemy.
 
 **Bez wyprzedzania modelu.** Zmierzyliśmy 2026-12-26: wypisanie sześciu kroków trwa 0,7 s z 5 s zadania. Zysk byłby mniejszy niż koszt utrzymania.
 
-**Interfejs po polsku, silnik po angielsku.** Kod silnika czytają i poprawiają ludzie z całego świata, a interfejs ma brzmieć naturalnie.
+**Interfejs po polsku i angielsku, silnik po angielsku.** Kod silnika czytają i poprawiają ludzie z całego świata. Teksty interfejsu piszemy w kodzie po polsku, w `L("…")`, a angielskie leżą w `assets/jezyki/en.json`. Dzięki temu kod czyta się jak okno, a tłumaczenie poprawia się bez dotykania kodu. Ceną jest ponowne uruchomienie po zmianie języka. Brakujące tłumaczenie wyłapuje `AppLanguageTests`.
 
 **Jeden podpis zamiast płatnego certyfikatu.** Pirx jest darmowy i nie ma konta Apple Developer. macOS przy pierwszym otwarciu prosi o potwierdzenie w Ustawieniach, za to aktualizacje sprawdzamy sami: nowa wersja musi mieć ten sam podpis co zainstalowana.
 

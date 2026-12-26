@@ -57,6 +57,9 @@ Dźwięk, okna, zrzut ekranu i notatki o Tobie: [Codzienne drobiazgi](przewodnik
 | zapisz to jako *nazwa* | nadaje nazwę poprzedniemu poleceniu |
 | codziennie o 8 *polecenie*, w dni robocze o 8:30 *polecenie* | rusza samo o tej porze |
 | za 10 minut *polecenie*, o 17:30 *polecenie*, jutro o 9 *polecenie* | rusza raz |
+| przestań pilnować | kończy pilnowanie |
+
+Po angielsku: separately: *polecenie*, save this as *nazwa*, every day at 8 *polecenie*, in 10 minutes *polecenie*, stop watching.
 
 ## Pliki
 
@@ -67,10 +70,11 @@ Wszystko w `~/Library/Application Support/Pirx/`:
 | `action-log.jsonl` | dziennik kroków |
 | `przepisy.json` | zapamiętane drogi zapisanych poleceń |
 | `mapy.json` | mapy poznanych miejsc |
-| `wskazowki.json` | wskazówki, które Pirx zapisał po zadaniach |
+| `wskazowki.json` | Twoje zasady dla miejsc i wskazówki, które Pirx zapisał po zadaniach |
+| `sejf.pirx` | konta, hasła i klucz własnego modelu, zaszyfrowane |
 | `mowa/` | modele mowy |
 
-Ustawienia: `defaults read pl.simplify.pirx`. Klucz własnego modelu: Pęk kluczy, pozycja `pl.simplify.pirx.model`.
+Ustawienia: `defaults read pl.simplify.pirx`. Klucz własnego modelu i konta: zaszyfrowany plik `sejf.pirx`, a klucz do niego w Pęku kluczy, pozycja `pl.simplify.pirx.sejf`.
 """
 page = root / "docs/spis.md"
 if "--sprawdz" not in sys.argv:

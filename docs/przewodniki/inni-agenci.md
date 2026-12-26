@@ -1,5 +1,7 @@
 # Pirx dla Claude Code i Codex
 
+[In English](../en/claude-code-codex.md)
+
 Pracujesz w terminalu z Claude Code albo Codexem i trzeba coś ustawić na Macu: Dock, gładzik, preferencje programu, formularz na stronie. Sesja robi to sama przez Pirxa, w tle, a Ty zostajesz w terminalu.
 
 ![Claude Code przełącza Maca na ciemny wygląd przez Pirxa](../obrazy/claude-code.gif)
@@ -13,9 +15,9 @@ Pracujesz w terminalu z Claude Code albo Codexem i trzeba coś ustawić na Macu:
    | **Wyłączone** | żadna sesja nie używa Pirxa |
    | **Czytają** | sesja widzi okna, ale niczego nie dotyka |
    | **Pytają** | klikasz zgodę na nową aplikację oraz na wysłanie, usunięcie i zakup |
-   | **Działają same** | robią, o co prosisz w terminalu; pytają tylko o płatność i zamknięcie konta |
+   | **Działają same** | robią, o co prosisz w terminalu, bez pytań; klikasz tylko zgodę na płatność i zamknięcie konta |
 
-2. Kliknij **Podłącz** przy Claude Code, przy Codexie albo przy obu.
+2. Po wyborze pod spodem pojawią się oba programy. Kliknij **Podłącz** przy Claude Code, przy Codexie albo przy obu.
 3. Zacznij nową sesję i poproś zwyczajnie:
 
    > Ustaw mi Dock po lewej i wyłącz animację otwierania aplikacji.

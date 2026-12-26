@@ -14,6 +14,15 @@ Written anew for Pirx after reading these projects. All are MIT.
 | [OpenSkydive](https://github.com/Mars-CRM-Agent/OpenSkydive) | giving the front back when an app takes it |
 | [OpenClicky](https://github.com/prasanthsasikumar/openclicky) (Prasanth Sasikumar), [TipTour](https://github.com/milind-soni/tiptour-macos) (Milind Soni) | guides that go on when the person has clicked |
 
+## The model on this Mac
+
+| What | License | Use |
+|---|---|---|
+| [Gemma 4 E2B Skyfall](https://huggingface.co/KamilPyc/gemma-4-E2B-skyfall-coreai) by Kamil Pyć, tuned from Google's Gemma 4 E2B; downloaded by the person | Apache-2.0 | Pirx's own model: plans steps on the Neural Engine |
+| [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) 0.21.0 nightly and its Apple Core AI support (Google) | Apache-2.0 | Runs that model; two libraries inside the app |
+
+The model, the engine around it and the way it is asked come from Skyfall. Pirx would have no model of its own without Kamil's work.
+
 ## Speech, type and icons
 
 | What | License | Use |

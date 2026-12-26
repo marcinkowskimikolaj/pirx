@@ -1,3 +1,4 @@
+import PirxCore
 import Foundation
 
 // ---------------------------------------------------------------------------
@@ -144,7 +145,7 @@ public final class ClaudeBrain: Brain, @unchecked Sendable {
 
     // MARK: Process (under the lock)
 
-    private static let gone = "Claude niespodziewanie się zamknął. Spróbuj jeszcze raz."
+    private static let gone = L("Claude niespodziewanie się zamknął. Spróbuj jeszcze raz.")
 
     private func stop() {
         process?.stop()
@@ -159,7 +160,7 @@ public final class ClaudeBrain: Brain, @unchecked Sendable {
     private func startIfNeeded() -> String? {
         if process?.isRunning == true { return nil }
         stop()
-        guard let executable else { return "Nie znalazłem Claude Code na tym Macu. Zainstaluj go i zaloguj się." }
+        guard let executable else { return L("Nie znalazłem Claude Code na tym Macu. Zainstaluj go i zaloguj się.") }
         let settings = settings(), addOns = settings.addOns
         var all: [String: Any] = [:]
         for server in addOns.active { all[server.key] = server.config }
@@ -168,7 +169,7 @@ public final class ClaudeBrain: Brain, @unchecked Sendable {
         guard let config = try? JSONSerialization.data(withJSONObject: servers, options: [.withoutEscapingSlashes])
         else { return Self.gone }
         guard write(config, to: files[0]), write(Data(settings.instructions.utf8), to: files[1]) else {
-            return "Nie mogę zapisać ustawień Claude w bibliotece użytkownika."
+            return L("Nie mogę zapisać ustawień Claude w bibliotece użytkownika.")
         }
         started = settings
         let hasAddOns = addOns.usesAccount || !addOns.active.isEmpty
@@ -189,7 +190,7 @@ public final class ClaudeBrain: Brain, @unchecked Sendable {
                 "--allowedTools", (["mcp__mac"] + tools).joined(separator: ","),
                 "--system-prompt-file", files[1].path,
             ] + more) { [weak self] source, message in self?.receive(message, from: source) } ended: { [weak self] in self?.ended($0) }
-        } catch { return "Nie udało się uruchomić Claude (\(error.localizedDescription))." }
+        } catch { return L("Nie udało się uruchomić Claude (\(error.localizedDescription)).") }
         return nil
     }
 
@@ -216,7 +217,7 @@ public final class ClaudeBrain: Brain, @unchecked Sendable {
                     // What was said before a step is not part of the answer.
                     reply = ""
                     if let tool = (event["content_block"] as? [String: Any])?["name"] as? String {
-                        if tool == "WebSearch" { return (turn, .using("Szukam w internecie")) }
+                        if tool == "WebSearch" { return (turn, .using(L("Szukam w internecie"))) }
                         if tool.hasPrefix("mcp__"), !tool.hasPrefix("mcp__mac__") {
                             return (turn, .using("Korzystam z: \(ToolUse(name: tool, input: "").addOn)"))
                         }
@@ -295,9 +296,9 @@ public final class ClaudeBrain: Brain, @unchecked Sendable {
     static func problem(_ text: String) -> String {
         let said = text.lowercased()
         if said.contains("login") || said.contains("authenticat") || said.contains("oauth") {
-            return "Claude nie jest zalogowany. Otwórz Terminal, wpisz „claude” i zaloguj się."
+            return L("Claude nie jest zalogowany. Otwórz Terminal, wpisz „claude” i zaloguj się.")
         }
         if said.contains("limit") { return "Limit Claude jest wyczerpany. \(text)" }
-        return text.isEmpty ? "Claude nie odpowiedział. Spróbuj jeszcze raz." : "Claude zgłosił błąd: \(text)"
+        return text.isEmpty ? L("Claude nie odpowiedział. Spróbuj jeszcze raz.") : L("Claude zgłosił błąd: \(text)")
     }
 }

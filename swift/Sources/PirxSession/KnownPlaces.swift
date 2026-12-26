@@ -3,7 +3,7 @@ import Foundation
 /// Short ways that hold for everybody, in apps and sites many people use. Only
 /// documented addresses and shortcuts; what is particular to one Mac is
 /// learned by calibration and hints.
-enum KnownPlaces {
+public enum KnownPlaces {
     /// By the key of an `AppPlace`: a host, or the bundle id of an app.
     static let ways: [String: String] = [
         "mail.google.com": "Szukanie: jeden type w pole wyszukiwania z submit=true. Działa in:inbox, category:promotions, category:social, from:, older_than:30d, is:unread, has:attachment, a minus wyklucza. "
@@ -20,6 +20,9 @@ enum KnownPlaces {
         "com.apple.finder": "Folder o znanej ścieżce: ⇧⌘G, wpisz ścieżkę, return. Pliki zmieniaj, przenoś i twórz przez script.",
         "com.apple.mail": "Szukanie: ⌥⌘F i słowa. Reguły i foldery przez script tylko do odczytu; przenoszenie i usuwanie na ekranie.",
     ]
+
+    /// For the person: which these are.
+    public static let names = ["Gmail", "Google Calendar", "Google Docs", "Google Maps", "YouTube", "Slack", "Notion", "VS Code", "Obsidian", "Thunderbird", "Finder", "Mail"]
 
     static func words(for key: String?) -> String {
         key.flatMap { ways[$0] }.map { "\n\nZnana droga w tym miejscu: " + $0 } ?? ""

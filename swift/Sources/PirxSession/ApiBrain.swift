@@ -1,3 +1,4 @@
+import PirxCore
 import Foundation
 import Security
 
@@ -24,6 +25,8 @@ public final class ApiBrain: Brain, @unchecked Sendable {
             let base = text.hasSuffix("/") ? String(text.dropLast()) : text
             return URL(string: base.hasSuffix("/chat/completions") ? base : base + "/chat/completions")
         }
+        /// Where such a server lists its models.
+        public var models: URL? { url.map { $0.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("models") } }
         public static func isLocal(_ host: String) -> Bool { ["localhost", "127.0.0.1", "[::1]", "::1"].contains(host) }
     }
 
@@ -94,8 +97,8 @@ public final class ApiBrain: Brain, @unchecked Sendable {
 
     public func ask(_ prompt: String, handler: @escaping Handler) {
         let place = place(), settings = settings()
-        guard let url = place.url else { return handler(.failed("Adres modelu musi zaczynać się od https:// albo wskazywać na ten Mac (http://localhost).")) }
-        guard !settings.model.isEmpty else { return handler(.failed("Wpisz nazwę modelu w Ustawieniach, w części Mózg.")) }
+        guard let url = place.url else { return handler(.failed(L("Adres modelu musi zaczynać się od https:// albo wskazywać na ten Mac (http://localhost)."))) }
+        guard !settings.model.isEmpty else { return handler(.failed(L("Wpisz nazwę modelu w Ustawieniach, w części Mózg."))) }
         let calls = ToolCalls(socket: socket, token: token)
         withLock {
             if began != settings || asked != url || tokens > BRAIN_CONTEXT_LIMIT || Date().timeIntervalSince(lastUsed) > BRAIN_IDLE_LIMIT { (history, tokens) = ([], 0) }
@@ -171,7 +174,7 @@ public final class ApiBrain: Brain, @unchecked Sendable {
             }
             if !more.isEmpty { talk.append(["role": "user", "content": more.joined(separator: "\n")]) }
         }
-        return .failed("Model zrobił \(Self.maxRounds) kroków i nie skończył, więc go zatrzymałem.")
+        return .failed(L("Model zrobił \(Self.maxRounds) kroków i nie skończył, więc go zatrzymałem."))
     }
 
     private static let noPictures = "Ten model nie ogląda obrazów. Radź sobie narzędziem look."
@@ -215,6 +218,18 @@ public final class ApiBrain: Brain, @unchecked Sendable {
                 calls[index].arguments += function["arguments"] as? String ?? ""
             }
         }
+
+        /// One line of Ollama's own answer: whole calls, with their arguments as an object.
+        mutating func addOllama(_ event: [String: Any]) {
+            tokens = max(tokens, (event["prompt_eval_count"] as? Int ?? 0) + (event["eval_count"] as? Int ?? 0))
+            guard let message = event["message"] as? [String: Any] else { return }
+            text += message["content"] as? String ?? ""
+            for part in message["tool_calls"] as? [[String: Any]] ?? [] {
+                guard let function = part["function"] as? [String: Any], let name = function["name"] as? String else { continue }
+                let arguments = (try? JSONSerialization.data(withJSONObject: function["arguments"] as? [String: Any] ?? [:])).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+                calls.append(Call(id: "call_\(calls.count)", name: name, arguments: arguments))
+            }
+        }
     }
 
     /// Ours, as this kind of address takes them. `consent` is not for the model.
@@ -222,7 +237,77 @@ public final class ApiBrain: Brain, @unchecked Sendable {
         ["type": "function", "function": ["name": tool["name"]!, "description": tool["description"]!, "parameters": tool["inputSchema"]!] as [String: Any]]
     }
 
+    /// Ollama on this Mac gives a model 4096 tokens unless it is asked for more in its own way of talking, and cuts off
+    /// the beginning without a word: our tools alone are longer. nil when something else answers there.
+    static func ollama(_ url: URL, session: URLSession) async -> URL? {
+        guard Place.isLocal(url.host ?? ""), let base = URL(string: "/", relativeTo: url)?.absoluteURL else { return nil }
+        let request = URLRequest(url: base.appendingPathComponent("api/version"), timeoutInterval: 3)
+        guard let (data, response) = try? await session.data(for: request), (response as? HTTPURLResponse)?.statusCode == 200,
+            ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["version"] is String else { return nil }
+        return base.appendingPathComponent("api/chat")
+    }
+    static let ollamaContext = 16_384
+
+    /// The same talk as Ollama's own address takes it: arguments as an object, pictures beside the text.
+    static func forOllama(_ messages: [[String: Any]]) -> [[String: Any]] {
+        messages.map { message in
+            var message = message
+            if let calls = message["tool_calls"] as? [[String: Any]] {
+                message["tool_calls"] = calls.map { call in
+                    let function = call["function"] as? [String: Any] ?? [:], text = function["arguments"] as? String ?? ""
+                    let arguments = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] ?? [:]
+                    return ["function": ["name": function["name"] ?? "", "arguments": arguments] as [String: Any]]
+                }
+            }
+            if let parts = message["content"] as? [[String: Any]] {
+                message["content"] = parts.compactMap { $0["text"] as? String }.joined(separator: "\n")
+                message["images"] = parts.compactMap { (($0["image_url"] as? [String: Any])?["url"] as? String)?.components(separatedBy: "base64,").last }
+            }
+            message["tool_call_id"] = nil
+            return message
+        }
+    }
+
+    private func completeWithOllama(_ messages: [[String: Any]], url: URL, model: String, said: (String) -> Void) async throws -> Answer {
+        // A small Mac reads a long window for minutes before the first word.
+        var request = URLRequest(url: url, timeoutInterval: 600)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        func body(thinks: Bool) throws -> Data {
+            var body: [String: Any] = [
+                "model": model, "messages": Self.forOllama(messages), "tools": Self.tools, "stream": true, "keep_alive": "15m",
+                "options": ["num_ctx": Self.ollamaContext, "temperature": 0.2],
+            ]
+            // Thinking aloud before every click takes a local model longer than the click.
+            if !thinks { body["think"] = false }
+            return try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys, .withoutEscapingSlashes])
+        }
+        request.httpBody = try body(thinks: false)
+        var (bytes, response) = try await session.bytes(for: request, delegate: NoRedirects())
+        // Some models cannot be told not to.
+        if (response as? HTTPURLResponse)?.statusCode == 400 {
+            request.httpBody = try body(thinks: true)
+            (bytes, response) = try await session.bytes(for: request, delegate: NoRedirects())
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        var answer = Answer(), problem = ""
+        for try await line in bytes.lines {
+            guard status == 200 else {
+                if problem.count < 2000 { problem += line }
+                continue
+            }
+            guard let event = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any] else { continue }
+            if let error = event["error"] as? String { throw Problem(status: 0, words: Self.words(status: 0, body: error)) }
+            let before = answer.text
+            answer.addOllama(event)
+            if answer.text != before, answer.calls.isEmpty { said(answer.text) }
+        }
+        guard status == 200 else { throw Problem(status: status, words: Self.words(status: status, body: problem)) }
+        return answer
+    }
+
     private func complete(_ messages: [[String: Any]], url: URL, key: String, model: String, said: (String) -> Void) async throws -> Answer {
+        if let own = await Self.ollama(url, session: session) { return try await completeWithOllama(messages, url: own, model: model, said: said) }
         var request = URLRequest(url: url, timeoutInterval: 120)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -258,22 +343,22 @@ public final class ApiBrain: Brain, @unchecked Sendable {
         } ?? body
         let detail = said.isEmpty ? "" : " \(said.prefix(200))"
         return switch status {
-        case 401, 403: "Klucz do modelu jest zły albo go brakuje. Popraw go w Ustawieniach, w części Mózg."
-        case 402: "Na koncie u dostawcy modelu skończyły się środki."
-        case 404: "Pod tym adresem nie ma takiego modelu.\(detail)"
-        case 429: "Dostawca modelu ogranicza teraz liczbę pytań. Spróbuj za chwilę."
-        case 500...: "Serwer modelu ma awarię (\(status)). Spróbuj za chwilę."
-        default: "Model zgłosił błąd.\(detail)"
+        case 401, 403: L("Klucz do modelu jest zły albo go brakuje. Popraw go w Ustawieniach, w części Mózg.")
+        case 402: L("Na koncie u dostawcy modelu skończyły się środki.")
+        case 404: L("Pod tym adresem nie ma takiego modelu.\(detail)")
+        case 429: L("Dostawca modelu ogranicza teraz liczbę pytań. Spróbuj za chwilę.")
+        case 500...: L("Serwer modelu ma awarię (\(status)). Spróbuj za chwilę.")
+        default: L("Model zgłosił błąd.\(detail)")
         }
     }
 
     static func words(for error: any Error, isLocal: Bool) -> String {
         switch (error as? URLError)?.code {
         case .cannotConnectToHost?, .networkConnectionLost?:
-            isLocal ? "Model na tym Macu nie odpowiada. Uruchom Ollamę albo LM Studio." : "Nie mogę połączyć się z serwerem modelu."
-        case .notConnectedToInternet?, .cannotFindHost?, .dnsLookupFailed?: "Nie ma połączenia z serwerem modelu. Sprawdź internet i adres."
-        case .timedOut?: "Model nie odpowiedział w dwie minuty."
-        default: "Nie udało się zapytać modelu (\(error.localizedDescription))."
+            isLocal ? L("Model na tym Macu nie odpowiada. Uruchom Ollamę albo LM Studio.") : L("Nie mogę połączyć się z serwerem modelu.")
+        case .notConnectedToInternet?, .cannotFindHost?, .dnsLookupFailed?: L("Nie ma połączenia z serwerem modelu. Sprawdź internet i adres.")
+        case .timedOut?: L("Model nie odpowiedział w dwie minuty.")
+        default: L("Nie udało się zapytać modelu (\(error.localizedDescription)).")
         }
     }
 }

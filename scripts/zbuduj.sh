@@ -20,8 +20,12 @@ out="$root/swift/.build/release"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$out/PirxBar" "$app/Contents/MacOS/$name"
+# Silnik modelu Pirxa. Sam model pobiera się dopiero z okna aplikacji.
+"$root/scripts/pobierz_silnik.sh"
+mkdir -p "$app/Contents/Frameworks"
+cp "$root/build/runtime/lib/liblitert-lm.dylib" "$root/build/runtime/lib/libLiteRtDispatch_AppleCoreAI.dylib" "$app/Contents/Frameworks/"
 cp "$root/keymap.json" "$app/Contents/Resources/"
-cp -R "$root/assets/font" "$root/assets/ikony" "$app/Contents/Resources/"
+cp -R "$root/assets/font" "$root/assets/ikony" "$root/assets/jezyki" "$app/Contents/Resources/"
 swift "$root/scripts/ikona.swift" "$root/assets/ikona/${IKONA:-pirx}.png" "$app/Contents/Resources/ikona.iconset"
 iconutil -c icns -o "$app/Contents/Resources/AppIcon.icns" "$app/Contents/Resources/ikona.iconset"
 rm -rf "$app/Contents/Resources/ikona.iconset"
@@ -48,6 +52,7 @@ cat > "$app/Contents/Info.plist" <<P
 <key>NSScreenCaptureUsageDescription</key><string>$name ogląda obraz okna, gdy sam tekst nie wystarcza.</string>
 </dict></plist>
 P
+codesign --force --sign "Asystent lokalny" "$app/Contents/Frameworks/"*.dylib
 codesign --force --sign "Asystent lokalny" "$app"
 codesign --verify --strict "$app"
 

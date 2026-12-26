@@ -1,3 +1,4 @@
+import PirxCore
 import Foundation
 import PirxSession
 
@@ -5,7 +6,7 @@ import PirxSession
 
 func inQuotes(_ text: String, _ limit: Int = 60) -> String {
     let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-    return "„\(line.count > limit ? line.prefix(limit) + "…" : line)”"
+    return L("„\(line.count > limit ? line.prefix(limit) + "…" : line)”")
 }
 
 extension ProposedAction {
@@ -14,29 +15,29 @@ extension ProposedAction {
         func say(_ now: String, _ ask: String, _ what: String) -> String { asking ? "\(ask) \(what)?" : "\(now) \(what)" }
         switch kind {
         case .click where on != nil && label != nil:
-            return on == true ? say("Wyłączam", "Wyłączyć", inQuotes(label ?? "")) : say("Włączam", "Włączyć", inQuotes(label ?? ""))
-        case .click: return say("Klikam", "Kliknąć", inQuotes(label ?? "tutaj"))
-        case .type: return say("Wpisuję", "Wpisać", inQuotes(text ?? ""))
-        case .key: return say("Naciskam", "Nacisnąć", keys ?? "")
-        case .open: return say("Otwieram", "Otworzyć", app ?? label ?? "aplikację")
+            return on == true ? say(L("Wyłączam"), L("Wyłączyć"), inQuotes(label ?? "")) : say(L("Włączam"), L("Włączyć"), inQuotes(label ?? ""))
+        case .click: return say(L("Klikam"), L("Kliknąć"), inQuotes(label ?? L("tutaj")))
+        case .type: return say(L("Wpisuję"), L("Wpisać"), inQuotes(text ?? ""))
+        case .key: return say(L("Naciskam"), L("Nacisnąć"), keys ?? "")
+        case .open: return say(L("Otwieram"), L("Otworzyć"), app ?? label ?? L("aplikację"))
         // A long address asks because it may carry something away: show all of it.
-        case .openURL: return say("Otwieram", "Otworzyć", asking ? inQuotes(text ?? "", 400) : text.flatMap { URL(string: $0)?.host() } ?? "stronę")
-        case .scroll: return direction == .up ? "Przewijam w górę" : "Przewijam w dół"
-        case .drag: return asking ? "Przeciągnąć myszą?" : "Przeciągam"
-        case .point, .highlight: return "Pokazuję"
-        case .answer, .decline, .ask: return "Myślę"
+        case .openURL: return say(L("Otwieram"), L("Otworzyć"), asking ? inQuotes(text ?? "", 400) : text.flatMap { URL(string: $0)?.host() } ?? L("stronę"))
+        case .scroll: return direction == .up ? L("Przewijam w górę") : L("Przewijam w dół")
+        case .drag: return asking ? L("Przeciągnąć myszą?") : L("Przeciągam")
+        case .point, .highlight: return L("Pokazuję")
+        case .answer, .decline, .ask: return L("Myślę")
         }
     }
 
     /// Napis na przycisku zgody: to samo słowo, co na ekranie, gdy jest krótkie.
     var yes: String {
-        if kind == .click, let on { return on ? "Wyłącz" : "Włącz" }
+        if kind == .click, let on { return on ? L("Wyłącz") : L("Włącz") }
         if kind == .click, let label, label.count <= 22 { return label }
         switch kind {
-        case .type: return "Wpisz"
-        case .key: return "Naciśnij"
-        case .open, .openURL: return "Otwórz"
-        default: return "Zgoda"
+        case .type: return L("Wpisz")
+        case .key: return L("Naciśnij")
+        case .open, .openURL: return L("Otwórz")
+        default: return L("Zgoda")
         }
     }
 }
@@ -56,17 +57,17 @@ let guestName = CommandLine.arguments.firstIndex(of: "--gosc").flatMap { Command
 
 func pauseWords(_ reason: String?) -> String {
     let reason = reason ?? ""
-    if reason.contains("not in front") { return "Okno nie jest na wierzchu. Ruszę dalej, gdy do niego wrócisz." }
-    if reason.contains("goes on when") { return "Używasz myszy. Ruszę dalej, gdy ją zostawisz." }
-    return "Zatrzymane, teraz sterujesz Ty."
+    if reason.contains("not in front") { return L("Okno nie jest na wierzchu. Ruszę dalej, gdy do niego wrócisz.") }
+    if reason.contains("goes on when") { return L("Używasz myszy. Ruszę dalej, gdy ją zostawisz.") }
+    return L("Zatrzymane, teraz sterujesz Ty.")
 }
 
 func problemWords(_ message: String) -> String {
     let known = [
-        ("Input Monitoring", "Brakuje uprawnień macOS. Ikona w pasku menu › Uprawnienia."),
-        ("screen walk failed", "Nie mogę odczytać okna. Sprawdź uprawnienia: ikona w pasku menu › Uprawnienia."),
-        ("hardware input required", "Kliknij przycisk myszą albo gładzikiem."),
-        ("click came from a program", "Kliknij przycisk myszą albo gładzikiem."),
+        ("Input Monitoring", L("Włącz Pirxa w Ustawieniach systemowych › Prywatność i ochrona › Monitorowanie wejścia.")),
+        ("screen walk failed", L("Nie mogę odczytać okna. Sprawdź dostęp w Konfiguracji, w części Zgody.")),
+        ("hardware input required", L("Kliknij przycisk myszą albo gładzikiem.")),
+        ("click came from a program", L("Kliknij przycisk myszą albo gładzikiem.")),
     ]
     return known.first { message.contains($0.0) }?.1 ?? message
 }

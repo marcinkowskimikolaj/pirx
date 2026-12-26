@@ -11,7 +11,7 @@ Build and test instructions are in [Budowanie i testy](docs/rozwoj/budowanie.md)
 
 ## Conventions
 
-- **Languages.** What the person reads is Polish. The engine (`PirxCore`, `PirxSession`), its comments and commit messages are English. `PirxBar` is commented in Polish.
+- **Languages.** The app speaks Polish and English. Texts are written in Polish in the code, inside `L("…")`, and `assets/jezyki/en.json` holds the English, with `{}` where a value goes. A text without its English fails `AppLanguageTests`. For another language add `assets/jezyki/<code>.json` and a case in `PirxCore/AppLanguage.swift`, where the file is read, and in the choice in `InfoPage.swift`. The engine (`PirxCore`, `PirxSession`), its comments and commit messages are English. `PirxBar` is commented in Polish.
 - **Every step that changes something goes through `runStep`.** The questions and refusals live there.
 - **Every question to another app has a time limit.** Apps freeze.
 - **Comments say why.** What the code does is in its names.

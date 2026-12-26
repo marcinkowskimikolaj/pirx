@@ -7,7 +7,7 @@ import PirxSession
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
     private let appName = Bundle.main.infoDictionary?["CFBundleDisplayName"] as? String ?? "Pirx"
     private let prefs = Prefs()
-    private lazy var brain: any Brain = guest ?? prefs.makeBrain(prefs.brain)
+    private lazy var brain: (any Brain)? = guest ?? prefs.makeBrain(prefs.brain)
     /// W kopii dla sesji z terminala myśli ta sesja, a zgody ma osobne niż człowiek.
     private let guest = GuestBrain.ownToken.map { GuestBrain(token: $0, looksOnly: ProcessInfo.processInfo.environment[GuestBrain.looksOnlyKey] == "1", worksAlone: ProcessInfo.processInfo.environment[GuestBrain.aloneKey] == "1") }
     private lazy var brainKind = prefs.brain
@@ -43,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        brain.reset()
+        brain?.reset()
         real.stopHelpers()
         beside.stopAll()
     }
@@ -74,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard !isLeaving else { return }
         isLeaving = true
         Task {
-            if case .answer(_, let text, _, _) = model.state, text != "Gotowe." { try? await Task.sleep(for: .seconds(5)) }
+            if case .answer(_, let text, _, _) = model.state, text != L("Gotowe.") { try? await Task.sleep(for: .seconds(5)) }
             NSApp.terminate(nil)
         }
     }
@@ -130,10 +130,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Updater.shared.checkDaily()
         if CGPreflightScreenCaptureAccess() { Fragment.warm() }
         settings.model.setPolicy = { [weak self] in self?.session.setActingPolicy($0) }
+        let real = real
+        settings.model.loadHere = { await real.loadPirxModel() }
+        settings.model.placesToLearn = { real.placesToLearn() }
+        settings.model.learn = { [weak self] place, pid in
+            guard let self, let app = NSRunningApplication(processIdentifier: pid) else { return }
+            app.activate()
+            Task {
+                // Mapa powstaje z okna na wierzchu.
+                for _ in 0..<30 where !app.isActive { try? await Task.sleep(for: .milliseconds(100)) }
+                self.model.offer = .learn(place)
+                self.answerOffer(true)
+            }
+        }
         settings.model.tryIt = { [weak self] text in
             guard let self else { return }
-            toggle()
-            if !text.isEmpty { model.text = text }
+            // „To okno” ma być oknem pod Konfiguracją, a nie nią samą.
+            NSApp.hide(nil)
+            Task {
+                for _ in 0..<20 where NSWorkspace.shared.frontmostApplication?.processIdentifier == self.real.ownPid { try? await Task.sleep(for: .milliseconds(50)) }
+                if !self.panel.isKeyWindow { self.toggle() }
+                if !text.isEmpty { self.model.text = text }
+            }
         }
         if !Prefs.isSetUp || arguments.contains("--pierwsze") {
             settings.model.isSettingUp = true
@@ -183,11 +201,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             shortcut = SpaceKey(carbon: prefs.key.carbon, key)
             fragmentShortcut = SpaceKey(carbon: prefs.key.fragment.carbon, id: 2, fragmentKey)
             shortcutChoice = prefs.key
+            settings.model.isShortcutTaken = shortcut == nil
         }
         if guest == nil, brainKind != prefs.brain {
             brainKind = prefs.brain
             brain = prefs.makeBrain(prefs.brain)
-            real.use(brain)
+            if let brain { real.use(brain) } else { real.usePirxModel() }
         }
     }
 
@@ -206,7 +225,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guide.next = { [weak self] question in
             guard let self, model.state.takesText, !panel.isKeyWindow else { return }
             marks.clear()
-            model.state = .working("Patrzę, co dalej")
+            model.state = .working(L("Patrzę, co dalej"))
             real.replaceRequest(question)
         }
         // Skrót w trakcie pracy otwiera dopowiadanie, a nie zatrzymuje kroku.
@@ -215,7 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         real.onWatch = { result in Task { @MainActor [weak self] in await self?.tell(result) } }
         real.askConsent = { [weak self] tool in await self?.ask(about: tool) ?? .showOnly }
         let session = session
-        real.use(brain)
+        if let brain { real.use(brain) } else { real.usePirxModel() }
         Task { [weak self] in
             for await event in session.events {
                 if arguments.contains("--zdarzenia") { FileHandle.standardError.write(Data("\(Date().timeIntervalSince1970) \(event)\n".utf8)) }
@@ -238,7 +257,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private func submit(_ text: String) {
         staysOpen = false
         var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let lost = lostRequest, foldedWords(text) == ["tak"] { text = lost }
+        if let lost = lostRequest, [["tak"], ["yes"]].contains(foldedWords(text)) { text = lost }
         lostRequest = nil
         guard !text.isEmpty else { return }
         voice.cancel()
@@ -249,7 +268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             model.text = ""
             if model.isAdding { stopAdding() }
             if isStarted { if !model.state.isWorking { close() } } else {
-                model.voiceHint = "Obok pracują już dwa zadania"
+                model.voiceHint = L("Obok pracują już dwa zadania")
             }
             return
         }
@@ -271,14 +290,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if model.isAdding {
             model.isAdding = false
             giveKeyboardBack()
-            if real.steer(prefs.expanded(text)) { return model.state = .working("Myślę") }
+            if real.steer(prefs.expanded(text)) { return model.state = .working(L("Myślę")) }
         }
         start(text, about: picture)
     }
 
     private func start(_ text: String, about picture: Data? = nil, isDue: Bool = false) {
         if let command = Everyday.parse(text) ?? (isDue ? Everyday.reminder(text) : nil) { return run(command, text) }
-        model.state = .working("Czytam okno")
+        model.state = .working(L("Czytam okno"))
         giveKeyboardBack()
         panel.show(typing: false)
         // Dopiero tu: to, czego nie dostanie model, zostawiłoby te znaczniki następnemu poleceniu.
@@ -319,15 +338,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     /// Polecenia o poleceniach: pora i nazwa. Zwraca, co zrobiono; nil, gdy to zwykłe polecenie.
     private func keepsForLater(_ text: String) -> String? {
-        if foldedWords(text) == ["przestan", "pilnowac"] { return real.stopWatching() > 0 ? "Już niczego nie pilnuję." : "Niczego teraz nie pilnuję." }
+        if [["przestan", "pilnowac"], ["stop", "watching"]].contains(foldedWords(text)) { return real.stopWatching() > 0 ? L("Już niczego nie pilnuję.") : L("Niczego teraz nie pilnuję.") }
         if let name = nameToSave(text), let last = history.last(where: { nameToSave($0) == nil }) {
             prefs.saved.removeAll { foldedWords($0.name) == foldedWords(name) }
             prefs.saved.append(SavedRequest(name: name, text: last))
-            return "Zapisane. Następnym razem powiedz albo wpisz samo „\(name)”."
+            return L("Zapisane. Następnym razem powiedz albo wpisz samo „\(name)”.")
         }
         guard let (when, request) = Schedule.parse(text) else { return nil }
         prefs.saved.append(SavedRequest(text: prefs.expanded(request), when: when))
-        return "Zapisane: \(when.words()). Znajdziesz to w Konfiguracji, w części Polecenia."
+        return L("Zapisane: \(when.words()). Znajdziesz to w Konfiguracji, w części Polecenia.")
     }
 
     /// Ruszają polecenia, na które przyszła pora. Nie przerywają pracy ani pisania w polu.
@@ -353,7 +372,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard !panel.isVisible, let lost = prefs.saved.first(where: { $0.when?.isLost(now) == true }), let when = lost.when else { return }
         prefs.saved.removeAll { $0.id == lost.id }
         panel.show(typing: false)
-        model.state = .answer(request: lost.text, text: "Nie zrobiłem tego na czas (\(when.words())). Napisz „tak”, jeśli mam to zrobić teraz.", isError: true, isFinal: true)
+        model.state = .answer(request: lost.text, text: L("Nie zrobiłem tego na czas (\(when.words())). Napisz „tak”, jeśli mam to zrobić teraz."), isError: true, isFinal: true)
         lostRequest = lost.text
     }
     private var lostRequest: String?
@@ -363,7 +382,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard !model.isAdding, !panel.isVisible || model.state.takesText, !isPicking else { return }
         guard CGPreflightScreenCaptureAccess() else {
             panel.show(typing: false)
-            return model.state = .answer(request: "Fragment ekranu", text: "Najpierw włącz „Obraz okna” w Konfiguracji, w części Zgody.", isError: true, isFinal: true)
+            return model.state = .answer(request: L("Fragment ekranu"), text: L("Najpierw włącz „Obraz okna” w Konfiguracji, w części Zgody."), isError: true, isFinal: true)
         }
         close()
         isPicking = true
@@ -380,13 +399,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func copyText(of picture: Data, request: String) {
         model.text = ""
-        model.state = .working("Czytam fragment")
+        model.state = .working(L("Czytam fragment"))
         giveKeyboardBack()
         panel.show(typing: false)
         Task {
             let slow = Task {
                 try await Task.sleep(for: .seconds(3))
-                model.state = .working("Czytam, pierwszy raz do minuty")
+                model.state = .working(L("Czytam, pierwszy raz do minuty"))
             }
             let text = await Fragment.text(picture)
             slow.cancel()
@@ -395,7 +414,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(text, forType: .string)
             }
-            model.state = .answer(request: request, text: text.isEmpty ? "Nie widzę tu tekstu." : "Skopiowane:\n\(text)", isError: text.isEmpty, isFinal: true)
+            model.state = .answer(request: request, text: text.isEmpty ? L("Nie widzę tu tekstu.") : L("Skopiowane:\n\(text)"), isError: text.isEmpty, isFinal: true)
         }
     }
 
@@ -406,7 +425,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Task {
             try? await Task.sleep(for: .seconds(1))
             guard let front = NSWorkspace.shared.frontmostApplication, let place = real.place(pid: front.processIdentifier) else {
-                print("brak miejsca")
+                print(L("brak miejsca"))
                 return NSApp.terminate(nil)
             }
             let started = Date()
@@ -513,7 +532,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private func answerConsent(_ answer: PermissionAnswer) {
         guard let waiting = consent else { return }
         consent = nil
-        model.state = .working("Myślę")
+        model.state = .working(L("Myślę"))
         waiting.resume(returning: answer)
         // A question about a step may have come meanwhile.
         if snapshot.confirming { render() }
@@ -549,7 +568,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
         }
-        if prefs.speaks, !isError, text != "Zatrzymane." {
+        if prefs.speaks, !isError, text != L("Zatrzymane.") {
             speaker.say(text) { [weak self] in if text.hasSuffix("?") { self?.listenForReply() } }
         }
         if let request = snapshot.request, snapshot.response == .completed, Guide.goesOn(snapshot.proposedAction?.text ?? "") {
@@ -561,7 +580,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// zrobionej pracy znika, a odpowiedź na pytanie i pytanie do człowieka nie.
     static func timeOnScreen(_ state: BarState, steps: Int) -> Double? {
         guard case .answer(_, let text, false, true) = state else { return nil }
-        if ["Gotowe.", "Zatrzymane."].contains(text) { return 2 }
+        if [L("Gotowe."), L("Zatrzymane.")].contains(text) { return 2 }
         return steps > 0 && text.count < 160 && !text.contains("?") ? 8 : nil
     }
 
@@ -583,7 +602,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         hiding?.cancel()
         if !panel.isVisible { model.state = .input }
         // Ready by the time the person has said what to do.
-        brain.warm()
+        if let brain { brain.warm() } else { real.warmModel() }
         offerVoice()
         offerMap()
         panel.show(typing: true)
@@ -612,7 +631,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         case .learn(let place) where yes:
             voice.cancel()
             model.text = ""
-            model.state = .working("Poznaję: \(place.name)")
+            model.state = .working(L("Poznaję: \(place.name)"))
             giveKeyboardBack()
             panel.show(typing: false)
             real.calibrate(place)
@@ -675,10 +694,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func startVoice() {
         speaker.stop()
-        guard panel.isKeyWindow, let connector = voice.connector, connector.canStart else { return }
+        guard panel.isKeyWindow else { return }
+        guard let connector = voice.connector else { return model.voiceHint = L("Głos włączysz w Konfiguracji, w części Głos") }
+        guard connector.canStart else { return }
         guard connector.isRunning else {
             connector.launch()
-            model.voiceHint = "Włączam \(connector.name), powtórz za chwilę"
+            model.voiceHint = L("Włączam \(connector.name), powtórz za chwilę")
             return
         }
         voice.start(connector)
@@ -760,22 +781,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             item.representedObject = value
             return item
         }
-        let open = add("Otwórz", #selector(toggle), to: menu)
+        let open = add(L("Otwórz"), #selector(toggle), to: menu)
         open.keyEquivalent = " "
         open.keyEquivalentModifierMask = prefs.key == .option ? .option : prefs.key == .control ? .control : [.command, .shift]
-        if voice.connector?.canStart == true { _ = add("Mów (albo przytrzymaj \(prefs.key.held))", #selector(speakFromMenu), to: menu) }
-        _ = add("Nowa rozmowa", #selector(newConversation), to: menu)
+        if voice.connector?.canStart == true { _ = add(L("Mów (albo przytrzymaj \(prefs.key.held))"), #selector(speakFromMenu), to: menu) }
+        _ = add(L("Nowa rozmowa"), #selector(newConversation), to: menu)
         menu.addItem(.separator())
 
-        _ = add("Konfiguracja…", #selector(openSettings), to: menu)
+        _ = add(L("Konfiguracja…"), #selector(openSettings), to: menu)
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Zakończ", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: L("Zakończ"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
 
     @objc private func newConversation() {
         session.globalStop()
-        brain.reset()
-        brain.warm()
+        brain?.reset()
+        if let brain { brain.warm() } else { real.warmModel() }
         close()
         toggle()
     }
@@ -786,12 +807,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     /// Bez tego menu ⌘V i ⌘A nie działają w polu.
     private func editMenu() -> NSMenu {
-        let main = NSMenu(), item = NSMenuItem(), edit = NSMenu(title: "Edycja")
-        edit.addItem(withTitle: "Cofnij", action: Selector(("undo:")), keyEquivalent: "z")
-        edit.addItem(withTitle: "Wytnij", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: "Kopiuj", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: "Wklej", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: "Zaznacz wszystko", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let main = NSMenu(), item = NSMenuItem(), edit = NSMenu(title: L("Edycja"))
+        edit.addItem(withTitle: L("Cofnij"), action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: L("Wytnij"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: L("Kopiuj"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: L("Wklej"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: L("Zaznacz wszystko"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         item.submenu = edit
         main.addItem(NSMenuItem())
         main.addItem(item)

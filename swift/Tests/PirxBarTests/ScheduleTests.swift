@@ -27,6 +27,24 @@ import Testing
         #expect(try #require(parse("o 8 otwórz kalendarz")).when.date == at(26, 8))
     }
 
+    @Test("To samo po angielsku")
+    func english() throws {
+        let now = at(25, 12)
+        func parse(_ text: String) -> (when: Schedule, request: String)? { Schedule.parse(text, now: now, calendar) }
+        let daily = try #require(parse("Every day at 8:30 summarise my mail"))
+        #expect(daily.when.days == .daily && daily.when.minute == 510 && daily.request == "Summarise my mail")
+        #expect(try #require(parse("on workdays at 9 am, open the calendar")).when.days == .workdays)
+        #expect(try #require(parse("in 10 minutes remind me about the tea")).when.date == now.addingTimeInterval(600))
+        #expect(try #require(parse("in an hour save the document")).when.date == now.addingTimeInterval(3600))
+        #expect(try #require(parse("at 5:30 pm open the calendar")).when.date == at(25, 17, 30))
+        #expect(try #require(parse("tomorrow at 12 am lock the screen")).when.date == at(26, 0))
+        #expect(parse("tomorrow at 9 meeting with Anna, put it in the calendar") == nil)
+        #expect(nameToSave("save this as Report") == "Report")
+        #expect(Everyday.parse("please mute") == .mute(true) && Everyday.parse("set the volume to 40%") == .volumeTo(40))
+        #expect(Everyday.parse("remember that I like short answers") == .remember("I like short answers"))
+        #expect(Everyday.reminder("remind me about the tea") == .remind("the tea"))
+    }
+
     @Test("Pora dnia liczy się tak, jak ją mówimy", arguments: [
         ("Codziennie o 8 wieczorem streść pocztę", 1200), ("w dni robocze o 3:30 po południu otwórz kalendarz", 930), ("codziennie o 11 w nocy zapisz dokument", 1380),
         ("codziennie o 20 wieczorem streść pocztę", 1200), ("codziennie o 8 rano streść pocztę", 480),

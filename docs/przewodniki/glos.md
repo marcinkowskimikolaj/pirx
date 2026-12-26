@@ -6,8 +6,8 @@
 
    | Model | Rozmiar | Kiedy |
    |---|---|---|
-   | Parakeet v3 | 470 MB | na co dzień, zdanie w ok. 0,1 s |
-   | Whisper large-v3 turbo | 600 MB | gdy liczy się dokładność po polsku, ok. 1,5 s |
+   | Parakeet v3 | 470 MB | na co dzień, najszybszy |
+   | Whisper large-v3 turbo | 600 MB | gdy liczy się dokładność po polsku |
    | Whisper small | 216 MB | gdy brakuje miejsca |
 
 2. Przytrzymaj **⌥ Spację** i mów.

@@ -333,6 +333,22 @@ final class ClaudeTurn: @unchecked Sendable {
 
 extension RealSession {
     /// Use `brain` for everything the instant rules do not settle.
+    /// Think with the model of Pirx on this Mac: nothing is asked elsewhere.
+    public func usePirxModel() { dropBrain() }
+    /// Load it now. What went wrong; nil when it is ready.
+    public func loadPirxModel() async -> String? {
+        if withLock({ warmedModel }) != nil { return nil }
+        let root = modelsRoot
+        return await Task.detached { [weak self] () -> String? in
+            do {
+                let model = try spawnModel(model: root.appendingPathComponent(PirxCore.LITERT_MODEL_FILENAME), litertLib: nil, dispatchDir: nil)
+                _ = try model.ensureReady()
+                self?.keepWarm(model)
+                return nil
+            } catch { return "\(error)" }
+        }.value
+    }
+
     public func use(_ brain: any Brain) {
         let server = AgentServer(url: brain.socket) { [weak self] call in
             let guest = brain as? GuestBrain
@@ -340,7 +356,7 @@ extension RealSession {
             var reply = await self?.answerOwn(call, token: brain.token) ?? ClaudeTurn.over
             if let self, let guest {
                 reply = guest.isOver && call.tool != .done ? GuestBrain.over : guest.complete(reply)
-                if let turn = runningClaudeTurn, !turn.ended { send(.stepsUpdated(turn.steps + [Step(title: "Czekam na \(GuestBrain.shownName(call.client))", status: .current, detail: "brain")])) }
+                if let turn = runningClaudeTurn, !turn.ended { send(.stepsUpdated(turn.steps + [Step(title: L("Czekam na \(GuestBrain.shownName(call.client))"), status: .current, detail: "brain")])) }
             }
             reply = await self?.withoutSecrets(reply) ?? reply
             if BrainTrace.isOn { BrainTrace.note("  \(reply.isError ? "BŁĄD" : "odpowiedź"): \(reply.text.prefix(260).replacingOccurrences(of: "\n", with: " / "))", since: LiveClock.nowMs()) }
@@ -364,7 +380,7 @@ extension RealSession {
         }
         let name = FileManager.default.displayName(atPath: handler.path).replacingOccurrences(of: ".app", with: "")
         guard !isOffLimitsForAgents(name: name, bundleId: id), liveSettings.blockedApps[id] == nil else { return AgentReply("\(name) is off limits.", isError: true) }
-        turn.steps.append(Step(title: "Otwieram „\(file.lastPathComponent)”", status: .completed))
+        turn.steps.append(Step(title: L("Otwieram „\(file.lastPathComponent)”"), status: .completed))
         send(.stepsUpdated(turn.steps))
         let additions = turn.additions
         while turn.isHeld, !turn.ended { try? await Task.sleep(for: .milliseconds(30)) }
@@ -608,7 +624,7 @@ extension RealSession {
                 return AgentReply("Done: the tab is closed. What \(place.app) shows now is the person's: `open` an address to go on there.")
             }
             if call.tool == .open, let url = call.url, !reply.isError, let place = agentMemories.memory(of: call.session).place, await workIn(page: url, pid: place.pid) {
-                return AgentReply("Done: the page is open in a window of its own behind the one the person is in. `look` to read it.")
+                return AgentReply("Done: the page is open in a window of its own behind the one the person is in. `look` to read it." + AppHints.shared.words(for: nil, site: URL(string: url)?.host()?.lowercased()))
             }
             return reply
         case .set:
@@ -749,7 +765,7 @@ extension RealSession {
             guard !needsConfirmation(task: "", label: element.label), AXActions.set(number, in: ref.element) else {
                 return AgentReply("Its value cannot be set. Use `drag` or the arrow keys.", isError: true)
             }
-            turn.steps.append(Step(title: "Ustaw „\(element.label)” na \(value)", status: .completed))
+            turn.steps.append(Step(title: L("Ustaw „\(element.label)” na \(value)"), status: .completed))
             send(.stepsUpdated(turn.steps))
             var reply = AgentReply("Set to \(value).")
             guard readsAfter else { return reply }
@@ -870,6 +886,12 @@ extension RealSession {
             if reply.isError { turn.failedAtMs = LiveClock.nowMs() } else {
                 noteForRecipe(call, on: call.id.flatMap { memory.control($0.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")))?.element }, turn: turn, reply: reply)
             }
+            if !reply.isError {
+                for action in step.plan {
+                    if case .open(let app) = action { reply.text += AppHints.shared.words(for: app.bundleId) }
+                    if case .openURL(let url, _) = action, let host = URL(string: url)?.host()?.lowercased() { reply.text += AppHints.shared.words(for: nil, site: host) }
+                }
+            }
             guard readsAfter, !turn.hasMore, !turn.ended else { return reply }
             let looked = LiveClock.nowMs()
             let look = AgentCall(tool: .look, client: "", session: token)
@@ -881,7 +903,6 @@ extension RealSession {
                     window = await lookAround(look, settings: settings)
                 }
             }
-            if case .open(let app)? = step.plan.first { reply.text += AppHints.shared.words(for: app.bundleId) }
             BrainTrace.note("  odczyt okna, \(window.text.count) znaków", since: looked)
             if !window.isError {
                 let news = turn.news(in: window.text, afterScroll: call.tool == .scroll)
@@ -980,22 +1001,22 @@ extension AgentSocket {
 public func stepWords(_ action: PlannedAction) -> String {
     func named(_ text: String) -> String {
         let line = text.split(whereSeparator: \.isNewline).joined(separator: " ")
-        return "„\(line.count > 48 ? line.prefix(48) + "…" : line)”"
+        return L("„\(line.count > 48 ? line.prefix(48) + "…" : line)”")
     }
     switch action {
-    case .click(let element, _, _): return (element.menu == nil ? "Kliknij " : "Wybierz ") + named(element.shownName)
-    case .clickPoint(_, _, let target): return "Kliknij \(named(target))"
-    case .press(let combo): return "Naciśnij \(combo.display)"
-    case .type(let text, let into): return "Wpisz " + (into?.role == SECURE_TEXT_ROLE ? "hasło" : named(text))
-    case .scroll(let direction, _, _): return direction == .up ? "Przewiń w górę" : "Przewiń w dół"
+    case .click(let element, _, _): return (element.menu == nil ? L("Kliknij") : L("Wybierz")) + " " + named(element.shownName)
+    case .clickPoint(_, _, let target): return L("Kliknij") + " " + named(target)
+    case .press(let combo): return L("Naciśnij \(combo.display)")
+    case .type(let text, let into): return L("Wpisz") + " " + (into?.role == SECURE_TEXT_ROLE ? L("hasło") : named(text))
+    case .scroll(let direction, _, _): return direction == .up ? L("Przewiń w górę") : L("Przewiń w dół")
     case .drag(let lines, let element):
-        return lines.count == 1 && lines[0].count == 1 ? "Przeciągnij \(named(element.label))" : "Rysuj"
-    case .open(let app): return "Otwórz \(app.name)"
-    case .openURL(let url, _): return "Otwórz \(URL(string: url)?.host() ?? url)"
-    case .point(_, _, _, let target): return "Wskaż \(named(target))"
-    case .highlight(let text, _, _, _, _): return "Zaznacz \(named(text))"
-    case .answer: return "Odpowiedz"
-    case .decline, .ask: return "Zapytaj"
+        return lines.count == 1 && lines[0].count == 1 ? L("Przeciągnij \(named(element.label))") : L("Rysuj")
+    case .open(let app): return L("Otwórz \(app.name)")
+    case .openURL(let url, _): return L("Otwórz \(URL(string: url)?.host() ?? url)")
+    case .point(_, _, _, let target): return L("Wskaż \(named(target))")
+    case .highlight(let text, _, _, _, _): return L("Zaznacz \(named(text))")
+    case .answer: return L("Odpowiedz")
+    case .decline, .ask: return L("Zapytaj")
     }
 }
 

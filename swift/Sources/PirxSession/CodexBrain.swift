@@ -1,3 +1,4 @@
+import PirxCore
 import Foundation
 
 // ---------------------------------------------------------------------------
@@ -103,7 +104,7 @@ public final class CodexBrain: Brain, @unchecked Sendable {
 
     // MARK: Process (under the lock)
 
-    private static let gone = "Codex niespodziewanie się zamknął. Spróbuj jeszcze raz."
+    private static let gone = L("Codex niespodziewanie się zamknął. Spróbuj jeszcze raz.")
 
     private func stop() {
         process?.stop()
@@ -136,7 +137,7 @@ public final class CodexBrain: Brain, @unchecked Sendable {
     private func startIfNeeded() -> String? {
         if process?.isRunning == true { return nil }
         stop()
-        guard let executable else { return "Nie znalazłem Codexa na tym Macu. Zainstaluj go i zaloguj się." }
+        guard let executable else { return L("Nie znalazłem Codexa na tym Macu. Zainstaluj go i zaloguj się.") }
         func quoted(_ text: String) -> String {
             (try? JSONSerialization.data(withJSONObject: text, options: [.fragmentsAllowed, .withoutEscapingSlashes]))
                 .map { String(decoding: $0, as: UTF8.self) } ?? "\"\""
@@ -156,7 +157,7 @@ public final class CodexBrain: Brain, @unchecked Sendable {
             process = try LineProcess(
                 executable, arguments: ["app-server"] + overrides.flatMap { ["-c", $0] }, token: token
             ) { [weak self] source, message in self?.receive(message, from: source) } ended: { [weak self] in self?.ended($0) }
-        } catch { return "Nie udało się uruchomić Codexa (\(error.localizedDescription))." }
+        } catch { return L("Nie udało się uruchomić Codexa (\(error.localizedDescription)).") }
         started = settings()
         request("initialize", ["clientInfo": ["name": "pirx", "version": "1"]])
         _ = process?.send(["method": "initialized"])
@@ -218,7 +219,7 @@ public final class CodexBrain: Brain, @unchecked Sendable {
             case "item/started":
                 // What was said before a step is not part of the answer.
                 turn.reply = ""
-                if (params["item"] as? [String: Any])?["type"] as? String == "webSearch" { return (turn.handler, .using("Szukam w internecie")) }
+                if (params["item"] as? [String: Any])?["type"] as? String == "webSearch" { return (turn.handler, .using(L("Szukam w internecie"))) }
             case "item/agentMessage/delta":
                 turn.reply += params["delta"] as? String ?? ""
                 return (turn.handler, .text(turn.reply))
@@ -283,9 +284,9 @@ public final class CodexBrain: Brain, @unchecked Sendable {
     static func problem(_ text: String) -> String {
         let said = text.lowercased()
         if said.contains("log in") || said.contains("login") || said.contains("unauthorized") || said.contains("401") {
-            return "Codex nie jest zalogowany. Otwórz Terminal, wpisz „codex login” i zaloguj się."
+            return L("Codex nie jest zalogowany. Otwórz Terminal, wpisz „codex login” i zaloguj się.")
         }
         if said.contains("limit") { return "Limit Codexa jest wyczerpany. \(text)" }
-        return text.isEmpty ? "Codex nie odpowiedział. Spróbuj jeszcze raz." : "Codex zgłosił błąd: \(text)"
+        return text.isEmpty ? L("Codex nie odpowiedział. Spróbuj jeszcze raz.") : L("Codex zgłosił błąd: \(text)")
     }
 }

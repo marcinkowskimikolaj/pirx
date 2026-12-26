@@ -220,7 +220,7 @@ extension RealSession {
             guard turn.additions == additions else { return ClaudeTurn.addedMeanwhile }
         }
         let snapshotText = withLoggedText()
-        let title = "Wykonuję skrypt: \(app.name)"
+        let title = L("Wykonuję skrypt: \(app.name)")
         send(.stepsUpdated(turn.steps + [Step(title: title, status: .current, detail: "brain")]))
         // The first time macOS asks the person whether to allow it.
         let comesForward = foldedWords(code).contains("activate")
@@ -230,7 +230,7 @@ extension RealSession {
         actionLog.record(ActionLogEntry(
             request: snapshotText, action: "Script", target: String(code.prefix(200)), app: app.name, result: reply.isError ? "failed" : "done"
         ))
-        turn.steps.append(Step(title: "Skrypt: \(app.name)", status: .completed))
+        turn.steps.append(Step(title: L("Skrypt: \(app.name)"), status: .completed))
         if turn.ended { return ClaudeTurn.over }
         if !reply.isError { noteForRecipe(call, on: nil, turn: turn) }
         let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)

@@ -1,3 +1,4 @@
+import PirxCore
 import PirxSession
 import SwiftUI
 
@@ -22,32 +23,32 @@ enum BarState: Equatable {
         } else if snapshot.confirming, let action = snapshot.proposedAction {
             self = .confirm(
                 question: action.words(asking: true),
-                detail: [guestName.map { "Prosi \($0)" }, snapshot.confirmDetails.map { "\(guestName == nil ? "W" : "w") aplikacji \($0.app)" }].compactMap { $0 }.joined(separator: ", "), yes: action.yes, note: note
+                detail: [guestName.map { L("Prosi \($0)") }, snapshot.confirmDetails.map { guestName == nil ? L("W aplikacji \($0.app)") : L("w aplikacji \($0.app)") }].compactMap { $0 }.joined(separator: ", "), yes: action.yes, note: note
             )
         } else if snapshot.paused {
             self = .paused(pauseWords(snapshot.pausedReason))
         } else if let response = snapshot.response {
             switch (response, snapshot.proposedAction) {
             case (.failed, _):
-                self = .answer(request: Guide.asked(request.text), text: note ?? "Nie udało się.", isError: true, isFinal: true)
+                self = .answer(request: Guide.asked(request.text), text: note ?? L("Nie udało się."), isError: true, isFinal: true)
             case (.completed, let action?) where action.kind == .answer:
                 let text = Guide.clean(action.text ?? "")
-                self = .answer(request: Guide.asked(request.text), text: text.isEmpty ? "Gotowe." : text, isError: false, isFinal: true)
+                self = .answer(request: Guide.asked(request.text), text: text.isEmpty ? L("Gotowe.") : text, isError: false, isFinal: true)
             case (.completed, _):
-                self = .answer(request: Guide.asked(request.text), text: "Gotowe.", isError: false, isFinal: true)
+                self = .answer(request: Guide.asked(request.text), text: L("Gotowe."), isError: false, isFinal: true)
             case (.cancelled, let action?) where action.kind == .decline || action.kind == .ask:
                 // Szybkie polecenie nie wyszło; powód silnika jest po angielsku.
-                self = .answer(request: Guide.asked(request.text), text: "Nie udało się. Napisz to trochę inaczej.", isError: true, isFinal: true)
+                self = .answer(request: Guide.asked(request.text), text: L("Nie udało się. Napisz to trochę inaczej."), isError: true, isFinal: true)
             case (.cancelled, _):
-                self = .answer(request: Guide.asked(request.text), text: "Zatrzymane.", isError: false, isFinal: true)
+                self = .answer(request: Guide.asked(request.text), text: L("Zatrzymane."), isError: false, isFinal: true)
             }
         } else if let partial = snapshot.partialAnswer, !partial.isEmpty {
             self = .answer(request: Guide.asked(request.text), text: Guide.clean(partial), isError: false, isFinal: false)
         } else if let step = snapshot.steps.last, step.status == .current {
             // Kroki szybkich poleceń nazywają się po angielsku, więc nazwę bierzemy z czynności.
-            self = .working(step.detail == "brain" ? step.title : (snapshot.performing ?? snapshot.proposedAction)?.words() ?? "Czytam okno")
+            self = .working(step.detail == "brain" ? step.title : (snapshot.performing ?? snapshot.proposedAction)?.words() ?? L("Czytam okno"))
         } else {
-            self = .working("Myślę")
+            self = .working(L("Myślę"))
         }
     }
 
@@ -119,45 +120,45 @@ struct BarView: View {
         switch model.state {
         case .input:
             VStack(spacing: 0) {
-                RequestField(model: model, placeholder: "Co zrobić?").font(.system(size: 17)).padding(.horizontal, 18).padding(.vertical, 14)
+                RequestField(model: model, placeholder: L("Co zrobić?")).font(.system(size: 17)).padding(.horizontal, 18).padding(.vertical, 14)
                 offer
             }
         case .working(let what):
             VStack(alignment: .leading, spacing: 0) {
-                line(model.isAdding ? "Czekam na Ciebie" : what, working: !model.isAdding) {
-                    if !model.isAdding { QuietButton("Dopowiedz", action: model.add) }
-                    QuietButton("Zatrzymaj", action: model.stop)
+                line(model.isAdding ? L("Czekam na Ciebie") : what, working: !model.isAdding) {
+                    if !model.isAdding { QuietButton(L("Dopowiedz"), action: model.add) }
+                    QuietButton(L("Zatrzymaj"), action: model.stop)
                 }
-                if model.isAdding { RequestField(model: model, placeholder: "Dopowiedz albo zmień").padding(.horizontal, 18).padding(.bottom, 13) }
+                if model.isAdding { RequestField(model: model, placeholder: L("Dopowiedz albo zmień")).padding(.horizontal, 18).padding(.bottom, 13) }
             }
         case .paused(let why):
             line(why, working: false) {
-                QuietButton("Wznów", action: model.resume)
-                QuietButton("Zakończ", action: model.stop)
+                QuietButton(L("Wznów"), action: model.resume)
+                QuietButton(L("Zatrzymaj"), action: model.stop)
             }
         case .confirm(let question, let detail, let yes, let note):
             asking(question, detail, note) {
                 RealClickButton(title: yes, prominent: true, action: model.confirm)
-                FilledButton("Nie", action: model.stop)
+                FilledButton(L("Nie"), action: model.stop)
             }
         case .permission(let app, let opens, let note):
             asking(
-                opens ? "Otworzyć \(app) i tam działać?" : "Klikać i pisać w aplikacji \(app)?",
-                (guestName.map { "Prosi \($0). " } ?? "") + "Przed wysłaniem, usunięciem i zakupem i tak zapytam.", note
+                opens ? L("Otworzyć \(app) i tam działać?") : L("Klikać i pisać w aplikacji \(app)?"),
+                (guestName.map { L("Prosi \($0). ") } ?? "") + L("Przed wysłaniem, usunięciem i zakupem i tak zapytam."), note
             ) {
-                RealClickButton(title: "Zawsze", prominent: true) { model.permit(.always) }
-                RealClickButton(title: "Tylko teraz", prominent: false) { model.permit(.once) }
-                FilledButton("Nie", action: model.stop)
+                RealClickButton(title: L("Zawsze"), prominent: true) { model.permit(.always) }
+                RealClickButton(title: L("Tylko teraz"), prominent: false) { model.permit(.once) }
+                FilledButton(L("Nie"), action: model.stop)
             }
         case .consent(let addOn, let action, let input, let reads):
-            let own = addOn == "sejf" ? ["zaloguj": "Zalogować na tym koncie?", "zaloz": "Założyć konto?", "kod": "Wpisać kod?"][action] : nil
+            let own = addOn == "sejf" ? ["zaloguj": L("Zalogować na tym koncie?"), "zaloz": L("Założyć konto?"), "kod": L("Wpisać kod?")][action] : nil
             asking(
-                own ?? (action == "skrypt" ? "Wykonać to w aplikacji \(addOn)?" : reads ? "Odczytać z dodatku \(addOn)?" : "Użyć dodatku \(addOn)?"),
+                own ?? (action == "skrypt" ? L("Wykonać to w aplikacji \(addOn)?") : reads ? L("Odczytać z dodatku \(addOn)?") : L("Użyć dodatku \(addOn)?")),
                 own != nil ? input : input.isEmpty ? action : action == "skrypt" ? input : "\(action)\n\(input)", nil
             ) {
-                if reads { RealClickButton(title: "Zawsze", prominent: true) { model.permit(.always) } }
-                RealClickButton(title: reads ? "Tylko teraz" : "Zgoda", prominent: !reads) { model.permit(.once) }
-                FilledButton("Nie") { model.permit(.showOnly) }
+                if reads { RealClickButton(title: L("Zawsze"), prominent: true) { model.permit(.always) } }
+                RealClickButton(title: reads ? L("Tylko teraz") : L("Zgoda"), prominent: !reads) { model.permit(.once) }
+                FilledButton(L("Nie")) { model.permit(.showOnly) }
             }
         case .answer(let request, let text, let isError, let isFinal):
             VStack(alignment: .leading, spacing: 5) {
@@ -165,25 +166,25 @@ struct BarView: View {
                     Text(request).font(.system(size: 12.5)).foregroundStyle(.secondary).lineLimit(1)
                     Spacer(minLength: 8)
                     if isFinal {
-                        if model.canUndo { QuietButton("Cofnij", action: model.undo) }
+                        if model.canUndo { QuietButton(L("Cofnij"), action: model.undo) }
                         if !isError {
                             Button {
                                 NSPasteboard.general.clearContents()
                                 NSPasteboard.general.setString(text, forType: .string)
                                 copied = true
                             } label: { Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 11)) }
-                                .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Kopiuj odpowiedź").padding(.trailing, 6)
+                                .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel(L("Kopiuj odpowiedź")).padding(.trailing, 6)
                                 .onChange(of: text) { copied = false }
                         }
                         Button(action: model.close) { Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)) }
-                            .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Zamknij")
+                            .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel(L("Zamknij"))
                     } else {
-                        QuietButton("Zatrzymaj", action: model.stop)
+                        QuietButton(L("Zatrzymaj"), action: model.stop)
                     }
                 }
                 AnswerText(text: text, isError: isError, isPlain: isMap)
                 // Z sesją rozmawia się w terminalu.
-                if isFinal, !isMap, guestName == nil { RequestField(model: model, placeholder: "Odpowiedz albo wpisz następne").padding(.top, 9) }
+                if isFinal, !isMap, guestName == nil { RequestField(model: model, placeholder: L("Odpowiedz albo wpisz następne")).padding(.top, 9) }
             }
             .padding(.horizontal, 18).padding(.vertical, 13)
             if isFinal { offer }
@@ -198,15 +199,15 @@ struct BarView: View {
             HStack(spacing: 4) {
                 switch offer {
                 case .learn(let place):
-                    Text("Nowe miejsce: \(place.name)").lineLimit(1).truncationMode(.middle)
+                    Text(L("Nowe miejsce: \(place.name)")).lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 8)
-                    QuietButton("Nie pytaj tu") { model.answerOffer(false) }
-                    QuietButton("Poznaj, ok. 30 s") { model.answerOffer(true) }
+                    QuietButton(L("Nie pytaj tu")) { model.answerOffer(false) }
+                    QuietButton(L("Poznaj, ok. 30 s")) { model.answerOffer(true) }
                 case .keep:
-                    Text("Używać tej mapy przy poleceniach?")
+                    Text(L("Używać tej mapy przy poleceniach?"))
                     Spacer(minLength: 8)
-                    QuietButton("Odrzuć") { model.answerOffer(false) }
-                    RealClickButton(title: "Zachowaj", prominent: true) { model.answerOffer(true) }
+                    QuietButton(L("Odrzuć")) { model.answerOffer(false) }
+                    RealClickButton(title: L("Zachowaj"), prominent: true) { model.answerOffer(true) }
                 }
             }
             .font(.system(size: 12.5)).foregroundStyle(.secondary).padding(.leading, 18).padding(.trailing, 10).padding(.vertical, 7)
@@ -249,16 +250,16 @@ private struct RequestField: View {
                         .foregroundStyle(model.voice == .listening ? Color.accentColor : .secondary).frame(width: 22)
                 }
                 .buttonStyle(.plain).disabled(model.voice == .writing)
-                .accessibilityLabel(model.voice == .listening ? "Skończ mówić" : "Mów")
+                .accessibilityLabel(model.voice == .listening ? L("Skończ mówić") : L("Mów"))
             }
         }
     }
 
     private var prompt: String {
         switch model.voice {
-        case .listening: "Słucham…"
-        case .writing: "Zapisuję…"
-        case .off where model.hasFragment: "Zapytaj o fragment albo: skopiuj tekst"
+        case .listening: L("Słucham…")
+        case .writing: L("Zapisuję…")
+        case .off where model.hasFragment: L("Zapytaj o fragment albo: skopiuj tekst")
         case .off: model.voiceHint.map { "\(placeholder) \($0)" } ?? placeholder
         }
     }
@@ -272,7 +273,7 @@ private struct RequestField: View {
             .onKeyPress(.downArrow) { model.recall(false); return .handled }
             .onAppear { if model.focusRequests > 0 { focused = true } }
             .onChange(of: model.focusRequests) { focused = true }
-            .accessibilityLabel("Polecenie")
+            .accessibilityLabel(L("Polecenie"))
     }
 }
 
@@ -358,7 +359,7 @@ struct RealClickButton: NSViewRepresentable {
     func updateNSView(_ view: RealClickNSView, context: Context) {
         (view.title, view.prominent, view.action) = (title, prominent, action)
         view.setAccessibilityLabel(title)
-        view.setAccessibilityHelp("Wymaga kliknięcia myszą albo gładzikiem.")
+        view.setAccessibilityHelp(L("Wymaga kliknięcia myszą albo gładzikiem."))
         view.needsDisplay = true
     }
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: RealClickNSView, context: Context) -> CGSize? {

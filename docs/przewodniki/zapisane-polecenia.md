@@ -20,6 +20,8 @@ Powiedz to jednym zdaniem albo ustaw w Konfiguracji:
 | `Za 10 minut przypomnij mi o herbacie` | raz, potem znika z listy |
 | `O 17:30 otwórz kalendarz` | raz; gdy pora już minęła, jutro |
 
+Po angielsku działa to samo: `Every day at 8 summarise my mail`, `On workdays at 8:30 open the calendar`, `In 10 minutes remind me about the tea`, `Save this as Report`.
+
 ![Zapisane polecenia w Konfiguracji: jedno w dni robocze o 8:30, jedno jednorazowe](../obrazy/polecenia.png)
 
 Polecenie o porze pracuje w tle i nie przerywa Ci pisania. Jeśli Mac spał, ruszy do dwóch godzin później. O krok nie do cofnięcia zapyta jak zawsze i poczeka na Ciebie.

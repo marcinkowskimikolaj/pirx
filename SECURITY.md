@@ -9,10 +9,10 @@ The request, the text of the window in front, selected text and, when text is no
 | Boundary | Where |
 |---|---|
 | Consent is a physical click; synthetic events are told apart and ignored | `PirxSession/RealSession.swift` |
-| Irreversible words and controls always ask, in Polish and English | `PirxCore/Safety.swift`, `Polish.swift` |
+| Irreversible words and controls ask, in Polish and English. The one exception is a terminal session set to "Don't ask" (below) | `PirxCore/Safety.swift`, `PolishWords.swift` |
 | Terminals, script editors and password managers are never read or driven | `isOffLimitsForAgents` in `PirxCore/WindowText.swift` |
 | In System Settings, privacy, passwords, accounts, sharing and every unknown pane can be read but not changed; Wi-Fi, battery and the like ask each time | `SettingsPane` in `PirxCore/SettingsPane.swift` |
-| A terminal session (Claude Code, Codex) has permissions apart from yours, cannot answer a question of consent, and connects only from your own user account | `GuestBrain` in `PirxSession/Guest.swift`, `AgentServer` in `PirxSession/AgentLink.swift` |
+| A terminal session (Claude Code, Codex) has permissions apart from yours. Set to "Don't ask" it does what it was asked in the terminal without questions, sending and deleting included; paying and closing an account still need a click, also by Enter in a form with a button that pays. It cannot answer a question of consent, and connects only from your own user account | `GuestBrain` in `PirxSession/Guest.swift`, `AgentServer` in `PirxSession/AgentLink.swift` |
 | Card numbers are not typed. Passwords come only from Pirx's own vault, a file sealed with AES-GCM whose key is in the keychain, go only to the site of the account over HTTPS, and are cut out of everything a model gets; password fields are blacked out in pictures | `KeyBox.swift`, `Vault.swift`, `VaultTools.swift`, `PirxCore/Screen.swift` |
 | Work in the background stays in its own window and tab | `WindowGuard.swift` |
 | An update has to carry the signature of the installed app and the version its release names | `PirxBar/Updater.swift` |
@@ -23,7 +23,7 @@ The request, the text of the window in front, selected text and, when text is no
 
 ## What it does not promise
 
-It guards against mistakes. It is no sandbox: a program running as the same user can do what that user can. That includes a terminal session with a shell: it cannot answer Pirx's questions, but it could write Pirx's settings file and so allow itself an app. Steps that always ask, and panes that are yours alone, stay so even then. Text on a page may try to instruct the model; the model is told to refuse, and what cannot be undone still needs a click.
+It guards against mistakes. It is no sandbox: a program running as the same user can do what that user can. That includes a terminal session with a shell: it cannot answer Pirx's questions, but it could write Pirx's settings file and so allow itself an app. Paying, closing an account and the panes that are yours alone stay so even then. Text on a page may try to instruct the model; the model is told to refuse, and what cannot be undone still needs a click, except in a terminal session set to "Don't ask", where only paying and closing an account do.
 
 Pirx loads a few private macOS functions by name for work in the background (`PirxSession/Behind.swift`).
 

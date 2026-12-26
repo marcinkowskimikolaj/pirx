@@ -1,3 +1,4 @@
+import PirxCore
 import AVFoundation
 import FluidAudio
 import Foundation
@@ -17,9 +18,9 @@ enum SpeechModel: String, CaseIterable, Identifiable {
     }
     var note: String {
         switch self {
-        case .parakeet: "NVIDIA · zdanie w 0,1 s · 25 języków"
-        case .whisperTurbo: "OpenAI · zdanie w 1,5 s · najdokładniejszy po polsku"
-        case .whisperSmall: "OpenAI · najmniejszy, częściej się myli"
+        case .parakeet: L("NVIDIA · najszybszy · 25 języków")
+        case .whisperTurbo: L("OpenAI · najdokładniejszy po polsku")
+        case .whisperSmall: L("OpenAI · najmniejszy, częściej się myli")
         }
     }
     var logo: String { self == .parakeet ? "logo-nvidia-color" : "logo-openai" }
@@ -144,7 +145,7 @@ final class SpeechStore: ObservableObject {
                 self?.stages[model] = nil
                 self?.ready(model)
             } catch {
-                self?.stages[model] = Task.isCancelled ? nil : .failed("Nie udało się pobrać. Sprawdź internet i miejsce na dysku.")
+                self?.stages[model] = Task.isCancelled ? nil : .failed(L("Nie udało się pobrać. Sprawdź internet i miejsce na dysku."))
             }
             self?.tasks[model] = nil
         }

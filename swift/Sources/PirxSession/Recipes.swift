@@ -11,15 +11,16 @@ import PirxCore
 // model takes over from there. The idea is Freefall's routines (MIT).
 // ---------------------------------------------------------------------------
 
-/// Digits that pass the check of payment cards: 13 to 19 of them, spaces and dashes left out.
+/// The number of a payment card: written in one piece or in groups as on the card, begun as a card begins, and right by its check digit.
+/// Dates, amounts and numbers of flights in a row are none.
 func holdsCardNumber(_ text: String) -> Bool {
-    text.matches(of: /(?:\d[ -]?){12,18}\d/).contains { match in
+    text.matches(of: /(?:\d{13,19}|\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{1,7}|\d{4}[ -]\d{6}[ -]\d{4,5})/.wordBoundaryKind(.simple)).contains { match in
         let digits = match.output.compactMap(\.wholeNumberValue)
         let sum = digits.reversed().enumerated().reduce(0) { sum, next in
             let doubled = next.offset % 2 == 1 ? next.element * 2 : next.element
             return sum + (doubled > 9 ? doubled - 9 : doubled)
         }
-        return sum % 10 == 0 && Set(digits).count > 1
+        return sum % 10 == 0 && Set(digits).count > 1 && (2...6).contains(digits[0])
     }
 }
 

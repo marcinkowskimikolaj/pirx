@@ -42,6 +42,8 @@ public final class AppMaps: @unchecked Sendable {
         var maps: [AppMap] = []
         /// How often a place was offered. Twice is enough.
         var offers: [String: Int] = [:]
+        /// In how many requests a map helped.
+        var uses: [String: Int]?
     }
 
     public static let shared = AppMaps()
@@ -64,6 +66,7 @@ public final class AppMaps: @unchecked Sendable {
     }
 
     public var all: [AppMap] { lock.withLock { read().maps } }
+    public func uses(of key: String) -> Int { lock.withLock { read().uses?[key] ?? 0 } }
 
     public func keep(_ map: AppMap) {
         change { saved in
@@ -91,6 +94,7 @@ public final class AppMaps: @unchecked Sendable {
     /// For the prompt; empty without a map.
     func words(for place: AppPlace) -> String {
         guard let map = all.first(where: { $0.id == place.key }) else { return "" }
+        change { $0.uses = ($0.uses ?? [:]).merging([place.key: 1], uniquingKeysWith: +) }
         return "\n\n<mapa_miejsca nazwa=\"\(map.place.name)\">\n" + map.lines.joined(separator: "\n") + "\n</mapa_miejsca>"
     }
 
@@ -155,6 +159,15 @@ extension RealSession {
     public func readyFront() {
         guard let front = NSWorkspace.shared.frontmostApplication, front.processIdentifier != ownPid else { return }
         wakePage(pid: front.processIdentifier)
+    }
+
+    /// The apps and sites that are open and have no map yet, for the person to choose from.
+    public func placesToLearn() -> [(place: AppPlace, pid: pid_t)] {
+        let known = Set(AppMaps.shared.all.map(\.id))
+        return NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && $0.processIdentifier != ownPid }.compactMap { app in
+            guard let place = place(pid: app.processIdentifier), !known.contains(place.key), liveSettings.blockedApps[place.bundleId] == nil else { return nil }
+            return (place, app.processIdentifier)
+        }
     }
 
     /// The place in front, when a map of it could be offered.

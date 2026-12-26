@@ -66,9 +66,9 @@ extension RealSession {
         }
         let id = UUID(), first = wanted
         let (done, missed) = switch wanted {
-        case .says(let text): ("Już. W oknie \(app) jest „\(text)”.", "w oknie \(app) nie pojawiło się „\(text)”")
-        case .gone(let text): ("Już. Z okna \(app) zniknęło „\(text)”.", "w oknie \(app) wciąż jest „\(text)”")
-        case .download: ("Pobieranie skończone.", "żadne pobieranie się nie skończyło")
+        case .says(let text): (L("Już. W oknie \(app) jest „\(text)”."), L("w oknie \(app) nie pojawiło się „\(text)”"))
+        case .gone(let text): (L("Już. Z okna \(app) zniknęło „\(text)”."), L("w oknie \(app) wciąż jest „\(text)”"))
+        case .download: (L("Pobieranie skończone."), L("żadne pobieranie się nie skończyło"))
         }
         let goesOn = call.goesOn == true
         // Without it macOS slows an app without windows down to a stop.
@@ -86,7 +86,7 @@ extension RealSession {
                 let happened = await self.isTrue(&wanted, app: app, pid: pid, host: host) == true
                 guard happened || isOver else { continue }
                 guard self.watching.tasks.withLock({ $0.removeValue(forKey: id) }) != nil else { return }
-                let text = happened ? done : "Pilnowałem \(minutes) min: \(missed)."
+                let text = happened ? done : L("Pilnowałem \(minutes) min: \(missed).")
                 self.onWatch?(WatchResult(request: request, text: text, happened: happened, goesOn: goesOn && happened))
                 return
             }

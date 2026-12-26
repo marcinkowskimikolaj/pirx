@@ -23,7 +23,7 @@ enum Fragment {
 
     /// „Skopiuj tekst”: do tego nie trzeba modelu.
     nonisolated static func asksToCopy(_ text: String) -> Bool {
-        ["skopiuj", "kopiuj", "skopiuj to", "skopiuj tekst", "kopiuj tekst", "skopiuj ten tekst", "tekst"].contains(foldedWords(text).joined(separator: " "))
+        ["skopiuj", "kopiuj", "skopiuj to", "skopiuj tekst", "kopiuj tekst", "skopiuj ten tekst", "tekst", "copy", "copy the text", "copy text", "text"].contains(foldedWords(text).joined(separator: " "))
     }
 
     /// Przy pierwszym użyciu macOS przygotowuje model tekstu nawet minutę. Lepiej, gdy nikt nie czeka.

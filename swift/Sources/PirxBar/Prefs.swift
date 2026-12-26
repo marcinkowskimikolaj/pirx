@@ -6,14 +6,16 @@ import PirxSession
 /// Który program myśli.
 enum BrainKind: String, CaseIterable, Identifiable {
     /// `own`: dowolny model pod adresem zgodnym z OpenAI, także na tym Macu.
-    case claude, codex, own
+    /// `here`: model Pirxa na tym Macu, bez konta i bez innego programu.
+    case claude, codex, here, own
 
     var id: String { rawValue }
     var name: String {
         switch self {
         case .claude: "Claude"
         case .codex: "Codex"
-        case .own: "Własny model"
+        case .here: L("Model Pirxa")
+        case .own: L("Własny model")
         }
     }
     /// Można go zapytać: program jest na Macu albo adres i nazwa modelu są wpisane.
@@ -21,6 +23,7 @@ enum BrainKind: String, CaseIterable, Identifiable {
         switch self {
         case .claude: ClaudeBrain.findClaude() != nil
         case .codex: CodexBrain.findCodex() != nil
+        case .here: HereModel.isInstalled
         case .own: Prefs().ownPlace.url != nil && !Prefs().model(.own).isEmpty
         }
     }
@@ -28,22 +31,22 @@ enum BrainKind: String, CaseIterable, Identifiable {
         switch self {
         case .claude: URL(string: "https://code.claude.com/docs/en/setup")!
         case .codex: URL(string: "https://developers.openai.com/codex/cli")!
-        case .own: URL(string: "https://ollama.com/download")!
+        case .here, .own: URL(string: "https://ollama.com/download")!
         }
     }
     var login: String { self == .claude ? "claude" : "codex login" }
     /// Pierwszy jest domyślny. Opisy z pomiarów na MacBooku Air M1, 2026-12-23.
     var models: [(id: String, name: String, detail: String)] {
-        self == .own ? [] : self == .claude
-            ? [("sonnet", "Sonnet", "Na co dzień: jedno kliknięcie z odpowiedzią w ok. 3 s"), ("opus", "Opus", "Do trudniejszych zadań"), ("haiku", "Haiku", "Najmniej zużywa limit, częściej się myli")]
-            : [("gpt-6.1-terra", "Terra", "GPT-6.1, wyspecjalizowany w sterowaniu komputerem"), ("gpt-6.2-sol", "Sol", "GPT-6.2, do trudniejszych zadań"), ("gpt-6-luna", "Luna", "GPT-6, najmniej zużywa limit, częściej się myli")]
+        self == .own || self == .here ? [] : self == .claude
+            ? [("sonnet", "Sonnet", L("Na co dzień, szybki i dokładny")), ("opus", "Opus", L("Do trudniejszych zadań")), ("haiku", "Haiku", L("Najmniej zużywa limit, częściej się myli"))]
+            : [("gpt-6.1-terra", "Terra", L("GPT-6.1, wyspecjalizowany w sterowaniu komputerem")), ("gpt-6.2-sol", "Sol", L("GPT-6.2, do trudniejszych zadań")), ("gpt-6-luna", "Luna", L("GPT-6, najmniej zużywa limit, częściej się myli"))]
     }
     func modelName(_ id: String) -> String { models.first { $0.id == id }?.name ?? id }
     var logo: String {
         switch self {
         case .claude: "logo-claude-color"
         case .codex: "logo-codex-color"
-        case .own: "brain"
+        case .here, .own: "brain"
         }
     }
 }
@@ -55,13 +58,13 @@ enum KeyChoice: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var name: String {
         switch self {
-        case .option: "⌥ Spacja"
-        case .control: "⌃ Spacja"
-        case .commandShift: "⇧⌘ Spacja"
+        case .option: L("⌥ Spacja")
+        case .control: L("⌃ Spacja")
+        case .commandShift: L("⇧⌘ Spacja")
         }
     }
     /// „Przytrzymaj ⌥ Spację”.
-    var held: String { name.replacingOccurrences(of: "Spacja", with: "Spację") }
+    var held: String { name.replacingOccurrences(of: L("Spacja"), with: L("Spację")) }
     /// To naciśnięcie jest naszym skrótem.
     func matches(_ flags: CGEventFlags) -> Bool {
         let wanted: CGEventFlags = switch self {
@@ -73,7 +76,7 @@ enum KeyChoice: String, CaseIterable, Identifiable {
     }
     /// Ten sam skrót z jeszcze jednym klawiszem: pytanie o fragment ekranu.
     var fragment: (name: String, carbon: Int) {
-        self == .commandShift ? ("⌥⇧⌘ Spacja", carbon | optionKey) : ("⇧" + name, carbon | shiftKey)
+        self == .commandShift ? (L("⌥⇧⌘ Spacja"), carbon | optionKey) : ("⇧" + name, carbon | shiftKey)
     }
     var carbon: Int {
         switch self {
@@ -211,9 +214,9 @@ struct Prefs {
 
     /// Na start, dopóki ktoś nie zmieni listy.
     private static let examples = [
-        SavedRequest(name: "Streść", text: "Streść to, co jest w oknie na wierzchu, w trzech krótkich zdaniach."),
-        SavedRequest(name: "Odpisz", text: "Przygotuj szkic odpowiedzi na tę wiadomość. Nie wysyłaj go."),
-        SavedRequest(name: "Dzisiaj", text: "Otwórz Kalendarz i powiedz krótko, co mam dzisiaj."),
+        SavedRequest(name: L("Streść"), text: L("Streść to, co jest w oknie na wierzchu, w trzech krótkich zdaniach.")),
+        SavedRequest(name: L("Odpisz"), text: L("Przygotuj szkic odpowiedzi na tę wiadomość. Nie wysyłaj go.")),
+        SavedRequest(name: L("Dzisiaj"), text: L("Otwórz Kalendarz i powiedz krótko, co mam dzisiaj.")),
     ]
 
     /// Całe polecenie, gdy ktoś wpisał jego nazwę; wielkość liter i polskie znaki nie mają znaczenia.
@@ -224,16 +227,18 @@ struct Prefs {
 
     func settings(_ kind: BrainKind) -> BrainSettings {
         BrainSettings(
-            model: model(kind), about: about, isFast: kind == .codex && codexFast, searchesWeb: kind != .own && searchesWeb,
+            model: model(kind), about: about, isFast: kind == .codex && codexFast, searchesWeb: kind != .own && kind != .here && searchesWeb,
             addOns: kind == .claude ? AddOns(known: knownConnectors, chosen: chosenConnectors, servers: servers) : AddOns()
         )
     }
 
-    func makeBrain(_ kind: BrainKind, socket: URL = AgentSocket.ownURL()) -> any Brain {
+    /// nil: myśli silnik na tym Macu, który nie jest rozmówcą, tylko częścią Pirxa.
+    func makeBrain(_ kind: BrainKind, socket: URL = AgentSocket.ownURL()) -> (any Brain)? {
         let settings: @Sendable () -> BrainSettings = { Prefs().settings(kind) }
         return switch kind {
         case .claude: ClaudeBrain(socket: socket, settings: settings)
         case .codex: CodexBrain(socket: socket, settings: settings)
+        case .here: nil
         case .own: ApiBrain(socket: socket, place: { ApiBrain.Place(address: Prefs().ownAddress, key: ModelKey.read()) }, settings: settings)
         }
     }

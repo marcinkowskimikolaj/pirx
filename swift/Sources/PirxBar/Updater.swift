@@ -1,3 +1,4 @@
+import PirxCore
 import AppKit
 import CryptoKit
 import PirxSession
@@ -38,6 +39,9 @@ struct Release: Equatable, Sendable {
 
 @MainActor
 final class Updater: ObservableObject {
+    var hasNew: Bool {
+        switch state { case .available, .ready, .loading: true; default: false }
+    }
     enum State: Equatable { case idle, checking, current, available(Release), loading(Double), ready(Release), failed(String) }
     static let shared = Updater()
     static let repository = "marcinkowskimikolaj/pirx"
@@ -77,10 +81,10 @@ final class Updater: ObservableObject {
         Task {
             var request = URLRequest(url: Self.trial ?? URL(string: "https://api.github.com/repos/\(Self.repository)/releases/latest")!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
             request.setValue("Pirx", forHTTPHeaderField: "User-Agent")
-            guard let (data, answer) = try? await URLSession.shared.data(for: request) else { return state = .failed("Nie udało się połączyć z GitHubem.") }
+            guard let (data, answer) = try? await URLSession.shared.data(for: request) else { return state = .failed(L("Nie udało się połączyć z GitHubem.")) }
             let code = (answer as? HTTPURLResponse)?.statusCode
             // 404: nie ma jeszcze żadnego wydania.
-            guard code == 200 || code == 404 else { return state = .failed("GitHub chwilowo nie odpowiada. Spróbuj później.") }
+            guard code == 200 || code == 404 else { return state = .failed(L("GitHub chwilowo nie odpowiada. Spróbuj później.")) }
             checkedAt = Date()
             UserDefaults.standard.set(checkedAt, forKey: "pirx.updateChecked")
             guard code == 200, let release = Release(data) else { return state = .current }
@@ -98,7 +102,7 @@ final class Updater: ObservableObject {
             do {
                 prepared = try await Self.prepare(release) { part in Task { @MainActor in if self.isBusy { self.state = .loading(part) } } }
                 state = .ready(release)
-            } catch { state = .failed((error as? Problem)?.text ?? "Nie udało się pobrać aktualizacji.") }
+            } catch { state = .failed((error as? Problem)?.text ?? L("Nie udało się pobrać aktualizacji.")) }
         }
     }
 
@@ -108,32 +112,32 @@ final class Updater: ObservableObject {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pirx-aktualizacja-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let watcher = Progress(progress), (file, answer) = try await URLSession.shared.download(from: release.archive, delegate: watcher)
-        guard (answer as? HTTPURLResponse)?.statusCode == 200 else { throw Problem(text: "GitHub nie oddał pliku aktualizacji.") }
+        guard (answer as? HTTPURLResponse)?.statusCode == 200 else { throw Problem(text: L("GitHub nie oddał pliku aktualizacji.")) }
         let archive = folder.appendingPathComponent("Pirx.zip")
         try FileManager.default.moveItem(at: file, to: archive)
         if let digest = release.digest {
             let sum = SHA256.hash(data: try Data(contentsOf: archive, options: .mappedIfSafe)).map { String(format: "%02x", $0) }.joined()
-            guard sum == digest else { throw Problem(text: "Pobrany plik jest uszkodzony. Spróbuj jeszcze raz.") }
+            guard sum == digest else { throw Problem(text: L("Pobrany plik jest uszkodzony. Spróbuj jeszcze raz.")) }
         }
         let unpack = Process()
         (unpack.executableURL, unpack.arguments) = (URL(fileURLWithPath: "/usr/bin/ditto"), ["-x", "-k", archive.path, folder.path])
         try unpack.run()
         unpack.waitUntilExit()
         let app = folder.appendingPathComponent("Pirx.app")
-        guard unpack.terminationStatus == 0, FileManager.default.fileExists(atPath: app.path) else { throw Problem(text: "W archiwum nie ma aplikacji.") }
+        guard unpack.terminationStatus == 0, FileManager.default.fileExists(atPath: app.path) else { throw Problem(text: L("W archiwum nie ma aplikacji.")) }
         try verify(app, version: release.version)
         return app
     }
 
     /// Ten sam podpis i nie starsza wersja: inaczej ktoś mógłby podsunąć dawną, z naprawioną już dziurą.
     nonisolated static func verify(_ app: URL, version: String, against own: URL = Bundle.main.bundleURL) throws {
-        guard let wanted = requirement(of: own) else { throw Problem(text: "Ta kopia Pirxa nie ma podpisu, więc nie da się sprawdzić nowej.") }
+        guard let wanted = requirement(of: own) else { throw Problem(text: L("Ta kopia Pirxa nie ma podpisu, więc nie da się sprawdzić nowej.")) }
         var code: SecStaticCode?, rule: SecRequirement?
         guard SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code, SecRequirementCreateWithString(wanted as CFString, [], &rule) == errSecSuccess, let rule,
             SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckAllArchitectures | kSecCSCheckNestedCode), rule) == errSecSuccess
-        else { throw Problem(text: "Podpis nowej wersji się nie zgadza, więc jej nie instaluję.") }
+        else { throw Problem(text: L("Podpis nowej wersji się nie zgadza, więc jej nie instaluję.")) }
         let inside = Bundle(url: app)?.infoDictionary?["CFBundleShortVersionString"] as? String
-        guard inside == version else { throw Problem(text: "Nowa wersja nie jest tym, co zapowiada wydanie.") }
+        guard inside == version else { throw Problem(text: L("Nowa wersja nie jest tym, co zapowiada wydanie.")) }
     }
 
     /// „identifier "…" and certificate leaf = H"…"”
@@ -162,7 +166,7 @@ final class Updater: ObservableObject {
             }
             try? FileManager.default.removeItem(at: prepared.deletingLastPathComponent())
             relaunch(here)
-        } catch { state = .failed((error as? Problem)?.text ?? "Nie udało się podmienić aplikacji. Przeciągnij Pirxa do folderu Aplikacje i spróbuj ponownie.") }
+        } catch { state = .failed((error as? Problem)?.text ?? L("Nie udało się podmienić aplikacji. Przeciągnij Pirxa do folderu Aplikacje i spróbuj ponownie.")) }
     }
 
     private func relaunch(_ app: URL) {
@@ -188,28 +192,28 @@ struct UpdateCard: View {
     @ObservedObject var updater = Updater.shared
 
     var body: some View {
-        Card(title: updater.isOfficial ? "Pirx \(updater.version)" : "Pirx z kodu", detail: detail, trailing: { action }) {
+        Card(title: updater.isOfficial ? "Pirx \(updater.version)" : L("Pirx z kodu"), detail: detail, trailing: { action }) {
             if case .loading(let part) = updater.state { ProgressView(value: part).tint(Look.primary).padding(.horizontal, 20).padding(.bottom, 12) }
             if case .available(let release) = updater.state, !release.notes.isEmpty {
                 Text(release.notes.prefix(600)).font(Look.sans(12)).foregroundStyle(Look.muted).padding(.horizontal, 20).padding(.bottom, 12).fixedSize(horizontal: false, vertical: true)
             }
             if updater.isOfficial {
-                Row(name: "Sprawdza raz na dobę", detail: "Pyta GitHuba o najnowsze wydanie. Niczego o Tobie nie wysyła", isFirst: true) {
-                    Toggle("Sprawdza raz na dobę", isOn: Binding { updater.isAutomatic } set: { updater.isAutomatic = $0; updater.objectWillChange.send() }).toggleStyle(PirxSwitch())
+                Row(name: L("Sprawdza raz na dobę"), detail: L("Pyta GitHuba o najnowsze wydanie. Niczego o Tobie nie wysyła"), isFirst: true) {
+                    Toggle(L("Sprawdza raz na dobę"), isOn: Binding { updater.isAutomatic } set: { updater.isAutomatic = $0; updater.objectWillChange.send() }).toggleStyle(PirxSwitch())
                 }
             }
         }
     }
 
     private var detail: String {
-        guard updater.isOfficial else { return "Wersja zbudowana z kodu. Nową pobierzesz, budując ją ponownie" }
+        guard updater.isOfficial else { return L("Wersja zbudowana z kodu. Nową pobierzesz, budując ją ponownie") }
         return switch updater.state {
-        case .idle: updater.checkedAt.map { "Sprawdzono \($0.formatted(.relative(presentation: .named).locale(Locale(identifier: "pl_PL"))))" } ?? "Jeszcze nie sprawdzano"
-        case .checking: "Sprawdzam"
-        case .current: "Masz najnowszą wersję"
-        case .available(let release): "Jest nowa wersja \(release.version)"
-        case .loading: "Pobieram"
-        case .ready(let release): "Wersja \(release.version) jest pobrana i sprawdzona. Zgody i ustawienia zostają"
+        case .idle: updater.checkedAt.map { L("Sprawdzono \($0.formatted(.relative(presentation: .named).locale(AppLanguage.current.locale)))") } ?? L("Jeszcze nie sprawdzano")
+        case .checking: L("Sprawdzam")
+        case .current: L("Masz najnowszą wersję")
+        case .available(let release): L("Jest nowa wersja \(release.version)")
+        case .loading: L("Pobieram")
+        case .ready(let release): L("Wersja \(release.version) jest pobrana i sprawdzona. Zgody i ustawienia zostają")
         case .failed(let why): why
         }
     }
@@ -217,10 +221,10 @@ struct UpdateCard: View {
     @ViewBuilder private var action: some View {
         if updater.isOfficial {
             switch updater.state {
-            case .available(let release): Button("Pobierz") { updater.download(release) }.buttonStyle(.pirxMain)
-            case .ready: Button("Zainstaluj i uruchom ponownie") { updater.install() }.buttonStyle(.pirxMain)
+            case .available(let release): Button(L("Pobierz")) { updater.download(release) }.buttonStyle(.pirxMain)
+            case .ready: Button(L("Zainstaluj i uruchom ponownie")) { updater.install() }.buttonStyle(.pirxMain)
             case .checking, .loading: ProgressView().controlSize(.small)
-            default: Button("Sprawdź") { updater.check() }.buttonStyle(.pirx)
+            default: Button(L("Sprawdź")) { updater.check() }.buttonStyle(.pirx)
             }
         }
     }

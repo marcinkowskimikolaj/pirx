@@ -1,3 +1,4 @@
+import PirxCore
 import AppKit
 import PirxSession
 import SwiftUI
@@ -15,29 +16,29 @@ enum SetupStep: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .access: "Dostęp do Maca"
+        case .access: L("Dostęp do Maca")
         case .brain: "Model"
-        case .voice: "Głos"
-        case .consent: "O co pyta"
-        case .first: "Pierwsze zadanie"
+        case .voice: L("Głos")
+        case .consent: L("O co pyta")
+        case .first: L("Pierwsze zadanie")
         }
     }
     var question: String {
         switch self {
-        case .access: "Pozwól Pirxowi klikać"
-        case .brain: "Kto ma myśleć?"
-        case .voice: "Chcesz też mówić?"
-        case .consent: "Kiedy ma pytać?"
-        case .first: "Wypróbuj go teraz"
+        case .access: L("Pozwól Pirxowi klikać")
+        case .brain: L("Kto ma myśleć?")
+        case .voice: L("Chcesz też mówić?")
+        case .consent: L("Kiedy ma pytać?")
+        case .first: L("Wypróbuj go teraz")
         }
     }
     var why: String {
         switch self {
-        case .access: "macOS pyta o to raz. Bez tego dostępu Pirx nie przeczyta okna ani niczego nie kliknie."
-        case .brain: "Pirx jest rękami, a myśli model, który wybierzesz: z abonamentu, przez API albo działający na tym Macu."
-        case .voice: "Krok do pominięcia. Pisać możesz zawsze, a głos włączysz później w Konfiguracji."
-        case .consent: "Możesz to zmienić w każdej chwili. Zakup i hasła potwierdzasz sam niezależnie od wyboru."
-        case .first: "Pirx działa w każdej aplikacji, a otwiera go skrót."
+        case .access: L("macOS pyta o to raz. Bez tego dostępu Pirx nie przeczyta okna ani niczego nie kliknie.")
+        case .brain: L("Pirx jest rękami, a myśli model, który wybierzesz: z abonamentu, przez API albo działający na tym Macu.")
+        case .voice: L("Krok do pominięcia. Pisać możesz zawsze, a głos włączysz później w Konfiguracji.")
+        case .consent: L("Możesz to zmienić w każdej chwili. Wysłanie, usunięcie i zakup potwierdzasz sam niezależnie od wyboru.")
+        case .first: L("Pirx działa w każdej aplikacji, a otwiera go skrót.")
         }
     }
     /// Bez tych dwóch Pirx nie działa; resztę można pominąć.
@@ -109,10 +110,10 @@ struct SetupView: View {
                     .background { if isNow { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.white).shadow(color: Look.ink.opacity(0.08), radius: 1, y: 1) } }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).accessibilityLabel("\(one.title), \(isDone ? "gotowe" : isNow ? "teraz" : "przed Tobą")")
+                .buttonStyle(.plain).accessibilityLabel("\(one.title), \(isDone ? L("gotowe") : isNow ? L("teraz") : L("przed Tobą"))")
             }
             Spacer()
-            Text("Wszystko zmienisz potem w Konfiguracji.").font(Look.sans(12)).foregroundStyle(Look.muted).padding(.horizontal, 8).fixedSize(horizontal: false, vertical: true)
+            Text(L("Wszystko zmienisz potem w Konfiguracji.")).font(Look.sans(12)).foregroundStyle(Look.muted).padding(.horizontal, 8).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 12).padding(.top, 48).padding(.bottom, 20).frame(width: 216)
     }
@@ -123,11 +124,11 @@ struct SetupView: View {
         HStack(spacing: 8) {
             if let note = missing ?? progress { Text(note).font(Look.sans(12)).foregroundStyle(Look.muted) }
             Spacer()
-            if let back = SetupStep(rawValue: step.rawValue - 1) { Button("Wstecz") { go(to: back) }.buttonStyle(.pirxQuiet) }
+            if let back = SetupStep(rawValue: step.rawValue - 1) { Button(L("Wstecz")) { go(to: back) }.buttonStyle(.pirxQuiet) }
             if let next = SetupStep(rawValue: step.rawValue + 1) {
-                Button("Dalej") { go(to: next) }.buttonStyle(.pirxMain).keyboardShortcut(.defaultAction).disabled(missing != nil)
+                Button(L("Dalej")) { go(to: next) }.buttonStyle(.pirxMain).keyboardShortcut(.defaultAction).disabled(missing != nil)
             } else {
-                Button("Gotowe") { finish() }.buttonStyle(.pirxMain).keyboardShortcut(.defaultAction)
+                Button(L("Gotowe")) { finish() }.buttonStyle(.pirxMain).keyboardShortcut(.defaultAction)
             }
         }
         .padding(.horizontal, 32).frame(height: 64).overlay(alignment: .top) { Look.divider.frame(height: 1) }
@@ -136,8 +137,8 @@ struct SetupView: View {
     /// Czego brakuje, żeby pójść dalej.
     private var missing: String? {
         switch step {
-        case .access: model.accessibility ? nil : "Czekam, aż włączysz Pirxa na liście"
-        case .brain: !model.prefs.hasChosenBrain ? "Wybierz model" : model.ready.contains(model.prefs.brain) ? nil : "Uzupełnij wybrany model"
+        case .access: model.accessibility ? nil : L("Czekam, aż włączysz Pirxa na liście")
+        case .brain: !model.prefs.hasChosenBrain ? L("Wybierz model") : model.ready.contains(model.prefs.brain) ? nil : L("Uzupełnij wybrany model")
         default: nil
         }
     }
@@ -146,9 +147,9 @@ struct SetupView: View {
     private var progress: String? {
         guard step == .brain else { return nil }
         return switch model.checks[model.prefs.brain] ?? .idle {
-        case .running: "Zadaję modelowi próbne pytanie"
-        case .works: "Model działa"
-        case .failed: "Model nie odpowiedział. Powód jest przy jego nazwie"
+        case .running: L("Zadaję modelowi próbne pytanie")
+        case .works: L("Model działa")
+        case .failed: L("Model nie odpowiedział. Powód jest przy jego nazwie")
         case .idle: nil
         }
     }
@@ -158,18 +159,18 @@ struct SetupView: View {
     @ViewBuilder private var content: some View {
         switch step {
         case .access:
-            Card("Potrzebne") {
-                Row(logo: .svg("mouse-pointer-click"), name: "Sterowanie (Dostępność)", detail: "Czyta okna, klika i pisze", isFirst: true) {
-                    if model.accessibility { Pill(text: "Włączone", tone: .good) } else { Button("Włącz") { Task { await model.permissions.requestAccessibility() } }.buttonStyle(.pirxMain) }
+            Card(L("Potrzebne")) {
+                Row(logo: .svg("mouse-pointer-click"), name: L("Sterowanie (Dostępność)"), detail: L("Czyta okna, klika i pisze"), isFirst: true) {
+                    if model.accessibility { Pill(text: L("Włączone"), tone: .good) } else { Button(L("Włącz")) { Task { await model.permissions.requestAccessibility() } }.buttonStyle(.pirxMain) }
                 }
             }
             if !model.accessibility {
-                Text("Otworzą się Ustawienia systemowe. Włącz przełącznik przy Pirxie i wróć tutaj: ten krok zaznaczy się sam.").font(Look.sans(12)).foregroundStyle(Look.muted).fixedSize(horizontal: false, vertical: true)
+                Text(L("Otworzą się Ustawienia systemowe. Włącz przełącznik przy Pirxie i wróć tutaj: ten krok zaznaczy się sam.")).font(Look.sans(12)).foregroundStyle(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
-            Card("Do wyboru") {
-                Row(logo: .svg("eye"), name: "Obraz okna (Nagrywanie ekranu)", detail: "Tylko dla rysunków, map i gier, w których nie ma tekstu do przeczytania", isFirst: true) {
-                    if model.screen { Pill(text: "Włączone", tone: .good) } else {
-                        Button("Włącz") {
+            Card(L("Do wyboru")) {
+                Row(logo: .svg("eye"), name: L("Obraz okna (Nagrywanie ekranu)"), detail: L("Tylko dla rysunków, map i gier, w których nie ma tekstu do przeczytania"), isFirst: true) {
+                    if model.screen { Pill(text: L("Włączone"), tone: .good) } else {
+                        Button(L("Włącz")) {
                             model.permissions.requestScreenRecording()
                             model.permissions.openScreenRecordingSettings()
                         }
@@ -186,8 +187,8 @@ struct SetupView: View {
 
     private var consent: some View {
         VStack(spacing: 12) {
-            choice("Pyta", "O każdą nową aplikację i przed wysłaniem, usunięciem albo zakupem. Dobre na początek.", model.live.policy != .always) { model.setPolicy(.ask); model.changed() }
-            choice("Działa bez pytania", "Zaczyna od razu w każdej aplikacji. Przed wysłaniem, usunięciem i zakupem nadal czeka na Twoje kliknięcie.", model.live.policy == .always) { model.setPolicy(.always); model.changed() }
+            choice(L("Pyta"), L("O każdą nową aplikację i przed wysłaniem, usunięciem albo zakupem. Dobre na początek."), model.live.policy != .always) { model.setPolicy(.ask); model.changed() }
+            choice(L("Działa bez pytania"), L("Zaczyna od razu w każdej aplikacji. Przed wysłaniem, usunięciem i zakupem nadal czeka na Twoje kliknięcie."), model.live.policy == .always) { model.setPolicy(.always); model.changed() }
         }
     }
 
@@ -209,24 +210,24 @@ struct SetupView: View {
 
     private var first: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Card(title: "Naciśnij skrót i napisz, co zrobić", detail: "Na przykład: „otwórz Kalkulator i policz 17 procent z 340”", trailing: { Keys(text: model.prefs.key.name) }) {
-                Row(name: model.hasFinishedOne ? "Zrobione. Pirx działa" : "Czekam na Twoje pierwsze polecenie", detail: model.hasFinishedOne ? "Tego samego skrótu użyjesz w każdej aplikacji" : nil, isFirst: true) {
-                    if model.hasFinishedOne { Pill(text: "Działa", tone: .good) } else {
-                        Button("Wstaw przykład") { model.tryIt("Otwórz Kalkulator i policz 17 procent z 340") }.buttonStyle(.pirx)
+            Card(title: L("Naciśnij skrót i napisz, co zrobić"), detail: L("Na przykład: „otwórz Kalkulator i policz 17 procent z 340”"), trailing: { Keys(text: model.prefs.key.name) }) {
+                Row(name: model.hasFinishedOne ? L("Zrobione. Pirx działa") : L("Czekam na Twoje pierwsze polecenie"), detail: model.hasFinishedOne ? L("Tego samego skrótu użyjesz w każdej aplikacji") : nil, isFirst: true) {
+                    if model.hasFinishedOne { Pill(text: L("Działa"), tone: .good) } else {
+                        Button(L("Wstaw przykład")) { model.tryIt(L("Otwórz Kalkulator i policz 17 procent z 340")) }.buttonStyle(.pirx)
                     }
                 }
             }
-            Card("Na co dzień") {
-                Row(name: "Uruchamiaj Pirxa przy logowaniu", detail: "Skrót działa wtedy od razu po włączeniu Maca", isFirst: true) {
-                    Toggle("Uruchamiaj Pirxa przy logowaniu", isOn: Binding { model.startsAtLogin } set: { model.setStartsAtLogin($0) }).toggleStyle(PirxSwitch())
+            Card(L("Na co dzień")) {
+                Row(name: L("Uruchamiaj Pirxa przy logowaniu"), detail: L("Skrót działa wtedy od razu po włączeniu Maca"), isFirst: true) {
+                    Toggle(L("Uruchamiaj Pirxa przy logowaniu"), isOn: Binding { model.startsAtLogin } set: { model.setStartsAtLogin($0) }).toggleStyle(PirxSwitch())
                 }
             }
             .task { model.askStartsAtLogin() }
-            Card("Dobrze wiedzieć") {
-                Row(name: "Zatrzymanie", detail: "Zatrzymuje w każdej chwili. Gdy Pirx pracuje w tle, naciśnij dwa razy", isFirst: true) { Keys(text: "Esc") }
-                Row(name: "Dopowiedzenie", detail: "W trakcie pracy zmienia albo uzupełnia polecenie") { Keys(text: model.prefs.key.name) }
-                Row(name: "Claude Code i Codex", detail: "Mogą zlecać Pirxowi pracę prosto ze swojej rozmowy") {
-                    Button("Podłącz") { finish(); model.tab = .addOns }.buttonStyle(.pirxQuiet)
+            Card(L("Dobrze wiedzieć")) {
+                Row(name: L("Zatrzymanie"), detail: L("Zatrzymuje w każdej chwili. Gdy Pirx pracuje w tle, naciśnij dwa razy"), isFirst: true) { Keys(text: "Esc") }
+                Row(name: L("Dopowiedzenie"), detail: L("W trakcie pracy zmienia albo uzupełnia polecenie")) { Keys(text: model.prefs.key.name) }
+                Row(name: L("Claude Code i Codex"), detail: L("Mogą zlecać Pirxowi pracę prosto ze swojej rozmowy")) {
+                    Button(L("Podłącz")) { finish(); model.tab = .addOns }.buttonStyle(.pirxQuiet)
                 }
             }
         }

@@ -18,6 +18,8 @@ public final class AppHints: @unchecked Sendable {
         /// Only what the person kept is given to the model: a page or a mail
         /// it has read could otherwise plant something here for good.
         public var isKept = false
+        /// Written by the person, not learned.
+        public var isOwn: Bool?
     }
 
     public static let shared = AppHints()
@@ -44,9 +46,16 @@ public final class AppHints: @unchecked Sendable {
         lock.withLock {
             var hints = read().filter { $0.bundleId != bundleId || $0.text != text }
             hints.append(Hint(app: app, bundleId: bundleId, text: text))
-            let old = hints.filter { $0.bundleId == bundleId }.dropLast(Self.perApp).map(\.id)
+            let old = hints.filter { $0.bundleId == bundleId && $0.isOwn != true }.dropLast(Self.perApp).map(\.id)
             write(hints.filter { !old.contains($0.id) })
         }
+    }
+
+    /// What the person wants done in their own way there. `key`: the app, or the host of a site.
+    public func write(_ text: String, app: String, key: String) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        lock.withLock { write(read() + [Hint(app: app, bundleId: key, text: String(text.prefix(400)), isKept: true, isOwn: true)]) }
     }
 
     public func remove(_ id: UUID) { lock.withLock { write(read().filter { $0.id != id }) } }
@@ -60,10 +69,12 @@ public final class AppHints: @unchecked Sendable {
     }
 
     /// For the prompt; empty when there are none.
-    func words(for bundleId: String?) -> String {
-        let hints = all.filter { $0.bundleId == bundleId && $0.isKept }
-        guard !hints.isEmpty else { return "" }
-        return "\n\nTwoje wskazówki z wcześniejszych zadań w aplikacji \(hints[0].app) (mogą być nieaktualne):\n" + hints.map { "- " + $0.text }.joined(separator: "\n")
+    func words(for bundleId: String?, site: String? = nil) -> String {
+        let all = all.filter { $0.isKept && ($0.bundleId == bundleId || site != nil && $0.bundleId == site) }
+        let own = all.filter { $0.isOwn == true }, hints = all.filter { $0.isOwn != true }
+        let wishes = own.isEmpty ? "" : "\n\nZasady użytkownika dla \(own[0].app), trzymaj się ich:\n" + own.map { "- " + $0.text }.joined(separator: "\n")
+        guard !hints.isEmpty else { return wishes }
+        return wishes + "\n\nTwoje wskazówki z wcześniejszych zadań w aplikacji \(hints[0].app) (mogą być nieaktualne):\n" + hints.map { "- " + $0.text }.joined(separator: "\n")
     }
 
     /// Only from native apps: a web page could plant something here.

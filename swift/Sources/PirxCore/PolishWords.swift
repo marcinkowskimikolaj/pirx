@@ -60,9 +60,15 @@ public func costsMoneyOrAccount(_ text: String) -> Bool {
     let said = foldedWords(text), line = " " + said.joined(separator: " ") + " "
     // "Anuluj subskrypcję", "Cancel order": that ends a payment.
     if let first = said.first, says([first], anyOf: ["anuluj", "zrezygn", "wypisz", "cancel", "unsubscribe"]) { return false }
-    if says(said, anyOf: ["zaplac", "oplac", "platn", "kupuj", "kupic", "zakup", "zamow", "zamaw", "przelej", "wplac", "wyplac", "subskryb", "zasubskryb", "purchas"], except: ["zamowieni"]) { return true }
+    // "Złóż zamówienie", "Zamówienie z obowiązkiem zapłaty"; "Moje zamówienia" is a list.
+    let orders = said.contains { $0.hasPrefix("zamowieni") } || !Set(said).isDisjoint(with: ["order", "bestellung", "commande", "pedido"])
+    if orders, let first = said.first, says([first], anyOf: ["zloz", "sklada", "potwierd", "zatwierd", "akceptu", "zaakceptu", "finaliz", "sfinaliz", "realizuj", "zrealizuj", "wyslij", "zakoncz", "place", "confirm", "complete", "submit", "finish", "send"]) { return true }
+    // "Płacę" without its marks is the English "place".
+    if text.lowercased().split(whereSeparator: { !$0.isLetter }).contains(where: { $0.hasPrefix("płac") || $0.hasPrefix("płać") }) { return true }
+    if !Set(said).isDisjoint(with: ["kaufen", "bezahlen", "bestellen", "zahlungspflichtig", "acheter", "payer", "commander", "comprar", "pagar", "acquista", "paga", "betalen"]) { return true }
+    if says(said, anyOf: ["zaplac", "zaplat", "oplac", "platn", "kupuj", "kupic", "zakup", "zamow", "zamaw", "przelej", "wplac", "wyplac", "subskryb", "zasubskryb", "purchas"], except: ["zamowieni"]) { return true }
     if !Set(said).isDisjoint(with: ["kup", "przelew", "pay", "payment", "buy", "checkout", "subscribe", "donate", "transfer"]) { return true }
-    if ["do kasy", "place order", "order now", "submit order", "start trial"].contains(where: { line.contains(" \($0) ") }) { return true }
+    if ["do kasy", "order now", "start trial"].contains(where: { line.contains(" \($0) ") }) { return true }
     let removes = says(said, anyOf: ["usun", "usuw", "skasuj", "zamknij", "dezaktywuj", "delet", "close", "deactivat"])
     return removes && !Set(said).isDisjoint(with: ["konto", "konta", "account"])
 }

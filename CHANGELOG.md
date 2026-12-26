@@ -7,8 +7,10 @@ Pierwsze publiczne wydanie.
 - **Klika i pisze w aplikacjach na Macu** z pola u góry ekranu, głosem albo na zlecenie Claude Code i Codexa.
 - **Dowolny model:** Claude i Codex na Twoim abonamencie, każdy adres zgodny z OpenAI (OpenRouter i podobne) albo model na tym Macu (Ollama, LM Studio).
 - **Praca w tle.** Ty piszesz w jednej aplikacji, Pirx klika w drugiej. Trzyma się swojego okna i swojej karty.
-- **Sejf na konta.** Pirx ma własny, zaszyfrowany pęk kluczy i sam wpisuje z niego hasła. Zakłada konta, generuje hasła i wkleja kody z maila albo z aplikacji 2FA.
+- **Sejf na konta.** Pirx ma własny, zaszyfrowany pęk kluczy i sam wpisuje z niego hasła. Zakłada konta, generuje hasła (także przyciskiem w oknie) i wkleja kody z maila albo z aplikacji 2FA.
 - **Mowa bez internetu.** Parakeet i Whisper działają na tym Macu.
 - **Pierwsze uruchomienie krok po kroku** z podglądem, co już działa.
 - **Aktualizacje z aplikacji** ze sprawdzeniem podpisu.
-- **Zapisane polecenia, mapy miejsc, pilnowanie i pytania o fragment ekranu.**
+- **Po polsku i po angielsku.** Język aplikacji, stałe pory i polecenia od ręki.
+- **Miejsca.** Twoje zasady dla aplikacji i stron, mapy i wskazówki po trudniejszych zadaniach.
+- **Zapisane polecenia, pilnowanie i pytania o fragment ekranu.**

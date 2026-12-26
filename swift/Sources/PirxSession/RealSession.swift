@@ -543,8 +543,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     public var targetWaitMs: Double = 500
 
     /// Where the models live: the bundle's `models/` or the repo's (round 9).
-    private let modelsRoot: URL
-    let ownPid = Int32(ProcessInfo.processInfo.processIdentifier)
+    let modelsRoot: URL
+    public let ownPid = Int32(ProcessInfo.processInfo.processIdentifier)
     private let vadDebugEnabled = ProcessInfo.processInfo.environment["PIRX_VAD_DEBUG"] != nil
 
     private func vadDebugLog(_ message: String) {
@@ -3418,6 +3418,14 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     private func liveActionIsIrreversible(
         _ action: PlannedAction, task: String, frontAppName: String?, pid: Int32, forAgent: Bool
     ) -> Bool {
+        // Money is the person's to spend, whoever asks and however they let Pirx work.
+        if forAgent {
+            switch action {
+            case .click(let element, _, _) where PirxCore.costsMoneyOrAccount(element.label): return true
+            case .press(let combo) where ["return", "enter"].contains(combo.key) && focusedFieldProvider == nil && PirxCore.payingButton(pid: behindApp?.pid ?? pid, last: runningClaudeTurn?.touched?.ref?.element) != nil: return true
+            default: break
+            }
+        }
         guard asksBefore(action, task: task, frontAppName: frontAppName, pid: pid, forAgent: forAgent) else { return false }
         guard forAgent, guest != nil else { return true }
         return !goesAlone(action, bundleId: bundleIdentifier(pid: pid), dialog: PirxCore.openDialogText(pid: behindApp?.pid))
@@ -5081,7 +5089,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         turn.noteShown(window.text)
         turn.startPlace = place(pid: target.pid)?.key
         if let place = turn.calibrates {
-            guard !window.isError, self.place(pid: target.pid)?.key == place.key else { return fail(active, "To miejsce nie jest już na wierzchu.") }
+            guard !window.isError, self.place(pid: target.pid)?.key == place.key else { return fail(active, L("To miejsce nie jest już na wierzchu.")) }
             let shortcuts = AppHints.mayLearn(from: place.bundleId) ? menuShortcuts(pid: target.pid) : []
             if withLock({ defer { isLearning = false }; return isLearning }) { brain.interrupt() }
             brain.ask(AppMaps.question(place, window: await withoutSecrets(window).text, shortcuts: shortcuts)) { event in
@@ -5137,7 +5145,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         let selection = selected.map { "\n\n<zaznaczony_tekst>\n\($0)\n</zaznaczony_tekst>" } ?? ""
         // A new request goes before what was learned from the last one.
         if withLock({ defer { isLearning = false }; return isLearning }) { brain.interrupt() }
-        let hints = KnownPlaces.words(for: place(pid: target.pid)?.key) + AppHints.shared.words(for: bundleIdentifier(pid: target.pid))
+        let hints = KnownPlaces.words(for: turn.startPlace) + AppHints.shared.words(for: bundleIdentifier(pid: target.pid), site: turn.startPlace)
         let map = mapWords(pid: target.pid, turn: turn)
         let pointed = pointedAt(in: active.info.text, target: target)
         let id = active.info.id
@@ -5203,7 +5211,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             guard let recipe = turn.recipe, let brain = withLock({ claudeBrain }) else { return finish(active, .cancelled) }
             let added = turn.endReplay()
             if done == recipe.count, added.isEmpty {
-                turn.put(.finished("Gotowe."))
+                turn.put(.finished(L("Gotowe.")))
                 return await nextClaudeStep(active, turn: turn)
             }
             // The place has changed since: the model goes on from here, and the next time a new way is learned.
@@ -5223,7 +5231,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             }
             if let place = turn.calibrates {
                 let lines = AppMaps.lines(in: said, of: place)
-                guard lines.count > 1 else { return fail(active, "Nie udało się poznać tego miejsca. Spróbuj jeszcze raz.") }
+                guard lines.count > 1 else { return fail(active, L("Nie udało się poznać tego miejsca. Spróbuj jeszcze raz.")) }
                 text = lines.joined(separator: "\n")
                 mapWritten?(AppMap(place: place, lines: lines, made: Date()))
             }
@@ -5244,7 +5252,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             turn.current = step
             emitTarget(step.target)
             let words = stepWords(step.main)
-            send(.stepsUpdated(turn.steps + [turn.behind.map { Step(title: "W tle, \($0.name): \(words)", status: .current, detail: "brain") }
+            send(.stepsUpdated(turn.steps + [turn.behind.map { Step(title: L("W tle, \($0.name): \(words)"), status: .current, detail: "brain") }
                 ?? Step(title: words, status: .current)]))
             send(.proposedAction(ProposedAction(action: step.main, p: nil, stage: .model, needsConfirmation: false)))
             guard canAct else {
@@ -5329,6 +5337,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// Load the language model in the background (round 11, section D): the
     /// app calls this when listening starts, so the first request after a
     /// fresh launch finds the model already there.
+    func keepWarm(_ model: any Model) { withLock { if warmedModel == nil { warmedModel = model } } }
+
     public func warmModel() {
         // Claude plans: the 3 GB of the local model stay free.
         if withLock({ claudeBrain }) != nil { return }
@@ -5450,7 +5460,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     // Round 11, section D: the model a warm load produced, and whether a
     // load is still in flight, so the first request after a fresh launch does
     // not pay the model load.
-    private var warmedModel: (any Model)?
+    var warmedModel: (any Model)?
     private var warmingModel = false
     /// When non-nil, decoded finals are collected for `--real-check` instead
     /// of being routed as requests.

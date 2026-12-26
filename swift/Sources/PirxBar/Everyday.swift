@@ -16,27 +16,30 @@ enum Everyday: Equatable {
 
     private static let phrases: [String: Everyday] = {
         let all: [(Everyday, [String])] = [
-            (.volume(by: 12), ["glosniej", "podglosnij", "zrob glosniej"]), (.volume(by: -12), ["ciszej", "przycisz", "scisz", "zrob ciszej"]),
-            (.mute(true), ["wycisz", "wycisz dzwiek", "wylacz dzwiek"]), (.mute(false), ["wlacz dzwiek", "odcisz", "wylacz wyciszenie"]),
-            (.media(.play), ["pauza", "zatrzymaj muzyke", "wznow muzyke", "wlacz muzyke", "graj", "graj dalej", "odtwarzaj"]),
-            (.media(.next), ["nastepny utwor", "nastepna piosenka", "kolejny utwor", "kolejna piosenka"]), (.media(.previous), ["poprzedni utwor", "poprzednia piosenka"]),
-            (.window(.left), ["okno na lewo", "okno w lewo", "okno po lewej", "okno na lewa polowe"]), (.window(.right), ["okno na prawo", "okno w prawo", "okno po prawej", "okno na prawa polowe"]),
-            (.window(.whole), ["okno na caly ekran", "powieksz okno", "okno na cale"]), (.window(.middle), ["okno na srodek", "wysrodkuj okno"]), (.window(.hidden), ["zminimalizuj okno", "schowaj okno", "zwin okno"]),
-            (.lock, ["zablokuj ekran", "zablokuj maca", "zablokuj komputer"]), (.picture, ["zrob zrzut ekranu", "zrzut ekranu", "zrob screenshot"]),
+            (.volume(by: 12), ["glosniej", "podglosnij", "zrob glosniej", "louder", "volume up"]), (.volume(by: -12), ["ciszej", "przycisz", "scisz", "zrob ciszej", "quieter", "volume down"]),
+            (.mute(true), ["wycisz", "wycisz dzwiek", "wylacz dzwiek", "mute"]), (.mute(false), ["wlacz dzwiek", "odcisz", "wylacz wyciszenie", "unmute"]),
+            (.media(.play), ["pauza", "zatrzymaj muzyke", "wznow muzyke", "wlacz muzyke", "graj", "graj dalej", "odtwarzaj", "pause", "play", "pause the music", "play the music"]),
+            (.media(.next), ["nastepny utwor", "nastepna piosenka", "kolejny utwor", "kolejna piosenka", "next song", "next track"]), (.media(.previous), ["poprzedni utwor", "poprzednia piosenka", "previous song", "previous track"]),
+            (.window(.left), ["okno na lewo", "okno w lewo", "okno po lewej", "okno na lewa polowe", "window left", "put this window on the left"]), (.window(.right), ["okno na prawo", "okno w prawo", "okno po prawej", "okno na prawa polowe", "window right", "put this window on the right"]),
+            (.window(.whole), ["okno na caly ekran", "powieksz okno", "okno na cale", "maximize the window", "maximise the window"]), (.window(.middle), ["okno na srodek", "wysrodkuj okno", "center the window", "centre the window"]), (.window(.hidden), ["zminimalizuj okno", "schowaj okno", "zwin okno", "minimize the window", "minimise the window"]),
+            (.lock, ["zablokuj ekran", "zablokuj maca", "zablokuj komputer", "lock the screen"]), (.picture, ["zrob zrzut ekranu", "zrzut ekranu", "zrob screenshot", "take a screenshot"]),
         ]
         return Dictionary(uniqueKeysWithValues: all.flatMap { command, said in said.map { ($0, command) } })
     }()
 
     static func parse(_ text: String) -> Everyday? {
-        if let command = phrases[foldedWords(text).filter { !["prosze", "teraz"].contains($0) }.joined(separator: " ")] { return command }
+        if let command = phrases[foldedWords(text).filter { !["prosze", "teraz", "please", "now"].contains($0) }.joined(separator: " ")] { return command }
         if let match = text.wholeMatch(of: /\s*(?:ustaw\s+)?głośność\s+(?:na\s+)?(\d{1,3})\s*(?:%|procent)?\s*\.?/.ignoresCase()), let level = Int(match.output.1), level <= 100 { return .volumeTo(level) }
         if let match = text.wholeMatch(of: /\s*zapamiętaj(?:,?\s+że|:)\s+(.{4,400}?)\s*/.ignoresCase().dotMatchesNewlines()) { return .remember(String(match.output.1)) }
+        if let match = text.wholeMatch(of: /\s*(?:set\s+(?:the\s+)?)?volume\s+(?:to\s+)?(\d{1,3})\s*(?:%|percent)?\s*\.?/.ignoresCase()), let level = Int(match.output.1), level <= 100 { return .volumeTo(level) }
+        if let match = text.wholeMatch(of: /\s*remember(?:\s+that|:)\s+(.{4,400}?)\s*/.ignoresCase().dotMatchesNewlines()) { return .remember(String(match.output.1)) }
         return nil
     }
 
     /// Przypomnienie rusza samo o swojej porze i nie ma w nim nic do zrobienia. Wypowiedziane teraz jest zwykłym poleceniem.
     static func reminder(_ text: String) -> Everyday? {
-        text.wholeMatch(of: /\s*przypomnij\s+mi[,:]?\s+(.+)/.ignoresCase().dotMatchesNewlines()).map { .remind(String($0.output.1)) }
+        (text.wholeMatch(of: /\s*przypomnij\s+mi[,:]?\s+(.+)/.ignoresCase().dotMatchesNewlines())
+            ?? text.wholeMatch(of: /\s*remind\s+me\s+(?:about\s+|to\s+)?(.+)/.ignoresCase().dotMatchesNewlines())).map { .remind(String($0.output.1)) }
     }
 
     /// Co powiedzieć po wykonaniu.
@@ -51,9 +54,9 @@ enum Everyday: Equatable {
             return await Self.volume("set volume output muted \(isOn)")
         case .media(let key):
             Self.press(key)
-            return key == .play ? "Pauza albo dalej" : key == .next ? "Następny" : "Poprzedni"
+            return key == .play ? L("Pauza albo dalej") : key == .next ? L("Następny") : L("Poprzedni")
         case .window(let place):
-            return Self.move(to: place) ? "Gotowe" : "To okno nie daje się przesunąć."
+            return Self.move(to: place) ? L("Gotowe") : L("To okno nie daje się przesunąć.")
         case .lock:
             // ⌃⌘Q, skrót systemu.
             for isDown in [true, false] {
@@ -61,27 +64,27 @@ enum Everyday: Equatable {
                 event?.flags = [.maskCommand, .maskControl]
                 event?.post(tap: .cghidEventTap)
             }
-            return "Blokuję ekran"
+            return L("Blokuję ekran")
         case .picture:
-            let name = "Zrzut \(Date().formatted(.verbatim("\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits) \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)).\(minute: .twoDigits).\(second: .twoDigits)", locale: nil, timeZone: .current, calendar: .current))).png"
+            let name = L("Zrzut \(Date().formatted(.verbatim("\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits) \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)).\(minute: .twoDigits).\(second: .twoDigits)", locale: nil, timeZone: .current, calendar: .current))).png")
             let file = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask)[0].appendingPathComponent(name)
             _ = await Self.output(of: "/usr/sbin/screencapture", ["-x", file.path])
-            return FileManager.default.fileExists(atPath: file.path) ? "Na Biurku: \(name)" : "Nie udało się. Włącz „Obraz okna” w Konfiguracji, w części Zgody."
+            return FileManager.default.fileExists(atPath: file.path) ? L("Na Biurku: \(name)") : L("Nie udało się. Włącz „Obraz okna” w Konfiguracji, w części Zgody.")
         case .remember(let fact):
             let line = fact.prefix(1).uppercased() + fact.dropFirst()
             prefs.about = prefs.about.isEmpty ? line : prefs.about + "\n" + line
-            return "Zapamiętane. Zmienisz to w Konfiguracji, w części O Tobie."
+            return L("Zapamiętane. Zmienisz to w Konfiguracji, w części O Tobie.")
         case .remind(let what):
             NSSound(named: "Glass")?.play()
-            return "Przypomnienie: \(what)"
+            return L("Przypomnienie: \(what)")
         }
     }
 
     private static func volume(_ change: String) async -> String {
         let said = await output(of: "/usr/bin/osascript", ["-e", change, "-e", "set now to get volume settings", "-e", "return (output volume of now as text) & \" \" & (output muted of now as text)"])
         let parts = said.split(separator: " ")
-        guard parts.count == 2 else { return "Tego wyjścia dźwięku nie da się ustawić." }
-        return parts[1] == "true" ? "Wyciszone" : "Głośność \(parts[0])%"
+        guard parts.count == 2 else { return L("Tego wyjścia dźwięku nie da się ustawić.") }
+        return parts[1] == "true" ? L("Wyciszone") : L("Głośność \(parts[0])%")
     }
 
     private static func output(of program: String, _ arguments: [String]) async -> String {

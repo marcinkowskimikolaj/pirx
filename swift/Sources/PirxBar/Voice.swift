@@ -1,3 +1,4 @@
+import PirxCore
 import AppKit
 
 /// Program do dyktowania, który wpisuje tekst tam, gdzie jest kursor.
@@ -21,7 +22,7 @@ struct VoiceConnector: Codable, Equatable {
             start: URL(string: "wispr-flow://start-hands-free"), stop: URL(string: "wispr-flow://stop-hands-free")
         ),
         VoiceConnector(
-            id: "claude", name: "Claude", bundleId: "com.anthropic.claudefordesktop", hint: "Przytrzymaj prawy ⌘ i mów"
+            id: "claude", name: "Claude", bundleId: "com.anthropic.claudefordesktop", hint: L("Przytrzymaj prawy ⌘ i mów")
         ),
     ]
 
@@ -133,7 +134,7 @@ final class VoiceInput {
             Task { try? await SpeechEngine.shared.load(model) }
             do { try await self?.recorder.start() } catch {
                 self?.phase = .off
-                self?.heard(nil, "Pirx nie może słuchać. Włącz mikrofon w Ustawieniach systemowych.")
+                self?.heard(nil, L("Pirx nie może słuchać. Włącz mikrofon w Ustawieniach systemowych."))
             }
         }
     }
@@ -168,10 +169,10 @@ final class VoiceInput {
             let sound = recorder.stop()
             var problem: String?
             var text = ""
-            do { text = try await SpeechEngine.shared.text(of: sound, model) } catch { problem = "Nie udało się przepisać nagrania." }
+            do { text = try await SpeechEngine.shared.text(of: sound, model) } catch { problem = L("Nie udało się przepisać nagrania.") }
             guard !Task.isCancelled, phase == .writing else { return }
             phase = .off
-            heard(text.isEmpty ? nil : text, problem ?? (text.isEmpty ? "Nic nie słyszę. Powtórz bliżej mikrofonu." : nil))
+            heard(text.isEmpty ? nil : text, problem ?? (text.isEmpty ? L("Nic nie słyszę. Powtórz bliżej mikrofonu.") : nil))
             if !text.isEmpty, sendsAtOnce { finished() }
         }
     }

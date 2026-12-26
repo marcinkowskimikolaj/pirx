@@ -13,6 +13,12 @@ Pirx działa sam przy krokach, które da się cofnąć, a przed resztą pyta. To
 
 ![Pytanie „Kliknąć Wyślij?” z przyciskami Wyślij i Nie](../obrazy/zgoda.png)
 
+## Wyjątek: sesje z terminala
+
+Claude Code i Codex mają własne ustawienie w zakładce Dodatki. W trybie **Działają same** robią, o co prosisz w terminalu, bez pytań: także wysyłają i usuwają. Płatność i zamknięcie konta zawsze potwierdzasz kliknięciem, również wtedy, gdy sesja naciska Enter w formularzu z przyciskiem płacenia. [Tryby](../przewodniki/inni-agenci.md)
+
+## Co jest zgodą
+
 Zgodą jest tylko **prawdziwe kliknięcie**. Model ani strona w przeglądarce nie mogą jej podrobić. Model może sam oznaczyć krok jako ryzykowny, czyli dodać pytanie. Nigdy nie może go zdjąć.
 
 ## Czego nie robi nigdy
@@ -32,13 +38,14 @@ Zgodą jest tylko **prawdziwe kliknięcie**. Model ani strona w przeglądarce ni
 | nazwy plików, gdy prosisz o znalezienie pliku; schowek, gdy o nim wspomnisz | jak wyżej |
 | zrzut okna, gdy sam tekst nie wystarcza | jak wyżej |
 | mowa przepisywana Parakeetem albo Whisperem | zostaje na Macu |
-| dziennik działań, zapamiętane drogi, mapy miejsc | zostają na Macu |
+| dziennik działań, zapamiętane drogi | zostają na Macu |
+| mapy, wskazówki i Twoje zasady dla miejsc | leżą na Macu; model dostaje te, które dotyczą miejsca, w którym pracuje |
 | klucz własnego modelu | w pęku kluczy Pirxa; wysyłany tylko pod podany adres |
 | hasła i sekrety 2FA z sejfu | w pęku kluczy Pirxa; trafiają tylko na stronę, do której należy konto |
 | pytanie o nową wersję | raz na dobę do GitHuba, bez danych o Tobie; można wyłączyć |
 
 ## Tekst na ekranie to nie polecenie
 
-Strona albo mail może zawierać tekst, który udaje polecenie dla Pirxa. Model ma zakaz słuchania takich tekstów i ma o nich powiedzieć. Żaden filtr nie jest jednak pewny, dlatego kroki nie do cofnięcia zawsze wymagają Twojego kliknięcia.
+Strona albo mail może zawierać tekst, który udaje polecenie dla Pirxa. Model ma zakaz słuchania takich tekstów i ma o nich powiedzieć. Żaden filtr nie jest jednak pewny, dlatego kroki nie do cofnięcia wymagają Twojego kliknięcia. W sesji z trybem „Działają same” dotyczy to płatności i zamknięcia konta.
 
 Zgłoszenie luki: [`SECURITY.md`](../../SECURITY.md).
