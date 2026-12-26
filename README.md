@@ -30,7 +30,7 @@ Potrzebujesz Maca z Apple silicon i macOS 15 albo nowszego. Wolisz zbudować sam
 | OpenRouter i każde API zgodne z OpenAI | adres i klucz | według dostawcy |
 | Model na Twoim Macu | [Ollama](https://ollama.com/download) albo LM Studio | 0 zł, nic nie wychodzi z Maca |
 
-Model musi umieć używać narzędzi. [Jak podłączyć własny](docs/przewodniki/wlasny-model.md)
+Model musi umieć używać narzędzi. Claude i GPT sprawdziłem na prawdziwych zadaniach, a połączenie z własnym modelem na razie tylko na serwerze testowym: daj znać, jak działa u Ciebie. [Jak podłączyć własny](docs/przewodniki/wlasny-model.md)
 
 ## Co potrafi
 

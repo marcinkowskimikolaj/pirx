@@ -32,7 +32,7 @@ You need a Mac with Apple silicon and macOS 15 or later. To build it yourself, s
 | OpenRouter and any OpenAI-compatible API | address and key | set by the provider |
 | A model on your Mac | [Ollama](https://ollama.com/download) or LM Studio | free, nothing leaves the Mac |
 
-The model has to support tool calling.
+The model has to support tool calling. Claude and GPT were tried on real tasks; the connection to your own model only against a test server so far, so tell me how it does.
 
 ## What it does
 
