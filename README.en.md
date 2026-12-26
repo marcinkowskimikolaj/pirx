@@ -15,7 +15,7 @@ Type or say what should happen. Pirx reads the window, plans the steps and does 
 
 ![You talk, the AI asks Pirx, Pirx clicks behind your windows, the AI sees the result](docs/obrazy/mcp.en.png)
 
-You are talking to Claude Code, Codex or the Claude app and something has to be clicked: a setting, a form, an app without an API. Ask for it in the same conversation. The AI does it through Pirx and talks on.
+You are talking to Claude Code, Codex or the Claude app and something has to be clicked: a setting, a form, an app without an API. Ask for it in the same conversation. The AI does it through Pirx and talks on. Pirx is an MCP server, the common way for AI programs to use other programs.
 
 **[Install Pirx](#install), then paste this into Claude Code or Codex. It connects itself:**
 

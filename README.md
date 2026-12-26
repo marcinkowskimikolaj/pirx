@@ -23,7 +23,7 @@ Potrzebujesz Maca z Apple silicon i macOS 15 albo nowszego. Wolisz zbudować sam
 
 ![Rozmawiasz z Claude lub Codexem, AI prosi Pirxa, Pirx klika w tle, AI widzi wynik i rozmawia dalej](docs/obrazy/mcp.pl.png)
 
-Rozmawiasz ze swoim AI jak zwykle. Gdy trzeba coś zrobić na Macu, nie dostajesz listy kroków do wyklikania. AI klika za Ciebie przez Pirxa, w tle: zmienia ustawienie, wypełnia formularz, sprawdza stronę. Od razu widzi, co się zmieniło. Łączy je MCP, czyli wspólny sposób, w jaki programy AI używają innych programów.
+Rozmawiasz ze swoim AI jak zwykle. Gdy trzeba coś zrobić na Macu, nie dostajesz listy kroków do wyklikania. AI klika za Ciebie przez Pirxa, w tle: zmienia ustawienie, wypełnia formularz, sprawdza stronę. Od razu widzi, co się zmieniło. Pirx jest serwerem MCP, a MCP to wspólny sposób, w jaki programy AI używają innych programów.
 
 **Najprościej: niech AI podłączy się samo.**
 
