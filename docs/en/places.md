@@ -4,6 +4,8 @@
 
 Under **Places** you tell Pirx how to do things your way in a given app or site, and see what it knows about them. Pirx uses this when it works there.
 
+![The Places tab: rules, maps and open apps](../obrazy/miejsca.en.png)
+
 ## Your rules
 
 1. Open the app or site the rule is for.

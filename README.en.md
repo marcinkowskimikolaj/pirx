@@ -80,7 +80,7 @@ Pirx reads the window as text, not as an image, so it hits the exact control.
 
 ## Use it
 
-![The settings window: a field for the request, model, voice and permissions](docs/obrazy/konfiguracja.png)
+![The settings window: a field for the request, model, voice and permissions](docs/obrazy/konfiguracja.en.png)
 
 | To | Do |
 |---|---|

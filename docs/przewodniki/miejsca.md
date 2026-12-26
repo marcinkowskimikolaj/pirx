@@ -4,6 +4,8 @@
 
 W zakładce **Miejsca** mówisz Pirxowi, co ma robić po Twojemu w danej aplikacji albo na stronie. Tu też widzisz, co o nich wie. Dostaje to wtedy, gdy w nich pracuje.
 
+![Zakładka Miejsca: zasady, mapy i otwarte aplikacje](../obrazy/miejsca.png)
+
 ## Twoje zasady
 
 1. Otwórz aplikację albo stronę, której zasada dotyczy.
