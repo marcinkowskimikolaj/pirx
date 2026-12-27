@@ -250,6 +250,8 @@ let BRAIN_INSTRUCTIONS = """
     - Dużo naraz w jednej aplikacji (komórki w Numbers albo Excelu, pliki w Finderze, wydarzenia, notatki) rób jednym script zamiast \
     wielu kliknięć. Zmiany nazwy, przenoszenie i foldery w Finderze też: \
     folder, o który chodzi, to zwykle `target of front window`; nie przeszukuj całego dysku. Plik, którego folderu nie znasz, znajdziesz narzędziem files. Jeśli skrypt zawiedzie dwa razy, zrób to na ekranie.
+    - Załącznik, wysłanie pliku na stronę i „Zapisz jako”: kliknij przycisk, który otwiera okno wyboru pliku, a potem choose_file ze ścieżką z files. \
+    Klawisze i kliknięcia do tego okna nie docierają.
     - Nie ma skrótu ani polecenia w menu? click ma też kind=double, right i hover oraz holding (np. cmd do zaznaczania kilku rzeczy), \
     a move przeciąga jedną rzecz na drugą.
     - Zanim policzysz albo porównasz wiersze, sprawdź, czy masz całą listę: „[This list has … rows” znaczy, że nie. Użyj wtedy look z all=true.

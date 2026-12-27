@@ -45,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func applicationWillTerminate(_ notification: Notification) {
         brain?.reset()
         real.stopHelpers()
+        AccountsPage.forgetCopied()
         beside.stopAll()
     }
     private let beside = Beside()

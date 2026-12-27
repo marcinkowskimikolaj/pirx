@@ -29,7 +29,12 @@ enum Behind {
 
     /// The app's window under `point`, an open menu before others; without one, the front window.
     static func window(of pid: pid_t, at point: CGPoint? = nil) -> Window? {
-        let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        find(of: pid, at: point, among: .optionOnScreenOnly) ?? find(of: pid, at: point, among: .optionAll)
+    }
+
+    /// `.optionAll`: also on a desktop that does not show, while the person has another app on the full screen.
+    private static func find(of pid: pid_t, at point: CGPoint?, among options: CGWindowListOption) -> Window? {
+        let all = CGWindowListCopyWindowInfo(options.union(.excludeDesktopElements), kCGNullWindowID) as? [[String: Any]] ?? []
         let own = all.compactMap { row -> Window? in
             guard row[kCGWindowOwnerPID as String] as? pid_t == pid, let id = row[kCGWindowNumber as String] as? Int,
                 let layer = row[kCGWindowLayer as String] as? Int, point == nil ? layer == 0 : (0...200).contains(layer),

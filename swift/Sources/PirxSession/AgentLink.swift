@@ -20,6 +20,8 @@ public struct AgentCall: Codable, Sendable, Equatable {
     public enum Tool: String, Codable, Sendable { case look, click, type, press, scroll, drag, open, screenshot, stop, connect, consent, show, script, select, set, steps, wait, files, watch
         /// Between the relay of a guest and the app; `begin` asks for a copy of Pirx and gets the path of its socket.
         case begin, done, handOver = "hand_over"
+        /// A file for the window in which an app asks for one.
+        case chooseFile = "choose_file"
         /// The accounts of the vault, and the mailbox of the agent.
         case accounts, signIn = "sign_in", newAccount = "new_account", confirm, mail
     }

@@ -2735,7 +2735,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                         answerProgress: answerProgress(for: active)
                     )
                 } catch {
-                    fail(active, "cascade failed (\(error))")
+                    FileHandle.standardError.write(Data("model: \(error)\n".utf8))
+                    fail(active, L("Model na tym Macu nie odpowiada. Spróbuj jeszcze raz albo wybierz inny w Konfiguracji › Mózg"))
                     return
                 }
             }
@@ -3011,8 +3012,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     }
 
     /// The message when the tap cannot be installed.
-    static let liveTapUnavailableMessage =
-        "Pirx can't click or type yet: it needs Input Monitoring (System Settings › Privacy & Security) to notice when you take over."
+    static var liveTapUnavailableMessage: String {
+        L("Pirx nie może jeszcze klikać. Wyłącz go i włącz w Ustawieniach systemowych › Prywatność i ochrona › Dostępność")
+    }
 
     /// Without the tap "all apps" cannot hold: go back to asking, and say why.
     private func refuseAlways() {
@@ -3530,7 +3532,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     }
 
     static func blockedMessage(_ name: String) -> String {
-        "Pirx is set to never act in \(name). You can change that in Settings › Actions."
+        L("Pirx ma nic nie robić w aplikacji \(name). Zmienisz to w Konfiguracji › Zgody › Zablokowane")
     }
 
     private func isAllowed(_ app: AppPermissionRequest, active: ActiveRequest) -> Bool {

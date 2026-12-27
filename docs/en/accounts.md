@@ -42,7 +42,7 @@ Codes and links arrive there when the agent opens an account or signs in. Best u
 
 ## What it watches over
 
-- A password goes only to the site the account belongs to, and only over HTTPS.
+- A password goes only to the site the account belongs to, and only over HTTPS. The one exception is a page on this Mac, such as `localhost` while you build it.
 - Before the model sees the text of a window, everything kept in the vault is cut out. A picture of a page that shows a password is withheld.
 - Pirx does not paste a password from the clipboard, and removes one the agent has copied.
 - It takes a code only from a mail of the site that asks for it, no older than 15 minutes.

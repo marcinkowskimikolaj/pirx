@@ -139,7 +139,7 @@ struct AccountsPage: View {
     private func bind(_ path: WritableKeyPath<Draft, String>) -> Binding<String> { Binding { draft?[keyPath: path] ?? "" } set: { draft?[keyPath: path] = $0 } }
 
     private func isComplete(_ draft: Draft) -> Bool {
-        Vault.plainHost(draft.account.host).contains(".") && !draft.account.user.isEmpty && (!draft.isNew || !draft.password.isEmpty) && (draft.seed.isEmpty || TOTP.code(seed: draft.seed) != nil)
+        (Vault.plainHost(draft.account.host).contains(".") || Vault.plainHost(draft.account.host) == "localhost") && !draft.account.user.isEmpty && (!draft.isNew || !draft.password.isEmpty) && (draft.seed.isEmpty || TOTP.code(seed: draft.seed) != nil)
     }
 
     private func save(_ draft: Draft) {
@@ -161,13 +161,20 @@ struct AccountsPage: View {
         board.setString(password, forType: .string)
         board.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
         let count = board.changeCount
+        Self.copiedCount = count
         copied = account.id
         Task {
             try? await Task.sleep(for: .seconds(3))
             copied = nil
             try? await Task.sleep(for: .seconds(57))
-            if board.changeCount == count { board.clearContents() }
+            if board.changeCount == count { Self.forgetCopied() }
         }
+    }
+    private static var copiedCount: Int?
+    /// Także przy zamykaniu Pirxa: minuta mogła jeszcze nie minąć.
+    static func forgetCopied() {
+        if NSPasteboard.general.changeCount == copiedCount { NSPasteboard.general.clearContents() }
+        copiedCount = nil
     }
 
     private func connect() {

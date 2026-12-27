@@ -174,18 +174,20 @@ private func hidingPasswords(_ image: CGImage, window: CGRect, pid: pid_t) -> CG
 }
 
 private func takeWindowPicture(pid: pid_t, maxWidth: Double) async -> Data? {
-    let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-        as? [[String: Any]] ?? []
     let kept = keptWindowNumbers(pid: pid)?.mine
     // Front to back. Never another window than the one that is read.
-    let front = list.first { window in
+    func isIt(_ window: [String: Any]) -> Bool {
         if let kept { return window[kCGWindowNumber as String] as? Int == kept }
         let bounds = window[kCGWindowBounds as String] as? [String: Double] ?? [:]
         return window[kCGWindowOwnerPID as String] as? pid_t == pid && window[kCGWindowLayer as String] as? Int == 0
             && bounds["Width"] ?? 0 >= 100 && bounds["Height"] ?? 0 >= 60
     }
-    guard let number = front?[kCGWindowNumber as String] as? CGWindowID,
-        let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true),
+    func first(_ options: CGWindowListOption) -> CGWindowID? {
+        (CGWindowListCopyWindowInfo(options.union(.excludeDesktopElements), kCGNullWindowID) as? [[String: Any]] ?? []).first(where: isIt)?[kCGWindowNumber as String] as? CGWindowID
+    }
+    // While the person has another app on the full screen, the window is on a desktop that does not show.
+    guard let number = first(.optionOnScreenOnly) ?? first(.optionAll),
+        let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false),
         let window = content.windows.first(where: { $0.windowID == number })
     else { return nil }
     let filter = SCContentFilter(desktopIndependentWindow: window)

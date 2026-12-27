@@ -18,6 +18,8 @@ struct WorkWindow: Sendable {
     var ref: AXRef
     /// The tab that showed, in a browser.
     var tab: AXRef?
+    /// The window it hangs on, when it is only a sheet over one: a question, or a file to choose.
+    var under: AXRef?
 }
 
 /// How things were when the last step began.
@@ -44,7 +46,8 @@ enum Theirs: Equatable {
 extension RealSession {
     private func stay(in window: AXRef, pid: Int32) {
         let tab = PirxCore.isBrowserApp(NSRunningApplication(processIdentifier: pid)?.localizedName) ? AXActions.shownTab(in: window) : nil
-        workWindow = WorkWindow(pid: pid, ref: window, tab: tab)
+        let under = TargetReader.text(window.element, "AXRole") == "AXSheet" ? AXActions.window(under: window) : nil
+        workWindow = WorkWindow(pid: pid, ref: window, tab: tab, under: under)
         if let tab { withLock { if !workTabs.contains(where: { $0.isSame(as: tab) }) { workTabs.append(tab) } } }
     }
 
@@ -62,6 +65,11 @@ extension RealSession {
         let start = withLock { stepStart }
         let isOurs = Self.isOurs(stepMs: start?.pid == pid ? start?.ms : nil, pressedMs: lastPress(in: pid))
         guard AXActions.exists(work.ref) else {
+            // Answered: the work goes on in the window it lay over.
+            if let under = work.under, AXActions.exists(under) {
+                stay(in: under, pid: pid)
+                return followWindow(pid: pid)
+            }
             workWindow = nil
             withLock { closedIn = pid }
             return .tab(windowTitle(now))

@@ -348,6 +348,8 @@ struct PageTitle: View {
 private struct StartPage: View {
     @ObservedObject var model: SettingsModel
     @State private var recent: [Recent] = []
+    /// Wiersz z rozwiniętymi krokami.
+    @State private var opened: UUID?
 
     var body: some View {
         let brain = model.prefs.brain, voice = model.voice.connector, granted = model.live.allowedApps.count
@@ -355,7 +357,7 @@ private struct StartPage: View {
         problems(brain)
         if model.accessibility, model.ready.contains(brain) { ask }
         Card(L("Jak pracuje")) {
-            Row(logo: .svg("brain"), name: L("Mózg"), detail: brain == .own ? L("Własny model: \(model.prefs.model(.own))") : "\(brain.name), \(brain.modelName(model.prefs.model(brain))), internet \(model.prefs.searchesWeb ? L("włączony") : L("wyłączony"))", isFirst: true) {
+            Row(logo: .svg("brain"), name: L("Mózg"), detail: brain == .own ? L("Własny model: \(model.prefs.model(.own))") : brain == .here ? L("Model Pirxa, na tym Macu") : "\(brain.name), \(brain.modelName(model.prefs.model(brain))), internet \(model.prefs.searchesWeb ? L("włączony") : L("wyłączony"))", isFirst: true) {
                 Button(L("Zmień")) { model.tab = .brain }.buttonStyle(.pirxQuiet).accessibilityLabel(L("Zmień mózg"))
             }
             Row(logo: .svg("mic"), name: L("Głos"), detail: voice.map { $0.name + ($0.model == nil ? L(", osobny program") : L(", na tym Macu")) } ?? L("Wyłączony, tylko pisanie")) {
@@ -386,15 +388,33 @@ private struct StartPage: View {
             ForEach(Array(recent.enumerated()), id: \.element.id) { index, item in
                 if index > 0 { RowLine().padding(.horizontal, 20) }
                 HStack(spacing: 0) {
-                    Button { model.tryIt(item.request) } label: {
+                    Button { opened = opened == item.id ? nil : item.id } label: {
+                        Icon(name: "chevron-right", size: 14).rotationEffect(.degrees(opened == item.id ? 90 : 0)).frame(width: 24, height: 44, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).disabled(item.steps.isEmpty).opacity(item.steps.isEmpty ? 0 : 1)
+                    .accessibilityLabel(L("Pokaż kroki: \(item.request)")).accessibilityValue(opened == item.id ? L("Rozwinięte") : L("Zwinięte"))
+                    // Praca sesji nie ma polecenia, które można by powtórzyć.
+                    Button { if item.isSession { opened = opened == item.id ? nil : item.id } else { model.tryIt(item.request) } } label: {
                         Text(item.request).font(Look.sans(13, .medium)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).help(L("Wstaw do pola: \(item.request)")).padding(.trailing, 16)
+                    .buttonStyle(.plain).help(item.isSession ? L("Pokaż kroki: \(item.request)") : L("Wstaw do pola: \(item.request)")).padding(.trailing, 16)
                     Text(item.app).foregroundStyle(Look.muted).lineLimit(1).frame(width: 130, alignment: .leading)
                     Pill(text: item.outcome.name, tone: item.outcome.tone).frame(width: 110, alignment: .leading)
                     Text(item.when).font(Look.mono(12)).foregroundStyle(Look.muted).frame(width: 104, alignment: .trailing)
                 }
                 .padding(.horizontal, 20).frame(height: 44)
+                if opened == item.id {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(Array(item.steps.enumerated()), id: \.offset) { _, step in
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Text(step.time).font(Look.mono(11)).foregroundStyle(Look.muted)
+                                Text(step.words).font(Look.sans(12)).foregroundStyle(step.isDone ? Look.ink : Look.muted).lineLimit(1).truncationMode(.middle)
+                                if !step.isDone { Text(L("nie wyszło")).font(Look.sans(12)).foregroundStyle(Look.muted) }
+                            }
+                        }
+                    }
+                    .padding(.leading, 44).padding(.trailing, 20).padding(.bottom, 12).frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         }
         }
@@ -465,7 +485,11 @@ private struct StartPage: View {
                     }
                 }
                 if !model.ready.contains(brain) {
-                    if brain == .own {
+                    if brain == .here {
+                        Row(name: L("Pobierz model Pirxa"), detail: L("Albo wybierz inny mózg"), isFirst: model.accessibility) {
+                            Button(L("Otwórz")) { model.tab = .brain }.buttonStyle(.pirxMain)
+                        }
+                    } else if brain == .own {
                         Row(name: L("Dokończ własny model"), detail: L("Wpisz adres i nazwę modelu"), isFirst: model.accessibility) {
                             Button(L("Uzupełnij")) { model.tab = .brain }.buttonStyle(.pirxMain)
                         }
@@ -491,8 +515,13 @@ struct Recent: Identifiable {
         var name: String { switch self { case .done: L("Zrobione"); case .stopped: L("Zatrzymane"); case .failed: L("Nie wyszło") } }
         var tone: Pill.Tone { switch self { case .done: .good; case .stopped: .plain; case .failed: .bad } }
     }
+    struct Step { var words: String, time: String, isDone: Bool }
     var id = UUID()
     var request: String, app: String, outcome: Outcome, date: Date
+    /// Od pierwszego; najwyżej 40 ostatnich.
+    var steps: [Step] = []
+    /// Praca Claude Code, Codexa albo aplikacji Claude, a nie polecenie z pola.
+    var isSession = false
 
     var when: String {
         let time = date.formatted(.dateTime.hour().minute())
@@ -500,17 +529,42 @@ struct Recent: Identifiable {
             : date.formatted(.dateTime.day().month(.twoDigits)) + " " + time
     }
 
-    static func load(_ entries: [ActionLogEntry] = ActionLog.shared.entries(), limit: Int = 6) -> [Recent] {
-        var all: [Recent] = []
-        // Sesje z terminala piszą do tego samego dziennika pod swoją nazwą, na przykład „Claude Code · folder”.
-        for entry in entries.reversed() where !entry.request.isEmpty && !entry.request.contains(" · ") && !AgentClient.allCases.contains(where: { $0.name == entry.request }) {
-            // Najnowszy wpis mówi, jak się skończyło; starsze mogą dodać aplikację.
-            if let last = all.last, last.request == entry.request, last.date.timeIntervalSince(entry.timestamp) < 600 { continue }
-            guard all.count < limit else { break }
-            let outcome: Outcome = entry.result.hasPrefix("done") ? .done : entry.result.hasPrefix("failed") ? .failed : .stopped
-            all.append(Recent(request: entry.request, app: entry.app ?? "", outcome: outcome, date: entry.timestamp))
+    static func load(_ entries: [ActionLogEntry] = ActionLog.shared.entries(), limit: Int = 8) -> [Recent] {
+        var all: [Recent] = [], oldest = Date.distantFuture
+        for entry in entries.reversed() where !entry.request.isEmpty {
+            // Najnowszy wpis mówi, jak się skończyło; starsze to wcześniejsze kroki. Dłuższa przerwa zaczyna nową pracę.
+            if let last = all.last, last.request == entry.request, oldest.timeIntervalSince(entry.timestamp) < 600 {
+                if last.steps.count < 40 { all[all.count - 1].steps.insert(step(entry), at: 0) }
+            } else {
+                guard all.count < limit else { break }
+                let outcome: Outcome = entry.result.hasPrefix("done") ? .done : entry.result.hasPrefix("failed") ? .failed : .stopped
+                // Sesje z terminala piszą pod swoją nazwą, na przykład „Claude Code · folder”.
+                let isSession = entry.request.contains(" · ") || AgentClient.allCases.contains { $0.name == entry.request }
+                all.append(Recent(request: entry.request, app: entry.app ?? "", outcome: outcome, date: entry.timestamp, steps: [step(entry)], isSession: isSession))
+            }
+            oldest = entry.timestamp
         }
         return all
+    }
+
+    /// Jeden wpis dziennika po ludzku. Wpisywanego tekstu tu nie ma, tylko pole.
+    private static func step(_ entry: ActionLogEntry) -> Step {
+        let what = entry.target ?? "", app = entry.app ?? ""
+        let words = switch entry.action.prefix(while: { $0.isLetter }).lowercased() {
+        case "click": L("Klikam „\(what)”")
+        case "type": what.isEmpty ? L("Wpisuję tekst") : L("Wpisuję w „\(what)”")
+        case "press": L("Naciskam \(what)")
+        case "set": L("Ustawiam \(what)")
+        case "open": L("Otwieram \(what.isEmpty ? app : what)")
+        case "scroll": L("Przewijam")
+        case "drag": L("Przeciągam w „\(what)”")
+        case "script": L("Skrypt: \(app)")
+        case "file": L("Plik „\(what)”")
+        case "stop", "pause": L("Zatrzymane")
+        case "undo": L("Cofam")
+        default: what.isEmpty ? app : what
+        }
+        return Step(words: words + (entry.confirmed == nil ? "" : L(", za Twoją zgodą")), time: entry.timestamp.formatted(.dateTime.hour().minute().second()), isDone: !entry.result.hasPrefix("failed"))
     }
 }
 
@@ -972,7 +1026,7 @@ private struct AddOnsPage: View {
                 HStack(spacing: 8) {
                     Field(label: L("Nazwa"), prompt: L("Nazwa"), text: field(server, \.name)).frame(width: 140)
                     Field(label: L("Adres albo polecenie"), prompt: L("https://… albo npx pakiet"), text: field(server, \.target))
-                    Toggle(L("Włączony"), isOn: model.binding({ current(server)?.isOn ?? false }, { on in change(server) { $0.isOn = on } }))
+                    Toggle("\(L("Włączony")): \(server.name)", isOn: model.binding({ current(server)?.isOn ?? false }, { on in change(server) { $0.isOn = on } }))
                         .toggleStyle(PirxSwitch())
                     Button { model.prefs.servers.removeAll { $0.id == server.id }; model.changed() } label: { Icon(name: "trash-2", size: 15) }
                         .buttonStyle(.pirx).accessibilityLabel(L("Usuń \(server.name)"))

@@ -30,3 +30,5 @@ Po angielsku też: „volume 30”, „next song”, „window left”, „take 
 ## Pliki
 
 „Znajdź i otwórz umowę najmu” szuka po nazwie w Twoich folderach i w chmurze. Programów, skryptów i instalatorów Pirx nie otworzy; to zostaje Tobie. Za pierwszym razem macOS może zapytać o dostęp do Dokumentów.
+
+„Załącz do tego maila umowę najmu” i „zapisz to jako Raport w Dokumentach” działają też w oknie wyboru pliku. Pirx wpisuje w nim ścieżkę i naciska przycisk, a Ty możesz w tym czasie pracować w innej aplikacji. Ukrytych plików i ustawień programów nie wybiera.

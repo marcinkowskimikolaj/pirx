@@ -151,7 +151,7 @@ struct BarView: View {
                 FilledButton(L("Nie"), action: model.stop)
             }
         case .consent(let addOn, let action, let input, let reads):
-            let own = addOn == "sejf" ? ["zaloguj": L("Zalogować na tym koncie?"), "zaloz": L("Założyć konto?"), "kod": L("Wpisać kod?")][action] : nil
+            let own = addOn == "pliki" ? L("Wybrać ten plik?") : addOn == "sejf" ? ["zaloguj": L("Zalogować na tym koncie?"), "zaloz": L("Założyć konto?"), "kod": L("Wpisać kod?")][action] : nil
             asking(
                 own ?? (action == "skrypt" ? L("Wykonać to w aplikacji \(addOn)?") : reads ? L("Odczytać z dodatku \(addOn)?") : L("Użyć dodatku \(addOn)?")),
                 own != nil ? input : input.isEmpty ? action : action == "skrypt" ? input : "\(action)\n\(input)", nil

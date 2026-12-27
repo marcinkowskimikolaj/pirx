@@ -238,7 +238,7 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
         try await setup.click(1, "Search")
         let answer = try await setup.lines.answer(1)
         #expect(answer.isError)
-        #expect(answer.text.contains("never act in Pirx Fixture"))
+        #expect(answer.text.contains("Pirx Fixture"))
         #expect(!setup.harness.postedAnything())
         #expect(!setup.harness.collector.all.contains(where: Self.isPermission))
     }

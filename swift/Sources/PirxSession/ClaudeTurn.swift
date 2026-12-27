@@ -568,6 +568,8 @@ extension RealSession {
             return await waitForText(call, turn: turn)
         case .handOver:
             return await handOver(call)
+        case .chooseFile:
+            return await chooseFile(call, turn: turn)
         case .begin:
             return ClaudeTurn.over
         case .accounts:
@@ -779,6 +781,7 @@ extension RealSession {
             }
             turn.steps.append(Step(title: L("Ustaw „\(element.label)” na \(value)"), status: .completed))
             send(.stepsUpdated(turn.steps))
+            actionLog.record(ActionLogEntry(request: withLoggedText(), action: "set", target: "\(element.label): \(value)", app: control.place.app, result: "done"))
             var reply = AgentReply("Set to \(value).")
             guard readsAfter else { return reply }
             try? await Task.sleep(for: .milliseconds(80))

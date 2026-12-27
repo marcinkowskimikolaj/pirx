@@ -248,7 +248,7 @@ extension RealSession {
             while !Task.isCancelled { try? await Task.sleep(for: .seconds(3600)) }
             agentMemories.forget(call.session, memory)
             return AgentReply("")
-        case .consent, .show, .script, .select, .set, .steps, .wait, .files, .watch, .begin, .done, .handOver, .accounts, .signIn, .newAccount, .confirm, .mail:
+        case .consent, .show, .script, .select, .set, .steps, .wait, .files, .watch, .begin, .done, .handOver, .chooseFile, .accounts, .signIn, .newAccount, .confirm, .mail:
             return AgentReply("Unknown tool", isError: true)
         case .stop:
             return AgentReply(stopAgentTask() ? "Stopped." : "Nothing was running for a coding agent.")
@@ -446,7 +446,7 @@ extension RealSession {
             plan = [.drag(lines: lines, on: element)]
         case .open:
             (title, plan) = try opening(call)
-        case .look, .screenshot, .stop, .connect, .consent, .show, .script, .select, .set, .steps, .wait, .files, .watch, .begin, .done, .handOver, .accounts, .signIn, .newAccount, .confirm, .mail:
+        case .look, .screenshot, .stop, .connect, .consent, .show, .script, .select, .set, .steps, .wait, .files, .watch, .begin, .done, .handOver, .chooseFile, .accounts, .signIn, .newAccount, .confirm, .mail:
             throw Refusal("Nothing to do.")
         }
         let task = AgentTask(

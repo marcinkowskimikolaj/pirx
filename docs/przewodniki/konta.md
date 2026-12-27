@@ -49,7 +49,7 @@ Konta działają z Claude, Codexem i własnym modelem, a także w sesji [Claude 
 
 ## Czego pilnuje
 
-- Hasło trafia tylko na stronę, do której należy konto, i tylko przez HTTPS.
+- Hasło trafia tylko na stronę, do której należy konto, i tylko przez HTTPS. Wyjątkiem jest strona na tym Macu, na przykład `localhost`, gdy ją budujesz.
 - Tekst okna, zanim zobaczy go model, traci wszystko, co jest w sejfie. Zrzut strony, która pokazuje hasło, nie wychodzi.
 - Pirx nie wkleja hasła ze schowka, a skopiowane przez agenta od razu z niego usuwa.
 - Kod z maila bierze tylko z wiadomości od strony, która o niego prosi, i nie starszej niż 15 minut.

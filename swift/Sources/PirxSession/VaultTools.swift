@@ -84,6 +84,8 @@ extension RealSession {
     private struct Form {
         var pid: Int32, app: String
         var fields: [(element: Element, host: String)] = []
+        /// It has fields, but sends what is in them in the open.
+        var isOpen = false
         var passwords: [Element] { fields.map(\.element).filter { $0.role == SECURE_TEXT_ROLE } }
         var texts: [Element] { fields.map(\.element).filter { $0.role != SECURE_TEXT_ROLE } }
 
@@ -97,8 +99,8 @@ extension RealSession {
         var code: Element? { texts.first { $0.label.contains(/\b(code|kod|kodu|otp|pin|passcode)\b|jednoraz|weryfik|verif/.ignoresCase()) } ?? (texts.count == 1 && passwords.isEmpty ? texts.first : nil) }
     }
 
-    /// The pages of the tests are on this Mac and have no certificate.
-    private static let isTest = ProcessInfo.processInfo.environment["PIRX_DANE"] != nil
+    /// A page on this Mac, such as one somebody is building, has no certificate and needs none.
+    private static let thisMac: Set<String> = ["localhost", "127.0.0.1", "::1"]
 
     private func form(of call: AgentCall) async -> Form? {
         guard let place = agentMemories.memory(of: call.session).place else { return nil }
@@ -109,7 +111,11 @@ extension RealSession {
         guard let screen = await readWindow(TargetInfo(appName: app, pid: pid)) else { return nil }
         var form = Form(pid: pid, app: app)
         for case .control(let element, _) in screen.reading.items where fieldRoles.contains(element.role) || element.role == SECURE_TEXT_ROLE {
-            guard let ref = element.ref, let url = pageAddress(around: ref), let host = url.host(), url.scheme == "https" || Self.isTest && host == "localhost" else { continue }
+            guard let ref = element.ref, let url = pageAddress(around: ref), let host = url.host() else { continue }
+            guard url.scheme == "https" || Self.thisMac.contains(host) else {
+                form.isOpen = true
+                continue
+            }
             // Safari calls a field for a password a text field like any other, and only its kind says what it is.
             var element = element
             if isSecureField(role: element.role, subrole: TargetReader.text(ref.element, "AXSubrole")) { element.role = SECURE_TEXT_ROLE }
@@ -176,6 +182,7 @@ extension RealSession {
         let mine = form.fields.filter { Vault.belongs($0.host, to: account.host) }
         guard !mine.isEmpty else {
             let others = Set(form.fields.map(\.host)).sorted().joined(separator: ", ")
+            if others.isEmpty, form.isOpen { return AgentReply("Nothing was filled in: this page is not encrypted, and Pirx gives a password only to an https address. Tell the person.", isError: true) }
             return AgentReply("Nothing was filled in: \(others.isEmpty ? "this page has no field for it" : "this page is \(others)"), and the account is for \(account.host). Pirx gives a password to no other site.", isError: true)
         }
         var here = form

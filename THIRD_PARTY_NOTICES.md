@@ -12,6 +12,7 @@ Written anew for Pirx after reading these projects. All are MIT.
 | [yabai](https://github.com/koekeishiya/yabai) (Åsmund Vikane) | telling a window that it has the keyboard without raising it |
 | [Hush](https://github.com/OgnjenAdzic28/hush) (Ognjen Adzic), [FreeSky](https://github.com/xdlkc/freesky) (Evan Zhang), [Trope CUA](https://github.com/tropeai/trope-cua) (Victor Vannara) | what Safari and Chrome need to take events in the background |
 | [OpenSkydive](https://github.com/Mars-CRM-Agent/OpenSkydive) | giving the front back when an app takes it |
+| [OpenComputerUse](https://github.com/IAmJSD/OpenComputerUse) (Astrid Gealer) | answering the window for choosing a file while the app stays behind |
 | [OpenClicky](https://github.com/prasanthsasikumar/openclicky) (Prasanth Sasikumar), [TipTour](https://github.com/milind-soni/tiptour-macos) (Milind Soni) | guides that go on when the person has clicked |
 
 ## The model on this Mac

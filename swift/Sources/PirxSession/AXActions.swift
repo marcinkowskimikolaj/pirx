@@ -40,6 +40,16 @@ public enum AXActions {
     private static func children(_ element: AXUIElement) -> [AXUIElement] { read(element, kAXChildrenAttribute as String) as? [AXUIElement] ?? [] }
 
     static func exists(_ ref: AXRef) -> Bool { ref.isAlive }
+    /// The window a sheet hangs on.
+    static func window(under sheet: AXRef) -> AXRef? {
+        var element = sheet.element
+        for _ in 0..<4 {
+            guard let above = read(element, kAXParentAttribute as String), CFGetTypeID(above) == AXUIElementGetTypeID() else { return nil }
+            element = unsafeDowncast(above, to: AXUIElement.self)
+            if TargetReader.text(element, "AXRole") == "AXWindow" { return AXRef(element) }
+        }
+        return nil
+    }
     /// Whether a tab is the one its window shows.
     static func isShown(_ tab: AXRef) -> Bool { (read(tab.element, kAXValueAttribute as String) as? NSNumber)?.boolValue == true }
 

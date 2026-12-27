@@ -21,3 +21,5 @@ Pirx does these at once, without asking the model.
 ## Files
 
 "Find and open the rental agreement" looks for the name in your folders and in the cloud. Pirx does not open programs, scripts or installers; that is left to you. The first time macOS may ask about access to your Documents.
+
+"Attach the rental agreement to this mail" and "save this as Report in Documents" work in the window for choosing a file too. Pirx types the path there and presses the button while you work in another app. It never picks hidden files or the settings of programs.

@@ -2,7 +2,7 @@
 
 [Po polsku](../mcp.md)
 
-Pirx works on its own, with its own field for requests. It also has an MCP server inside. Plug it into Claude Code, Codex or another AI, and Pirx works straight from your conversation: you write as usual, and the AI reaches for its 23 tools by itself. MCP (Model Context Protocol) is the common way for AI programs to use other programs.
+Pirx works on its own, with its own field for requests. It also has an MCP server inside. Plug it into Claude Code, Codex or another AI, and Pirx works straight from your conversation: you write as usual, and the AI reaches for its 24 tools by itself. MCP (Model Context Protocol) is the common way for AI programs to use other programs.
 
 ![Claude Code, Codex, the Claude app and other MCP clients connect to Pirx, and Pirx works in the browser, System Settings, Apple apps and your other apps](../obrazy/mcp-mapa.en.png)
 
@@ -73,6 +73,7 @@ It is a local (stdio) server. It opens no network port and needs no key and no a
 | Tool | What it does | Read-only |
 |---|---|---|
 | `files` | finds files by name | yes |
+| `choose_file` | picks a file in the window that asks for one, or saves under a name, also in the background |  |
 | `show` | marks a place on the screen with a note; changes nothing | yes |
 | `hand_over` | hands you a step only you may do | yes |
 | `done` | ends the work and shows the result | yes |

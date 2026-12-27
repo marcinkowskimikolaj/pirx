@@ -26,11 +26,12 @@ Przewodniki: [Pierwsze pięć minut](start.md), [Codzienne drobiazgi](przewodnik
 | **Zrzut i blokada ekranu.** | „zrób zrzut ekranu”, „zablokuj ekran” | Obrazek ląduje na Biurku. Blokada to systemowy skrót ⌃⌘Q. |
 | **Schowek.** Bierze z niego tekst i oddaje do niego wynik. | „Przetłumacz to, co mam w schowku”, „Podsumuj tę stronę i daj do schowka” | Pirx czyta schowek tylko wtedy, gdy polecenie o nim mówi. Pomija to, co menedżer haseł oznaczył jako tajne. |
 | **Pliki po nazwie.** Znajduje i otwiera dokument. | „Znajdź i otwórz umowę najmu” | Szuka w Spotlight oraz w folderach domowych i w chmurze. Programów, skryptów i instalatorów nie otwiera. |
+| **Załączniki i zapisywanie.** Wskazuje plik w oknie wyboru i zapisuje pod podaną nazwą, także w tle. | „Załącz do tego maila umowę najmu”, „Zapisz to jako Raport w Dokumentach” | macOS rysuje takie okno w osobnym programie. Pirx wpisuje w nim ścieżkę i naciska przycisk, a aplikacja zostaje pod spodem. Plików ukrytych i ustawień programów nie wybiera. |
 | **Dopowiedzenie w trakcie.** Zmienia albo uzupełnia trwające polecenie. | ⌥ Spacja w trakcie pracy albo **Dopowiedz** | Kroki czekają na koniec pisania, a zaplanowane wcześniej przepadają. |
 | **Zatrzymanie i wznowienie.** | Esc albo **Zatrzymaj**; po przejęciu myszy **Wznów** | Pirx odróżnia Twoje ruchy od swoich. Gdy ruszysz myszą albo zaczniesz pisać w jego aplikacji, robi przerwę. |
 | **Cofnięcie ostatniego kroku.** | **Cofnij** przy odpowiedzi | Pojawia się po wpisaniu tekstu, zamknięciu karty i przeniesieniu do Kosza. Pirx używa skrótu cofania tej aplikacji. |
 | **Poprzednie polecenia strzałką.** | strzałka w górę w polu | Pole pamięta polecenia od uruchomienia Pirxa. |
-| **Ostatnio zrobione.** Lista poleceń z wynikiem i godziną. | **Start › Ostatnio zrobione**; kliknięcie wstawia polecenie do pola | Dziennik kroków leży w pliku na tym Macu, 30 dni. **Wyczyść** usuwa go od razu, a **Zgody › Historia poleceń** ustala, jak długo zostaje i czy w ogóle powstaje. |
+| **Ostatnio zrobione.** Lista poleceń i pracy Claude Code oraz Codexa, z wynikiem i godziną. | **Start › Ostatnio zrobione**; strzałka pokazuje kroki, kliknięcie polecenia wstawia je do pola | Dziennik kroków leży w pliku na tym Macu, 30 dni. **Wyczyść** usuwa go od razu, a **Zgody › Historia poleceń** ustala, jak długo zostaje i czy w ogóle powstaje. |
 | **Rozmowa.** Kolejne polecenie może nawiązywać do poprzedniego. | wpisz odpowiedź pod wynikiem; od zera: menu ikony › **Nowa rozmowa** | Model pamięta poprzednie polecenia. Po 15 minutach przerwy zaczyna od nowa. |
 
 ## Praca w tle

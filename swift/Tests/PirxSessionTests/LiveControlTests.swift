@@ -920,7 +920,7 @@ private final class OpenedAddresses: @unchecked Sendable {
         harness.tap.refuseStart = true
         harness.enableLive()
         try await harness.collector.waitUntil { events in
-            events.contains { if case let .statusText(t) = $0 { t.contains("Input Monitoring") } else { false } }
+            events.contains { if case let .statusText(t) = $0 { t.contains("Dostępność") } else { false } }
         }
         #expect(harness.session.snapshot.policy == .ask)
         // Asking needs the tap as well: it proves the answer.

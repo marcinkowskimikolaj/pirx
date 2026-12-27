@@ -79,9 +79,9 @@ There is no second model in between, so nothing of the conversation is lost.
 | **Windows** | `look` `open` `wait` `screenshot` |
 | **Clicking and typing** | `steps` `click` `type` `set` `press` `select` `move` `scroll` `draw` `script` |
 | **Accounts, passwords unseen** | `accounts` `sign_in` `new_account` `confirm` `mail` |
-| **Help** | `files` `show` `hand_over` `done` |
+| **Help** | `files` `choose_file` `show` `hand_over` `done` |
 
-That is 23 tools. The server is local: no key, no account, no network port. [What each tool does, other MCP clients](docs/en/mcp.md) · [Everything about connecting your AI](docs/en/claude-code-codex.md)
+That is 24 tools. The server is local: no key, no account, no network port. [What each tool does, other MCP clients](docs/en/mcp.md) · [Everything about connecting your AI](docs/en/claude-code-codex.md)
 
 ## Install
 
