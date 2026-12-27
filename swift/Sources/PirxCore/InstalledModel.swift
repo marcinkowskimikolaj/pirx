@@ -18,15 +18,12 @@ public struct InstalledModel: Codable, Equatable, Sendable {
     public var url: String
     public var sha256: String
     public var bytes: Int64
-    /// Each model weighs a yes differently. nil: `SECOND_OPINION_THRESHOLD`.
-    public var secondOpinionThreshold: Double?
 
-    public init(version: String, url: String, sha256: String, bytes: Int64, secondOpinionThreshold: Double? = nil) {
+    public init(version: String, url: String, sha256: String, bytes: Int64) {
         self.version = version
         self.url = url
         self.sha256 = sha256
         self.bytes = bytes
-        self.secondOpinionThreshold = secondOpinionThreshold
     }
 
     /// 1.10 comes after 1.9.

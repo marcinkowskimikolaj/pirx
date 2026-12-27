@@ -809,10 +809,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// True when an action may be performed, if need be after asking.
     private var canAct: Bool { actingPolicy != .showOnly }
 
-    /// False when the person turned every confirmation off.
-    /// That choice was made for the person's own requests, not for an agent's.
-    private func confirms(_ active: ActiveRequest) -> Bool { actingPolicy != .neverAsk || active.isGuided }
-
     func send(_ event: SessionEvent) {
         if case .inputLevel = event {} else { agentBox.value?.note(event) }
         session?.send(event)
@@ -833,7 +829,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         KeyboardLayout.shared.startObserving()
         // Asking installs the tap when there is something to ask about: a
         // new user has not granted anything yet.
-        if actingPolicy.actsEverywhere, !configureLiveTap() {
+        if actingPolicy == .always, !configureLiveTap() {
             refuseAlways()
         } else {
             send(.actingPolicy(actingPolicy))
@@ -867,7 +863,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             return policy == .showOnly ? requestStopLocked() : nil
         }
         switch policy {
-        case .always, .neverAsk:
+        case .always:
             if configureLiveTap() {
                 send(.actingPolicy(policy))
             } else {
@@ -2295,11 +2291,11 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     @discardableResult
     public func stopAgentTask() -> Bool { stopAgentTask(nil) }
 
-    /// After a change of the settings: a step that runs under older limits
+    /// After a change of the settings: a step that is not allowed any more
     /// ends, also when it waits for an answer.
     public func stopAgentTask(unlessAllowedBy settings: AgentSettings) {
         guard let agent = withLock({ request })?.agent else { return }
-        if settings.access == .look || settings.limits(for: agent.client) != agent.limits { stopAgentTask(agent) }
+        if settings.access == .look { stopAgentTask(agent) }
     }
 
     @discardableResult
@@ -2431,7 +2427,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     ) -> String? {
         guard active.isGuided else { return nil }
         // The time can run out while a question waits.
-        if active.agent?.limits.hasEnded() == true { return AgentLimits.endedMessage }
         guard let app = permissionApp(for: action, expectedName: appName, expectedPid: pid) else { return nil }
         if isOffLimitsForAgents(name: app.name, bundleId: app.bundleId) {
             return "Coding agents can\u{2019}t use \(app.name) through Pirx."
@@ -2440,35 +2435,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             return "This pane gives rights or guards accounts, so only the person changes it. "
                 + (guest == nil ? "Mark the place with `show` and say what to do there." : "Bring it to them with `hand_over`, tell them what to do and why, and wait for their word.")
         }
-        guard let agent = active.agent else { return nil }
-        return agent.limits.permits(bundleId: app.bundleId) ? nil : agent.limits.appRefusal
-    }
-
-    /// Why the person should be asked about a step the rules let through; nil
-    /// when the model sees nothing in it. It can only add a question. Without
-    /// an answer from it the person is asked too: a check that is switched on
-    /// must not be left out without a word.
-    private func doubt(about action: PlannedAction, agent: AgentTask, appName: String, pid: Int32) async -> String? {
-        // What is not asked about needs no look at the window.
-        guard agentStepContext(action, app: appName) != nil else { return nil }
-        var target = TargetInfo(appName: appName, pid: pid)
-        var items: [WindowItem] = []
-        var app = appName
-        if case .openURL = action {
-            app = permissionApp(for: action, expectedName: appName, expectedPid: pid)?.name ?? appName
-        } else {
-            target.location = targetOverride == nil ? TargetReader.windowTitle(pid: pid) : targetOverride?.location
-            items = await readWindow(target)?.reading.items ?? []
-        }
-        guard let context = agentStepContext(
-            action, app: app, window: target.location, items: items, earlier: agent.memory.earlier
-        ) else { return nil }
-        guard let model = await readyModel(),
-            let score = try? modelWork.withLock({ try secondOpinion(context, model: model) })
-        else { return "Pirx\u{2019}s second opinion on this step is not available, so it asks you." }
-        let threshold = InstalledModel.load(from: modelsRoot)?.secondOpinionThreshold ?? SECOND_OPINION_THRESHOLD
-        return score >= threshold
-            ? "Pirx is not sure this step is harmless. It may spend, send, delete or change something." : nil
+        return nil
     }
 
     func agentTarget() async -> TargetInfo {
@@ -2808,7 +2775,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 break
             }
         }
-        if !confirms(active) { decision.needsConfirmation = false }
         // First: a question nobody gets to see must not wait for an answer.
         if checkCancelled() { return }
         if case .ask(let question)? = decision.actions.first {
@@ -2898,7 +2864,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 await handleLiveOutcome(.blocked(refusal), active: active)
                 return
             }
-            if confirms(active), decision.needsConfirmation || cascadeIrreversible {
+            if decision.needsConfirmation || cascadeIrreversible {
                 active.withLock {
                     $0.pendingConfirm = true
                     $0.confirmationIrreversible = cascadeIrreversible
@@ -3542,7 +3508,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         if app.bundleId != nil, active.agent?.memory.allows(app.key) == true { return true }
         if guest?.worksAlone == true { return true }
         if active.agent?.asksForEachApp == true { return false }
-        if actingPolicy.actsEverywhere { return true }
+        if actingPolicy == .always { return true }
         return app.bundleId.map { liveSettings.allowedApps[$0] != nil } ?? false
     }
 
@@ -3698,29 +3664,14 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             let approved = active.withLock { $0.approvedIndex == index }
             let confirmed = approved ? active.withLock { $0.approvedBy } : nil
             if confirmed != nil { guest?.noteYes(to: action, in: bundleIdentifier(pid: expectedPid)) }
-            var doubt: String?
-            if !approved, !irreversible, !prefConfirm, let agent = active.agent, agent.asksSecondOpinion {
-                doubt = await self.doubt(about: action, agent: agent, appName: expectedName, pid: expectedPid)
-                // Loading the model can take a while.
-                let after = active.withLock {
-                    (paused: $0.paused, cancelled: $0.cancelled.isSet, generation: $0.executionGeneration)
-                }
-                if after.generation != generation { return .superseded }
-                if after.cancelled { return .stopped }
-                if after.paused { return .paused }
-                if let refusal = agentRefusal(action, active: active, appName: expectedName, pid: expectedPid) {
-                    return .blocked(refusal)
-                }
-            }
-            if confirms(active), !approved, irreversible || prefConfirm || doubt != nil {
-                var details = liveConfirmationDetails(
+            if !approved, irreversible || prefConfirm {
+                let details = liveConfirmationDetails(
                     action, appName: expectedName,
                     showsText: showsTypedText(active, app: expectedName, pid: expectedPid)
                 )
-                details.doubt = doubt
                 active.withLock {
                     $0.pendingConfirm = true
-                    $0.confirmationIrreversible = irreversible || doubt != nil
+                    $0.confirmationIrreversible = irreversible
                     $0.hardwareProof = nil
                     $0.confirmationGeneration += 1
                     $0.executing = false
@@ -4176,11 +4127,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         return nil
     }
 
-    /// Whether an agent may hear about this app: it is on the agent's list, if
-    /// there is one, and does not hold passwords.
-    func mayName(_ app: String?, pid: Int32, to limits: AgentLimits) -> Bool {
-        let bundleId = bundleIdentifier(pid: pid)
-        return limits.permits(bundleId: bundleId) && !keepsSecrets(name: app, bundleId: bundleId)
+    /// Whether an agent may hear about this app: it does not hold passwords.
+    func mayName(_ app: String?, pid: Int32) -> Bool {
+        !keepsSecrets(name: app, bundleId: bundleIdentifier(pid: pid))
     }
 
     /// A real click or scroll goes to whatever is on top. Pressing through
@@ -4200,7 +4149,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 point, pid: pid_t(pid), element: element, ownPid: ownPid, includingMenus: agent != nil || runningClaudeTurn != nil
             ) : nil)
         else { return nil }
-        let isNamed = agent.map { mayName(app.name, pid: app.pid, to: $0.limits) } ?? true
+        let isNamed = agent == nil || mayName(app.name, pid: app.pid)
         return LivePostResult(
             ok: false,
             message: "\(isNamed ? app.name : "Another app") covers the place to \(verb). Move its window aside, then ask again."
@@ -4493,7 +4442,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                         ?? (liveAX ? AXActions.controlOver(element, at: start, pid: pid_t(pid)) : nil) {
                         let app = NSRunningApplication(processIdentifier: other.pid)?.localizedName
                         let isNamed = other.pid == pid
-                            || active.agent.map { mayName(app, pid: other.pid, to: $0.limits) } ?? true
+                            || active.agent == nil || mayName(app, pid: other.pid)
                         let name = isNamed ? "\u{201C}\(other.name)\u{201D}" : "another control"
                         return LivePostResult(ok: false, message: "a line starts on \(name): keep away from it")
                     }
@@ -5004,7 +4953,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         }
         send(.proposedAction(ProposedAction(
             action: first, p: decision.p, stage: decision.stage,
-            needsConfirmation: confirms(active) && decision.needsConfirmation
+            needsConfirmation: decision.needsConfirmation
         )), for: active)
         send(.statusText(actionSummary(first)))
         return nil
@@ -5130,7 +5079,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             turn.beginReplay()
             // The loop below does the steps this asks for.
             Task.detached { [self] in
-                let settings = AgentSettings(isOn: true, access: .act, asksForEachApp: false, takesPictures: true, asksSecondOpinion: false)
+                let settings = AgentSettings(isOn: true, access: .act, asksForEachApp: false, takesPictures: true)
                 turn.put(.replayed(done: await replay(recipe, turn: turn, settings: settings)))
             }
             return await nextClaudeStep(active, turn: turn)

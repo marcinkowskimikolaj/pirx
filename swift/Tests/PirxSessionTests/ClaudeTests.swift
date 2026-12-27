@@ -304,9 +304,9 @@ enum Kind: String, CaseIterable, Sendable { case claude, codex, api }
         setup.harness.session.cancelCurrentRequest()
     }
 
-    @Test("Wyślij waits for a real click, whatever the policy", arguments: [ActingPolicy.always, .neverAsk])
-    func sendingAsks(policy: ActingPolicy) async throws {
-        let setup = try Setup(policy: policy)
+    @Test("Wyślij waits for a real click, whatever the policy")
+    func sendingAsks() async throws {
+        let setup = try Setup(policy: .always)
         setup.harness.driver.submitRequest("klik Wyślij; gotowe")
         try await setup.wait(Self.isConfirm)
         #expect(!setup.harness.postedAnything())
@@ -461,7 +461,7 @@ enum Kind: String, CaseIterable, Sendable { case claude, codex, api }
 
     @Test("A batch stops at the first step that fails, and a risky one in it still asks")
     func batches() async throws {
-        let setup = try Setup(policy: .neverAsk), driver = setup.harness.driver, token = setup.brain.token
+        let setup = try Setup(policy: .always), driver = setup.harness.driver, token = setup.brain.token
         driver.submitRequest("czekaj")
         for _ in 0..<300 where !driver.brainIsAsking || driver.runningClaudeTurn == nil { try await Task.sleep(for: .milliseconds(10)) }
         var look = AgentCall(tool: .look, client: "", session: token)

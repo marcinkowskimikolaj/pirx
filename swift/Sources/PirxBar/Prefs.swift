@@ -165,7 +165,7 @@ struct Prefs {
     var hasChosenAgents: Bool { text("agents") != nil }
     var agentSettings: AgentSettings {
         var settings = AgentSettings()
-        (settings.isOn, settings.access, settings.asksSecondOpinion) = (agents != .off, agents == .look ? .look : .act, false)
+        (settings.isOn, settings.access) = (agents != .off, agents == .look ? .look : .act)
         return settings
     }
 

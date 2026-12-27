@@ -107,20 +107,8 @@ import Testing
         try await ask(harness, "Search", count: 2)
     }
 
-    @Test("Never ask: a risky click runs with no question; allowing all apps still asks")
-    func neverAsk() async throws {
-        let harness = try makeHarness()
-        harness.driver.confirmRoutineActions = true
-        harness.driver.setActingPolicy(.neverAsk)
-        #expect(harness.driver.liveSettings.policy == .neverAsk)
-        harness.driver.submitRequest("Click Move to Trash")
-        try await harness.collector.waitUntil { _ in responses(harness).count == 1 }
-        #expect(responses(harness) == [.completed])
-        #expect(harness.postedAnything())
-        #expect(harness.collector.all.lastProposedAction()?.needsConfirmation == false)
-        #expect(confirmations(harness) == 0)
-        #expect(questions(harness).isEmpty)
-
+    @Test("Allowing all apps still asks before a risky click")
+    func allAppsStillAsk() async throws {
         let asking = try makeHarness()
         asking.driver.setActingPolicy(.always)
         asking.driver.submitRequest("Click Move to Trash")
@@ -134,11 +122,11 @@ import Testing
         func stop() {}
     }
 
-    @Test("Never ask still needs the way to take over")
-    func neverAskWithoutTap() async throws {
+    @Test("Working without questions still needs the way to take over")
+    func alwaysWithoutTap() async throws {
         let harness = try makeHarness()
         harness.driver.eventTapOverride = RefusedTap()
-        harness.driver.setActingPolicy(.neverAsk)
+        harness.driver.setActingPolicy(.always)
         #expect(harness.driver.actingPolicy == .ask)
     }
 
@@ -216,7 +204,7 @@ import Testing
 
     @Test("A blocked app is left alone under every policy, also when it is allowed")
     func blockedApp() async throws {
-        for policy in [ActingPolicy.ask, .always, .neverAsk] {
+        for policy in [ActingPolicy.ask, .always] {
             for request in ["Search", "Click Move to Trash"] {
                 let harness = try makeHarness()
                 harness.driver.liveSettings.blockApp(bundleId: "Test.Fixture", name: "Pirx Fixture")
@@ -252,7 +240,7 @@ import Testing
             return LiveOpenedApp(ok: true, pid: 7, message: "opened")
         }
         harness.driver.liveSettings.blockApp(bundleId: "com.apple.Safari", name: "Safari")
-        harness.driver.setActingPolicy(.neverAsk)
+        harness.driver.setActingPolicy(.always)
         harness.driver.submitRequest("open Safari and type hello")
         try await harness.collector.waitUntil { $0.lastResponse() != nil }
         #expect(opened.current.pid != 7)

@@ -54,13 +54,6 @@ final class AgentMemory: @unchecked Sendable {
         set { withLock { isConnected = newValue } }
     }
 
-    /// The last things the agent did, oldest first.
-    var earlier: [String] { withLock { steps } }
-
-    func note(_ step: String) {
-        withLock { if steps.last != step { steps = (steps + [step]).suffix(4) } }
-    }
-
     func allows(_ app: String) -> Bool { withLock { allowed.contains(app) } }
 
     /// Holds until the agent disconnects, so not for one that never connected.

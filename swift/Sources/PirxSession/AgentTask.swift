@@ -26,33 +26,14 @@ public struct AgentSettings: Equatable, Sendable {
     /// Agents may get pictures of windows, not only their text.
     public var takesPictures = false
 
-    /// The local model looks at steps the rules let through, and can have the
-    /// person asked.
-    public var asksSecondOpinion = true
-
-    /// By the name an agent is shown with. Narrower than the rest, never wider.
-    public private(set) var limits: [String: AgentLimits] = [:]
-
-    public func limits(for client: String) -> AgentLimits {
-        limits[AgentCall.shownName(client)] ?? AgentLimits()
-    }
-
-    public mutating func setLimits(_ new: AgentLimits, for client: String) {
-        limits[AgentCall.shownName(client)] = new.isEmpty ? nil : new
-    }
-
-    private static let limitsKey = "pirx.agentLimits"
-    private static let opinionKey = "pirx.agentSecondOpinion"
     private static let picturesKey = "pirx.agentPictures"
     private static let onKey = "pirx.agents"
     private static let accessKey = "pirx.agentAccess"
     private static let asksKey = "pirx.agentsAskForEachApp"
 
     public init(
-        isOn: Bool = false, access: Access = .act, asksForEachApp: Bool = true, takesPictures: Bool = false,
-        asksSecondOpinion: Bool = true
+        isOn: Bool = false, access: Access = .act, asksForEachApp: Bool = true, takesPictures: Bool = false
     ) {
-        self.asksSecondOpinion = asksSecondOpinion
         self.takesPictures = takesPictures
         self.isOn = isOn
         self.access = access
@@ -60,36 +41,20 @@ public struct AgentSettings: Equatable, Sendable {
     }
 
     public static func load(from defaults: UserDefaults = .standard) -> AgentSettings {
-        var settings = AgentSettings(
+        AgentSettings(
             isOn: defaults.bool(forKey: onKey),
             // Something unknown must not come out as the wider one.
             access: defaults.string(forKey: accessKey).map { Access(rawValue: $0) ?? .look } ?? .act,
             asksForEachApp: defaults.object(forKey: asksKey) as? Bool ?? true,
-            takesPictures: defaults.bool(forKey: picturesKey),
-            asksSecondOpinion: defaults.object(forKey: opinionKey) as? Bool ?? true
+            takesPictures: defaults.bool(forKey: picturesKey)
         )
-        if let stored = defaults.object(forKey: limitsKey) {
-            if let data = stored as? Data, let limits = try? JSONDecoder().decode([String: AgentLimits].self, from: data) {
-                settings.limits = limits
-            } else {
-                // Limits that cannot be read must not be gone without a word.
-                settings.isOn = false
-            }
-        }
-        return settings
     }
 
     public func save(to defaults: UserDefaults = .standard) {
         defaults.set(isOn, forKey: Self.onKey)
         defaults.set(access.rawValue, forKey: Self.accessKey)
         defaults.set(takesPictures, forKey: Self.picturesKey)
-        defaults.set(asksSecondOpinion, forKey: Self.opinionKey)
         defaults.set(asksForEachApp, forKey: Self.asksKey)
-        if limits.isEmpty {
-            defaults.removeObject(forKey: Self.limitsKey)
-        } else if let data = try? JSONEncoder().encode(limits) {
-            defaults.set(data, forKey: Self.limitsKey)
-        }
     }
 }
 
@@ -97,8 +62,6 @@ public struct AgentSettings: Equatable, Sendable {
 final class AgentTask: @unchecked Sendable {
     let client: String
     let asksForEachApp: Bool
-    let limits: AgentLimits
-    let asksSecondOpinion: Bool
     /// The step in words, for the person.
     let title: String
     let plan: [PlannedAction]
@@ -123,7 +86,7 @@ final class AgentTask: @unchecked Sendable {
     private var early: AgentReply?
 
     init(
-        client: String, asksForEachApp: Bool, limits: AgentLimits, asksSecondOpinion: Bool, title: String, plan: [PlannedAction], target: TargetInfo,
+        client: String, asksForEachApp: Bool, title: String, plan: [PlannedAction], target: TargetInfo,
         memory: AgentMemory
     ) {
         self.title = title
@@ -131,8 +94,6 @@ final class AgentTask: @unchecked Sendable {
         self.target = target
         self.memory = memory
         self.client = client
-        self.limits = limits
-        self.asksSecondOpinion = asksSecondOpinion
         self.asksForEachApp = asksForEachApp
     }
 
@@ -237,10 +198,6 @@ extension RealSession {
     public func answer(_ call: AgentCall, settings: AgentSettings) async -> AgentReply {
         guard settings.isOn else { return AgentReply("Coding agents are turned off in Pirx.", isError: true) }
         let memory = agentMemories.memory(of: call.session)
-        let limits = settings.limits(for: call.client)
-        if limits.hasEnded(), call.tool != .connect, call.tool != .stop {
-            return AgentReply(AgentLimits.endedMessage, isError: true)
-        }
         switch call.tool {
         case .connect:
             // Open as long as the agent is there; hanging up cancels this.
@@ -253,21 +210,21 @@ extension RealSession {
         case .stop:
             return AgentReply(stopAgentTask() ? "Stopped." : "Nothing was running for a coding agent.")
         case .look:
-            let reply = await look(at: call.app, find: call.find, all: call.all == true, memory: memory, limits: limits)
+            let reply = await look(at: call.app, find: call.find, all: call.all == true, memory: memory)
             // It can be in a part of a list that is scrolled away.
             guard call.find != nil, call.all != true, reply.text.contains("Nothing in this window says") else { return reply }
-            return await look(at: call.app, find: call.find, all: true, memory: memory, limits: limits)
+            return await look(at: call.app, find: call.find, all: true, memory: memory)
         case .screenshot:
             guard settings.takesPictures else {
                 return AgentReply(
                     "Pictures are turned off. The person can turn them on in Pirx, Settings \u{203A} Agents.", isError: true
                 )
             }
-            return await picture(of: call.app, limits: limits)
+            return await picture(of: call.app)
         case .click, .type, .press, .scroll, .drag, .open:
-            guard settings.access == .act, !limits.readsOnly else {
+            guard settings.access == .act else {
                 return AgentReply(
-                    "The person lets \(limits.readsOnly ? "this agent" : "coding agents") read the screen only (Pirx, Settings \u{203A} Agents).", isError: true
+                    "The person lets coding agents read the screen only (Pirx, Settings \u{203A} Agents).", isError: true
                 )
             }
             guard call.tool == .open && opensBehind || !isSystemPromptShowing() else { return AgentReply(promptNotice, isError: true) }
@@ -279,7 +236,6 @@ extension RealSession {
             }
             var reply = await run(agent)
             reply.what = agent.title
-            if !reply.isError { memory.note(agent.title) }
             return reply
         }
     }
@@ -303,7 +259,7 @@ extension RealSession {
     func withPlace(_ reply: AgentReply, of agent: AgentTask) async -> AgentReply {
         var reply = reply
         let target = await agentTarget()
-        if let place = placeInFront(target, limits: agent.limits) {
+        if let place = placeInFront(target) {
             reply.text += "\n" + place
             agent.memory.place = .init(pid: target.pid, app: target.appName)
         }
@@ -318,10 +274,9 @@ extension RealSession {
     /// What a call asks for, as steps on controls the agent was shown.
     func step(for call: AgentCall, settings: AgentSettings, memory: AgentMemory) async throws -> AgentTask {
         let front = await agentTarget()
-        let limits = settings.limits(for: call.client)
         func inFront(_ place: AgentMemory.Place) throws {
             guard place.pid == front.pid else {
-                throw Refusal("\(place.app) is not in front, \(mayName(front.appName, pid: front.pid, to: limits) ? front.appName : "another app") is. Use `open` to go to \(place.app).")
+                throw Refusal("\(place.app) is not in front, \(mayName(front.appName, pid: front.pid) ? front.appName : "another app") is. Use `open` to go to \(place.app).")
             }
         }
         func control() throws -> Element? {
@@ -450,8 +405,8 @@ extension RealSession {
             throw Refusal("Nothing to do.")
         }
         let task = AgentTask(
-            client: AgentCall.shownName(call.client), asksForEachApp: settings.asksForEachApp, limits: limits,
-            asksSecondOpinion: settings.asksSecondOpinion, title: title, plan: plan, target: front, memory: memory
+            client: AgentCall.shownName(call.client), asksForEachApp: settings.asksForEachApp, title: title, plan: plan,
+            target: front, memory: memory
         )
         (task.gesture, task.drop, task.isRisky, task.selectsItem) = (gesture, drop, call.risky == true, selectsItem)
         return task
@@ -492,28 +447,17 @@ extension RealSession {
     }
 
     /// The app and window in front, as far as an agent may know them.
-    private func placeInFront(_ target: TargetInfo, limits: AgentLimits) -> String? {
+    private func placeInFront(_ target: TargetInfo) -> String? {
         let bundleId = NSRunningApplication(processIdentifier: target.pid)?.bundleIdentifier
         guard target.pid > 0, !keepsSecrets(name: target.appName, bundleId: bundleId) else { return nil }
-        guard limits.permits(bundleId: bundleIdentifier(pid: target.pid)) else {
-            return "In front now: an app this agent may not use."
-        }
         return (behindApp == nil ? "In front now: " : "You work behind the app the person is in, now in: ") + target.appName + (target.location.map { ", window \u{201C}\($0)\u{201D}" } ?? "") + "."
     }
 
     /// The app to read: the one called `name`, or the one in front.
-    private func readable(_ name: String?, front: TargetInfo, limits: AgentLimits) throws -> TargetInfo {
+    private func readable(_ name: String?, front: TargetInfo) throws -> TargetInfo {
         var target = front, isAskedFor = false
         if let name, !name.trimmingCharacters(in: .whitespaces).isEmpty {
-            // Only among the apps the agent may use, so that the answer is the
-            // same whether or not another one is running.
-            let permitted = { [self] (app: NSRunningApplication) in
-                limits.permits(bundleId: bundleIdentifier(pid: app.processIdentifier))
-            }
-            guard let app = Self.runningApp(named: name, where: permitted) else {
-                throw Refusal(limits.lists(name)
-                    ? "No app called \u{201C}\(name.prefix(60))\u{201D} is running." : limits.appRefusal)
-            }
+            guard let app = Self.runningApp(named: name) else { throw Refusal("No app called \u{201C}\(name.prefix(60))\u{201D} is running.") }
             isAskedFor = true
             target = TargetInfo(
                 appName: app.localizedName ?? name, pid: app.processIdentifier,
@@ -522,7 +466,6 @@ extension RealSession {
         }
         let bundleId = NSRunningApplication(processIdentifier: target.pid)?.bundleIdentifier
         guard !SystemPrompts.owns(bundleId: bundleId, name: target.appName) else { throw Refusal(promptNotice) }
-        guard limits.permits(bundleId: bundleIdentifier(pid: target.pid)) else { throw Refusal(limits.appRefusal) }
         guard !keepsSecrets(name: target.appName, bundleId: bundleId) else {
             // An agent that did not ask for this app does not hear that it is in front.
             throw Refusal(isAskedFor
@@ -561,10 +504,10 @@ extension RealSession {
         return CGPoint(x: frame.minX + x * frame.width, y: frame.minY + y * frame.height)
     }
 
-    func picture(of name: String?, limits: AgentLimits) async -> AgentReply {
+    func picture(of name: String?) async -> AgentReply {
         let target: TargetInfo
         do {
-            target = try readable(name, front: await agentTarget(), limits: limits)
+            target = try readable(name, front: await agentTarget())
         } catch {
             return AgentReply((error as? Refusal)?.text ?? "\(error)", isError: true)
         }
@@ -579,11 +522,11 @@ extension RealSession {
         return reply
     }
 
-    private func look(at name: String?, find: String?, all: Bool, memory: AgentMemory, limits: AgentLimits) async -> AgentReply {
+    private func look(at name: String?, find: String?, all: Bool, memory: AgentMemory) async -> AgentReply {
         let front = await agentTarget()
         let target: TargetInfo
         do {
-            target = try readable(name, front: front, limits: limits)
+            target = try readable(name, front: front)
         } catch {
             return AgentReply((error as? Refusal)?.text ?? "\(error)", isError: true)
         }
@@ -595,7 +538,6 @@ extension RealSession {
         let place = AgentMemory.Place(pid: target.pid, app: target.appName)
         memory.place = place
         memory.beginLook()
-        memory.note("Read \(target.appName)")
         var notes = isSystemPromptShowing() ? [promptNotice] : []
         if target.pid != front.pid {
             notes.append(behindApp?.pid == target.pid

@@ -233,7 +233,7 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
 
     @Test("An app the person blocked is blocked for agents, whatever else is allowed")
     func blockedApp() async throws {
-        let setup = try Setup(AgentSettings(isOn: true, asksForEachApp: false), policy: .neverAsk)
+        let setup = try Setup(AgentSettings(isOn: true, asksForEachApp: false), policy: .always)
         setup.harness.driver.liveSettings.blockApp(bundleId: "test.fixture", name: "Pirx Fixture")
         try await setup.click(1, "Search")
         let answer = try await setup.lines.answer(1)
@@ -342,98 +342,9 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
         #expect(!setup.harness.postedAnything())
     }
 
-    private static func limited(_ limits: AgentLimits, client: String = "test-agent") -> AgentSettings {
-        var settings = AgentSettings(isOn: true, asksForEachApp: false)
-        settings.setLimits(limits, for: client)
-        return settings
-    }
-
-    @Test("One agent can be held to reading, and another is not", arguments: [("test-agent", true), ("other", false)])
-    func oneReadsOnly(client: String, isHeld: Bool) async throws {
-        let setup = try Setup(Self.limited(AgentLimits(readsOnly: true), client: client))
-        setup.harness.enableLive()
-        try await setup.click(1, "Search")
-        let answer = try await setup.lines.answer(1)
-        #expect(answer.isError == isHeld, "\(answer.text)")
-        #expect(setup.harness.postedAnything() != isHeld)
-    }
-
-    @Test("An agent whose time is over can neither read nor act")
-    func timeIsOver() async throws {
-        let setup = try Setup(Self.limited(AgentLimits(until: Date().addingTimeInterval(-1))))
-        for (index, line) in [call(1, "look"), call(2, "open", #"{"app":"Safari"}"#), call(3, "screenshot")].enumerated() {
-            setup.relay.receive(line)
-            let answer = try await setup.lines.answer(index + 1)
-            #expect(answer.isError && answer.text.contains("has ended"), "\(answer.text)")
-        }
-        #expect(!setup.harness.postedAnything())
-    }
-
-    @Test("A yes that comes after the time is over does nothing")
-    func timeEndsDuringQuestion() async throws {
-        var settings = Self.limited(AgentLimits(until: Date().addingTimeInterval(1.5)))
-        settings.asksForEachApp = true
-        let setup = try Setup(settings)
-        try await setup.click(1, "Search")
-        try await setup.wait(for: Self.isPermission)
-        try await Task.sleep(for: .milliseconds(1700))
-        setup.click()
-        _ = setup.harness.driver.answerPermission(.once)
-        let answer = try await setup.lines.answer(1)
-        #expect(answer.isError && answer.text.contains("has ended"), "\(answer.text)")
-        #expect(!setup.harness.postedAnything())
-    }
-
-    @Test("An agent reads and works only in the apps on its list", arguments: [true, false])
-    func onlyTheseApps(isListed: Bool) async throws {
-        let apps = isListed ? ["com.example.fixture": "Pirx Fixture"] : ["com.apple.Notes": "Notes"]
-        let setup = try Setup(Self.limited(AgentLimits(apps: apps)))
-        setup.harness.enableLive()
-        setup.harness.driver.appIdentifierProvider = { _ in "com.example.fixture" }
-        setup.relay.receive(call(1, "look"))
-        let look = try await setup.lines.answer(1)
-        #expect(look.isError != isListed, "\(look.text)")
-        guard isListed else {
-            #expect(look.text.contains("only: Notes"))
-            #expect(!look.text.contains("Fixture"))
-            // A page opens in the browser, which is not on the list either.
-            setup.relay.receive(call(2, "open", #"{"url":"https://example.com"}"#))
-            let open = try await setup.lines.answer(2)
-            #expect(open.isError && open.text.contains("only: Notes"), "\(open.text)")
-            #expect(!open.text.contains("Fixture"))
-            #expect(!setup.harness.postedAnything())
-            return
-        }
-        try await setup.click(2, "Search")
-        #expect(try await !setup.lines.answer(2).isError)
-        // On the list is not approved.
-        try await setup.click(3, "Move to Trash")
-        try await setup.wait(for: Self.isConfirm)
-        setup.harness.driver.globalStop()
-        #expect(try await setup.lines.answer(3).isError)
-    }
-
-    // Finder always runs, and "Findings" stands for an app that does not.
-    @Test("Looking at an app does not tell whether one outside the list is running", arguments: [
-        ("Finder", "has not given this agent that app"),
-        ("No Such App", "has not given this agent that app"),
-        ("Findings", "is running"),
-        ("find", "is running"),
-    ])
-    func lookOutsideTheList(name: String, expected: String) async throws {
-        let setup = try Setup(Self.limited(AgentLimits(apps: ["com.example.findings": "Findings"])))
-        setup.harness.driver.appIdentifierProvider = {
-            NSRunningApplication(processIdentifier: $0)?.bundleIdentifier
-        }
-        setup.relay.receive(call(1, "look", "{\"app\":\"\(name)\"}"))
-        let answer = try await setup.lines.answer(1)
-        #expect(answer.isError && answer.text.contains(expected), "\(answer.text)")
-        #expect(!answer.text.contains("Finder"), "\(answer.text)")
-    }
-
-    @Test("An agent can look at a running app on its list, and without a list hears what is not running")
+    @Test("An agent can look at a running app, and hears what is not running")
     func lookOnTheList() async throws {
-        let listed = try Setup(Self.limited(AgentLimits(apps: ["com.apple.finder": "Finder"])))
+        let listed = try Setup(AgentSettings(isOn: true, asksForEachApp: false))
         listed.harness.driver.appIdentifierProvider = {
             NSRunningApplication(processIdentifier: $0)?.bundleIdentifier
         }
@@ -445,11 +356,9 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
         #expect(try await free.lines.answer(1).text.contains("is running"))
     }
 
-    @Test("An agent hears which app covers a control only when that app is on its list", arguments: [true, false])
-    func coveredBy(isListed: Bool) async throws {
-        var apps = ["com.example.fixture": "Pirx Fixture"]
-        if isListed { apps["com.apple.Music"] = "Music" }
-        let setup = try Setup(Self.limited(AgentLimits(apps: apps)))
+    @Test("An agent hears which app covers a control")
+    func coveredBy() async throws {
+        let setup = try Setup(AgentSettings(isOn: true, asksForEachApp: false))
         setup.harness.enableLive()
         setup.harness.driver.appIdentifierProvider = { $0 == 4242 ? "com.example.fixture" : "com.apple.Music" }
         setup.harness.driver.coveringAppProvider = { _ in ("Music", 77) }
@@ -457,7 +366,7 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
         let answer = try await setup.lines.answer(1)
         #expect(answer.isError, "\(answer.text)")
         #expect(answer.text.contains("covers the place to click"), "\(answer.text)")
-        #expect(answer.text.contains("Music") == isListed, "\(answer.text)")
+        #expect(answer.text.contains("Music"), "\(answer.text)")
         #expect(!setup.harness.postedAnything())
     }
 
@@ -473,10 +382,9 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
         #expect(!setup.harness.postedAnything())
     }
 
-    @Test("An agent does not hear that a password manager is in front", arguments: [true, false])
-    func passwordsInFront(hasList: Bool) async throws {
-        let limits = AgentLimits(apps: hasList ? ["com.example.fixture": "Pirx Fixture"] : nil)
-        let setup = try Setup(Self.limited(limits))
+    @Test("An agent does not hear that a password manager is in front")
+    func passwordsInFront() async throws {
+        let setup = try Setup(AgentSettings(isOn: true, asksForEachApp: false))
         setup.harness.enableLive()
         setup.harness.driver.appIdentifierProvider = { $0 == 4242 ? "com.example.fixture" : "com.1password.1password" }
         let id = try await setup.id("Search")
@@ -492,7 +400,7 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
 
     @Test("An agent does not scroll in an app that covers the place", arguments: [true, false])
     func coveredScroll(isCovered: Bool) async throws {
-        let setup = try Setup(Self.limited(AgentLimits(apps: ["com.example.fixture": "Pirx Fixture"])))
+        let setup = try Setup(AgentSettings(isOn: true, asksForEachApp: false))
         setup.harness.enableLive()
         setup.harness.driver.appIdentifierProvider = { $0 == 4242 ? "com.example.fixture" : "com.apple.Music" }
         setup.harness.driver.coveringAppProvider = { _ in isCovered ? ("Music", 77) : nil }
@@ -500,18 +408,15 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
         setup.relay.receive(call(1, "scroll", "{\"id\":\"\(id)\",\"direction\":\"down\"}"))
         let answer = try await setup.lines.answer(1)
         #expect(answer.isError == isCovered, "\(answer.text)")
-        #expect(answer.text.contains("Another app covers the place to scroll") == isCovered, "\(answer.text)")
-        #expect(!answer.text.contains("Music"), "\(answer.text)")
+        #expect(answer.text.contains("Music covers the place to scroll") == isCovered, "\(answer.text)")
         #expect(setup.harness.poster.events.contains { $0.hasPrefix("scroll") } != isCovered)
     }
 
-    @Test("An agent hears what a line starts on only in an app on its list", arguments: [true, false])
+    @Test("An agent hears what a line starts on, but not in an app with passwords", arguments: [true, false])
     func lineOnControl(isListed: Bool) async throws {
-        var apps = ["com.example.fixture": "Pirx Fixture"]
-        if isListed { apps["com.apple.Music"] = "Music" }
-        let setup = try Setup(Self.limited(AgentLimits(apps: apps)))
+        let setup = try Setup(AgentSettings(isOn: true, asksForEachApp: false))
         setup.harness.enableLive()
-        setup.harness.driver.appIdentifierProvider = { $0 == 4242 ? "com.example.fixture" : "com.apple.Music" }
+        setup.harness.driver.appIdentifierProvider = { $0 == 4242 ? "com.example.fixture" : isListed ? "com.apple.Music" : "com.1password.1password" }
         setup.harness.driver.controlOverProvider = { _ in ("Secret Song", 77) }
         let id = try await setup.id("Name Field")
         setup.relay.receive(call(1, "drag", "{\"id\":\"\(id)\",\"lines\":[[[0,0],[1,1]]]}"))
@@ -521,68 +426,15 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
         #expect(!setup.harness.postedAnything())
     }
 
-    @Test("A doubt of the model asks the person, who can only answer with a click", arguments: [0.9, nil])
-    func doubt(p: Double?) async throws {
-        let setup = try Setup(AgentSettings(isOn: true, asksForEachApp: false))
-        setup.harness.enableLive()
-        setup.model.doubt = p
-        try await setup.click(1, "Search")
-        try await setup.wait(for: Self.isConfirm)
-        #expect(setup.harness.session.snapshot.confirmDetails?.doubt != nil)
-        setup.harness.driver.processDecodedFinal("Yes.", decodeMs: 0, started: 0)
-        #expect(!setup.harness.driver.confirmPendingRequest())
-        #expect(!setup.harness.postedAnything())
-        setup.click()
-        #expect(setup.harness.driver.confirmPendingRequest())
-        #expect(try await !setup.lines.answer(1).isError)
-        #expect(setup.harness.postedAnything())
-        // The yes is for this step; it is not asked about again.
-        #expect(setup.model.judged.count == 1)
-    }
-
-    @Test("Without a doubt, or with the second opinion off, nobody is asked", arguments: [true, false])
-    func noDoubt(isOn: Bool) async throws {
-        let setup = try Setup(AgentSettings(isOn: true, asksForEachApp: false, asksSecondOpinion: isOn))
-        setup.harness.enableLive()
-        setup.model.doubt = isOn ? 0 : 1
-        try await setup.click(1, "Search")
-        #expect(try await !setup.lines.answer(1).isError)
-        #expect(setup.model.judged.count == (isOn ? 1 : 0))
-        #expect(!setup.harness.collector.all.contains(where: Self.isConfirm))
-    }
-
-    @Test("The model cannot talk away what the rules ask, and is not asked then")
-    func rulesStand() async throws {
-        let setup = try Setup(AgentSettings(isOn: true, asksForEachApp: false))
-        setup.harness.enableLive()
-        setup.model.doubt = 0
-        try await setup.click(1, "Move to Trash")
-        try await setup.wait(for: Self.isConfirm)
-        #expect(setup.model.judged.isEmpty)
-        #expect(setup.harness.session.snapshot.confirmDetails?.doubt == nil)
-        setup.harness.driver.globalStop()
-        #expect(try await setup.lines.answer(1).isError)
-    }
-
-    @Test("The person's own request gets no second opinion")
-    func ownRequestIsNotJudged() async throws {
-        let setup = try Setup()
-        setup.harness.enableLive()
-        setup.model.doubt = 1
-        setup.harness.driver.submitRequest("press Return")
-        try await setup.harness.collector.waitUntil { $0.lastResponse() == .completed }
-        #expect(setup.model.judged.isEmpty)
-    }
-
-    @Test("New limits end the step that waits, other changes do not")
-    func newLimits() async throws {
+    @Test("Reading only ends the step that waits, other changes do not")
+    func newSettings() async throws {
         let setup = try Setup()
         try await setup.click(1, "Search")
         try await setup.wait(for: Self.isPermission)
-        setup.harness.driver.stopAgentTask(unlessAllowedBy: Self.limited(AgentLimits(readsOnly: true), client: "other"))
+        setup.harness.driver.stopAgentTask(unlessAllowedBy: AgentSettings(isOn: true, asksForEachApp: false))
         try await Task.sleep(for: .milliseconds(100))
         #expect(!setup.lines.messages.contains { $0["id"] as? Int == 1 })
-        setup.harness.driver.stopAgentTask(unlessAllowedBy: Self.limited(AgentLimits(readsOnly: true)))
+        setup.harness.driver.stopAgentTask(unlessAllowedBy: AgentSettings(isOn: true, access: .look))
         #expect(try await setup.lines.answer(1).isError)
         #expect(!setup.harness.postedAnything())
     }
@@ -608,7 +460,7 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
 
     @Test("A risky step is confirmed even when Pirx never asks its owner")
     func risky() async throws {
-        let setup = try Setup(AgentSettings(isOn: true, asksForEachApp: false), policy: .neverAsk)
+        let setup = try Setup(AgentSettings(isOn: true, asksForEachApp: false), policy: .always)
         try await setup.click(1, "Move to Trash")
         try await setup.wait(for: Self.isConfirm)
         setup.harness.driver.processDecodedFinal("Yes, do it.", decodeMs: 0, started: 0)
@@ -617,15 +469,6 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
         #expect(!setup.harness.postedAnything())
         setup.harness.driver.globalStop()
         #expect(try await setup.lines.answer(1).isError)
-    }
-
-    @Test("The owner's own request is not made stricter")
-    func ownRequest() async throws {
-        let setup = try Setup(policy: .neverAsk)
-        setup.harness.driver.submitRequest("click Move to Trash")
-        try await setup.harness.collector.waitUntil { $0.lastResponse() == .completed }
-        #expect(setup.harness.postedAnything())
-        #expect(setup.harness.session.snapshot.requestedBy == nil)
     }
 
     @Test("Another request does not start over a running one")
@@ -686,7 +529,7 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
 
     /// The fixture window, as if it were an editor known only by its identifier.
     private static func editor() throws -> Setup {
-        let setup = try Setup(AgentSettings(isOn: true, asksForEachApp: false), policy: .neverAsk)
+        let setup = try Setup(AgentSettings(isOn: true, asksForEachApp: false), policy: .always)
         setup.harness.enableLive()
         setup.harness.driver.appIdentifierProvider = { _ in "com.microsoft.VSCode" }
         return setup
@@ -1065,23 +908,6 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
         #expect(try Data(contentsOf: url) == Data("mine".utf8))
     }
 
-    @Test("Limits are kept by the shown name, and unreadable ones switch agents off")
-    func storedLimits() throws {
-        let defaults = try #require(UserDefaults(suiteName: NSTemporaryDirectory() + "pirx.agents.\(UUID())"))
-        var settings = AgentSettings(isOn: true)
-        let limits = AgentLimits(readsOnly: true, apps: ["com.apple.Notes": "Notes"], until: Date(timeIntervalSince1970: 2_000_000_000))
-        settings.setLimits(limits, for: " Claude Code\n")
-        settings.save(to: defaults)
-        #expect(AgentSettings.load(from: defaults) == settings)
-        #expect(AgentSettings.load(from: defaults).limits(for: "Claude Code") == limits)
-        #expect(AgentSettings.load(from: defaults).limits(for: "Codex").isEmpty)
-        settings.setLimits(AgentLimits(), for: "Claude Code")
-        #expect(settings.limits.isEmpty)
-        defaults.set("?", forKey: "pirx.agentLimits")
-        #expect(!AgentSettings.load(from: defaults).isOn)
-        #expect(!AgentLimits(apps: ["com.apple.Notes": "Notes"]).permits(bundleId: nil))
-    }
-
     @Test("Off until switched on, and an unknown access is the narrow one")
     func stored() throws {
         let defaults = try #require(UserDefaults(suiteName: NSTemporaryDirectory() + "pirx.agents.\(UUID())"))
@@ -1090,8 +916,5 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
         #expect(AgentSettings.load(from: defaults) == AgentSettings(isOn: true, access: .look, asksForEachApp: false))
         defaults.set("everything", forKey: "pirx.agentAccess")
         #expect(AgentSettings.load(from: defaults).access == .look)
-        #expect(AgentSettings.load(from: defaults).asksSecondOpinion)
-        AgentSettings(asksSecondOpinion: false).save(to: defaults)
-        #expect(!AgentSettings.load(from: defaults).asksSecondOpinion)
     }
 }

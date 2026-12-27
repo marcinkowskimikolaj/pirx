@@ -529,7 +529,7 @@ extension RealSession {
     func answerOwn(_ call: AgentCall, token: String) async -> AgentReply {
         guard call.session == token else { return ClaudeTurn.notAllowed }
         let settings = AgentSettings(
-            isOn: true, access: .act, asksForEachApp: false, takesPictures: true, asksSecondOpinion: false
+            isOn: true, access: .act, asksForEachApp: false, takesPictures: true
         )
         if call.tool == .connect { return await answer(call, settings: settings) }
         if guest?.looksOnly == true, ![.look, .screenshot, .files, .wait, .done].contains(call.tool) {
