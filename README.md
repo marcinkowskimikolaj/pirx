@@ -1,174 +1,175 @@
-<p align="center"><img src="assets/ikona/pirx.png" width="104" alt="Ikona Pirxa"></p>
+<p align="center"><img src="assets/ikona/pirx.png" width="104" alt="Pirx icon"></p>
 <h1 align="center">Pirx</h1>
-<p align="center"><strong>AI, które samo klika na Twoim Macu.<br>Podepnij je do Claude Code albo Codexa, a będzie klikać prosto z Twojej rozmowy.</strong></p>
-<p align="center"><a href="https://github.com/marcinkowskimikolaj/pirx/releases/latest"><b>Pobierz</b></a> · <a href="docs/start.md">Pierwsze pięć minut</a> · <a href="docs/mcp.md">Podepnij do swojego AI</a> · <a href="docs/README.md">Dokumentacja</a> · <a href="CHANGELOG.md">Co nowego</a> · <a href="README.en.md">In English</a></p>
+<p align="center"><strong>AI that works your Mac for you.<br>Plug it into Claude Code or Codex, and it works straight from your conversation.</strong></p>
+<p align="center"><a href="https://github.com/marcinkowskimikolaj/pirx/releases/latest"><b>Download</b></a> · <a href="docs/en/start.md">First five minutes</a> · <a href="docs/en/mcp.md">Plug it into your AI</a> · <a href="docs/en/README.md">All guides</a> · <a href="CHANGELOG.md">Changes (Polish)</a> · <a href="README.pl.md">Po polsku</a></p>
 <p align="center">
-  <a href="docs/mcp.md"><img alt="MCP server built in" src="https://img.shields.io/badge/MCP%20server-built%20in-B5532A"></a>
+  <a href="docs/en/mcp.md"><img alt="MCP server built in" src="https://img.shields.io/badge/MCP%20server-built%20in-B5532A"></a>
   <img alt="macOS 15+" src="https://img.shields.io/badge/macOS-15%2B-1D1D1F">
   <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-required-1D1D1F">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-1D1D1F"></a>
 </p>
 
-![Pirx pracuje w oknach pod spodem, a Ty piszesz w swoim](docs/obrazy/banner.pl.png)
+![Pirx works in the windows behind while you type in yours](docs/obrazy/banner.en.png)
 
-Napisz albo powiedz, co ma się stać. Pirx przeczyta okno, ułoży kroki i zrobi to w aplikacjach, których używasz: kliknie, wpisze, przełączy, sprawdzi skutek. Ty w tym czasie robisz swoje. Darmowe, otwarte i z modelem, który wybierzesz Ty.
+Type or say what should happen. Pirx reads the window, plans the steps and does them in the apps you already use: it clicks, types, switches and checks the result. Meanwhile you go on with your own work. Free, open source, with the model you choose.
 
-![Ktoś pisze notatkę, a Pirx w oknie pod spodem wypisuje go z pięciu newsletterów](docs/obrazy/praca-w-tle.gif)
+![Someone writes a note while Pirx unsubscribes them from five newsletters in the window behind](docs/obrazy/praca-w-tle.gif)
 
-<p align="center"><sub>„Wypisz mnie ze wszystkich newsletterów w tej skrzynce”. Nagranie w normalnym tempie, na stronie testowej.</sub></p>
+<p align="center"><sub>"Unsubscribe me from all newsletters in this inbox". Real speed, on a test page.</sub></p>
 
-## Prosto z rozmowy z Claude Code i Codexem
+## Straight from your conversation with Claude Code or Codex
 
-![Rozmawiasz z Claude lub Codexem, AI prosi Pirxa, Pirx klika w tle, AI widzi wynik i rozmawia dalej](docs/obrazy/mcp.pl.png)
+![You talk, the AI asks Pirx, Pirx clicks behind your windows, the AI sees the result](docs/obrazy/mcp.en.png)
 
-Rozmawiasz ze swoim AI jak zwykle. Gdy trzeba coś zrobić na Macu, nie dostajesz listy kroków do wyklikania. AI klika za Ciebie przez Pirxa, w tle: zmienia ustawienie, wypełnia formularz, sprawdza stronę. Od razu widzi, co się zmieniło. Pirx ma w sobie serwer MCP, czyli wtyczkę, którą rozumie Twoje AI. Podpinasz ją raz i od tej chwili wystarczy pisać.
+You are talking to Claude Code, Codex or the Claude app and something has to be clicked: a setting, a form, an app without an API. Ask for it in the same conversation. The AI does it through Pirx and talks on. Pirx has an MCP server inside: a plug your AI understands. Connect it once, and from then on you just write.
 
-![Claude Code przełącza Maca na ciemny wygląd w Ustawieniach systemowych](docs/obrazy/claude-code.gif)
+![Claude Code switches the Mac to dark mode in System Settings](docs/obrazy/claude-code.gif)
 
-<p align="center"><sub>Nagranie przyspieszone 1,5 raza.</sub></p>
+<p align="center"><sub>Played 1.5 times faster.</sub></p>
 
-Tak wygląda praca w terminalu. Piszesz zwykłe zdania, a AI samo wywołuje Pirxa:
+This is what it looks like in a terminal. You write plain sentences, and the AI calls Pirx by itself:
 
 ```text
-> Policz w Kalkulatorze na moim Macu 17 procent z 340
-  pirx: open Kalkulator, steps, done
-  Kalkulator pokazuje 57,8.
+> Work out 17 percent of 340 in Calculator on my Mac
+  pirx: open Calculator, steps, done
+  Calculator shows 57.8.
 
-> A teraz dodaj tam do tego 100
+> Now add 100 to that
   pirx: steps, look, steps, done
-  Po dodaniu 100 Kalkulator pokazuje 157,8.
+  With 100 added, Calculator shows 157.8.
 ```
 
-**[Zainstaluj Pirxa](#zainstaluj), a potem wklej to do Claude Code albo Codexa. Podłączy się samo:**
+**[Install Pirx](#install), then paste this into Claude Code or Codex. It connects itself:**
 
 ```text
-Podłącz się do Pirxa, programu, który klika na moim Macu.
-Instrukcja dla Ciebie: https://github.com/marcinkowskimikolaj/pirx/blob/main/docs/dla-ai.md
-Przeczytaj ją, zrób wszystko, co trzeba, sprawdź połączenie i powiedz mi, co dalej.
+Connect yourself to Pirx, the app that clicks on my Mac.
+Your instructions are here: https://github.com/marcinkowskimikolaj/pirx/blob/main/docs/dla-ai.md
+Read them, do all that is needed, check the connection and tell me what comes next.
 ```
 
-Masz już otwartego Pirxa? Zrób to przyciskiem:
+Already in Pirx? Go to Settings › **Add-ons** › Claude Code and Codex:
 
-1. W Pirxie otwórz **Konfiguracja › Dodatki › Claude Code i Codex** i kliknij **Skopiuj dla AI**.
-2. Wklej to do Claude Code albo Codexa. AI przeczyta instrukcję, podłączy się i sprawdzi połączenie.
-3. Zacznij nową sesję i poproś: „Ustaw mi Dock po lewej”.
+- **Copy for your AI** gives you a text to paste, or
+- **Connect** next to a program does it in one click. This is the easiest way for the Claude app.
 
-Przy pierwszej prośbie Twojego AI Pirx zapyta, czy może ono pracować na Twoim Macu. Kliknij **Pozwól**. W wierszu **Na ile im pozwalasz** zmienisz to w każdej chwili.
-
-Wolisz jedno kliknięcie? Naciśnij **Połącz** przy Claude Code, Codexie albo aplikacji Claude na Maca. Wolisz terminal? Pierwsze polecenie jest dla Claude Code, drugie dla Codexa:
+There you also choose **how much you allow**: only reading, asking you about important steps, or working without questions. If you pasted the text from this page, Pirx asks the first time your AI turns up: click **Allow**. Prefer the terminal? The first command is for Claude Code, the second for Codex:
 
 ```sh
 claude mcp add --scope user pirx -- /Applications/Pirx.app/Contents/MacOS/Pirx --mcp
 codex mcp add pirx -- /Applications/Pirx.app/Contents/MacOS/Pirx --mcp
 ```
 
-O co możesz poprosić w trakcie rozmowy:
+Start a new session and ask, for example:
 
-- „Ustaw mi Dock po lewej i wyłącz animację otwierania aplikacji”.
-- „Otwórz stronę, którą właśnie poprawiamy, wypełnij formularz i powiedz, co nie działa”.
-- „Wpisz zadania z tej rozmowy do Przypomnień”.
-- „Znajdź w Mailu numer zamówienia i wstaw go do arkusza w Numbers”.
-- „Zaloguj się do panelu hostingu i sprawdź, kiedy wygasa domena”.
+- "Move my Dock to the left and switch to dark mode."
+- "Turn on tap to click for my trackpad."
+- "Open the page we have just built in Safari, fill in the form and tell me what does not work."
+- "Put the three dates from this conversation into Calendar."
+- "Write the summary of this chat into a new note in Notes."
+- "Unsubscribe me from the newsletters in the inbox I have open in Safari."
 
-### Co dostaje Twoje AI
+There is no second model in between, so nothing of the conversation is lost.
 
-![Claude Code, Codex, aplikacja Claude i inne klienty MCP łączą się z Pirxem, a Pirx pracuje w przeglądarce, Ustawieniach, programach Apple i reszcie aplikacji](docs/obrazy/mcp-mapa.pl.png)
+### What your AI gets
+
+![Claude Code, Codex, the Claude app and other MCP clients connect to Pirx, and Pirx works in the browser, System Settings, Apple apps and your other apps](docs/obrazy/mcp-mapa.en.png)
 
 | | |
 |---|---|
-| **Okna** | `look` `open` `wait` `screenshot` |
-| **Klikanie i pisanie** | `steps` `click` `type` `set` `press` `select` `move` `scroll` `draw` `script` |
-| **Konta bez pokazywania haseł** | `accounts` `sign_in` `new_account` `confirm` `mail` |
-| **Pomoc** | `files` `choose_file` `show` `hand_over` `done` |
+| **Windows** | `look` `open` `wait` `screenshot` |
+| **Clicking and typing** | `steps` `click` `type` `set` `press` `select` `move` `scroll` `draw` `script` |
+| **Accounts, passwords unseen** | `accounts` `sign_in` `new_account` `confirm` `mail` |
+| **Help** | `files` `choose_file` `show` `hand_over` `done` |
 
-To 24 narzędzia. Serwer jest lokalny: bez klucza, bez konta i bez portu w sieci. [Opis narzędzi i inne klienty MCP](docs/mcp.md) · [Więcej przykładów, tryby i zgody](docs/przewodniki/inni-agenci.md)
+That is 24 tools. The server is local: no key, no account, no network port. [What each tool does, other MCP clients](docs/en/mcp.md) · [Everything about connecting your AI](docs/en/claude-code-codex.md)
 
-## Zainstaluj
+## Install
 
-1. [Pobierz plik DMG](https://github.com/marcinkowskimikolaj/pirx/releases/latest), otwórz go i przeciągnij Pirxa na folder Aplikacje.
-2. Otwórz Pirxa. macOS zatrzyma go, bo Pirx nie ma płatnego certyfikatu Apple. Wejdź w **Ustawienia systemowe › Prywatność i ochrona**, zjedź na dół i kliknij **Otwórz mimo to**. Robisz to raz.
-3. Dalej prowadzi pierwsze uruchomienie: dostęp do Maca, model, głos, zgody i pierwsze zadanie. Na początku Pirx prosi macOS tylko o jedną zgodę, **Dostępność**.
+1. [Download the DMG](https://github.com/marcinkowskimikolaj/pirx/releases/latest), open it and drag Pirx onto the Applications folder (Aplikacje).
+2. Open Pirx. macOS stops it, because Pirx has no paid Apple certificate. Go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You do this once.
+3. The first run takes it from there. macOS asks for one permission, Accessibility. Then you choose a model and, if you like, a voice, and give Pirx a first task.
 
-Potrzebujesz Maca z Apple silicon i macOS 15 albo nowszego. Wolisz zbudować sam? [Budowanie i testy](docs/rozwoj/budowanie.md).
+Pirx asks to see the screen only when you first need it, and shows [what to drag where](docs/en/part-of-the-screen.md#the-first-time).
 
-## Ty wybierasz mózg
+You need a Mac with Apple silicon and macOS 15 or later. To build it yourself, see [Building and testing](docs/rozwoj/budowanie.md) (Polish).
 
-![Claude, GPT przez Codex, własny model albo model Pirxa na tym Macu](docs/obrazy/modele.pl.png)
+## You choose the brain
 
-| Model | Czego potrzebujesz | Koszt |
+![Claude, GPT through Codex, your own model, or Pirx's model on this Mac](docs/obrazy/modele.en.png)
+
+| Model | What you need | Cost |
 |---|---|---|
-| Claude | [Claude Code](https://code.claude.com/docs/en/setup), zalogowany | Twój abonament |
-| GPT | [Codex](https://developers.openai.com/codex/cli), zalogowany | Twój abonament |
-| Model Pirxa na tym Macu | macOS 27 i ok. 5 GB wolnego miejsca | 0 zł, nic nie wychodzi z Maca |
-| Własny model | adres API zgodnego z OpenAI, także [Ollama](https://ollama.com/download) i LM Studio | według dostawcy |
+| Claude | [Claude Code](https://code.claude.com/docs/en/setup), signed in | your subscription |
+| GPT | [Codex](https://developers.openai.com/codex/cli), signed in | your subscription |
+| Pirx's model on this Mac | macOS 27 and 5 GB of disk space | free, nothing leaves the Mac |
+| Your own model | the address of an OpenAI-compatible API, also [Ollama](https://ollama.com/download) and LM Studio | set by the provider |
 
-Własny model musi umieć używać narzędzi. Model Pirxa jest do prostych zadań w jednym oknie. [Który do czego i jak podłączyć własny](docs/przewodniki/wlasny-model.md)
+The model has to support tool calling. [The model on this Mac and your own](docs/en/own-model.md)
 
-## Co potrafi
-
-Tu są najważniejsze rzeczy. [Wszystkie funkcje](docs/funkcje.md)
+## What it does
 
 | | |
 |---|---|
-| **Zrobi to za Ciebie** | „Wypełnij formularz moimi danymi”, „zarchiwizuj oferty z tej skrzynki” |
-| **Pracuje w tle** | Ty piszesz w jednej aplikacji, on klika w drugiej. [Jak](docs/przewodniki/praca-w-tle.md) |
-| **Rysuje** | „Narysuj domek w Excalidraw”. Prowadzi kreski w oknie pod spodem, gdy Ty robisz coś innego |
-| **Załącza i zapisuje pliki** | „Załącz do maila umowę najmu”, „zapisz to w Dokumentach”. Też w tle. [Jak](docs/przewodniki/codzienne-drobiazgi.md#pliki) |
-| **Loguje się i zakłada konta** | Hasło wpisuje z własnego pęku kluczy, a model go nie widzi. [Jak](docs/przewodniki/konta.md) |
-| **Słucha i mówi** | Przepisuje mowę na Macu, bez internetu. [Jak](docs/przewodniki/glos.md) |
-| **Zapamięta drogę** | Zapisane polecenie za drugim razem idzie bez modelu. [Jak](docs/przewodniki/zapisane-polecenia.md) |
-| **Robi kilka rzeczy naraz** | „Osobno: znajdź hotel” rusza obok tego, co już robi. [Jak](docs/przewodniki/kilka-zadan.md) |
-| **Pokaże, gdzie kliknąć** | Zaznacza jedno miejsce, czeka na Ciebie i pokazuje następne. [Jak](docs/przewodniki/prowadzenie.md) |
-| **Odpowie na pytanie o fragment** | Obrysuj wykres albo skan i zapytaj. [Jak](docs/przewodniki/fragment-ekranu.md) |
-| **Trzyma się Twoich zasad** | W każdej aplikacji i na każdej stronie może robić coś po Twojemu. [Jak](docs/przewodniki/miejsca.md) |
-| **Pilnuje** | „Daj znać, gdy pobieranie się skończy”. [Jak](docs/przewodniki/pilnowanie.md) |
-| **Korzysta z Twoich usług** | Gmail, Notion i inne, które masz podłączone w Claude. [Jak](docs/przewodniki/dodatki.md) |
+| **Does it for you** | "Fill in this form with my details", "archive the offers in this inbox" |
+| **Works in the background** | You type in one app while it clicks in another. [How](docs/en/background.md) |
+| **Draws** | "Draw a house in Excalidraw". It moves the pen in a window behind yours |
+| **Attaches and saves files** | "Attach the rental agreement to the mail", "save this in Documents". In the background too. [How](docs/en/everyday.md#files) |
+| **Signs in and opens accounts** | It fills in passwords from its own keychain; the model never sees them. [How](docs/en/accounts.md) |
+| **Listens and speaks** | Speech to text on your Mac, without the internet. [How](docs/en/voice.md) |
+| **Works for Claude Code, Codex and the Claude app** | They click on your Mac in the middle of a conversation, over MCP. [How](docs/en/claude-code-codex.md) |
+| **Remembers the way** | A saved request can run without the model the second time. [How](docs/en/saved-requests.md) |
+| **Does several things at once** | "Separately: find a hotel" starts beside what it is doing. [How](docs/en/several-tasks.md) |
+| **Shows where to click** | It marks one place, waits for you and marks the next. [How](docs/en/step-by-step.md) |
+| **Answers about a part of the screen** | Draw around a chart or a scan and ask. [How](docs/en/part-of-the-screen.md) |
+| **Follows your rules** | In any app or site it can do things your way. [How](docs/en/places.md) |
+| **Uses your services** | Gmail, Notion or your own MCP server, when Claude does the thinking. [How](docs/en/add-ons.md) |
+| **Keeps watch** | "Let me know when the download is done". [How](docs/en/keeping-watch.md) |
 
-![Pirx rozkłada dziewięć plików w Finderze do trzech folderów](docs/obrazy/finder.gif)
+![Pirx sorts nine files in Finder into three folders](docs/obrazy/finder.gif)
 
-<p align="center"><sub>„Posprzątaj ten folder: zdjęcia do folderu Zdjęcia, PDF-y do Dokumenty, teksty do Notatki”. Normalne tempo.</sub></p>
+<p align="center"><sub>"Tidy up this folder: pictures to Zdjęcia, PDFs to Dokumenty, texts to Notatki". Real speed.</sub></p>
 
-## Hasła zostają u Ciebie
+## Passwords stay with you
 
-![Agent prosi o zalogowanie, Pirx sprawdza adres i wpisuje hasło ze swojego pęku kluczy, agent widzi tylko „zalogowano”](docs/obrazy/konta.pl.png)
+![The agent asks to sign in, Pirx checks the address and fills in the password from its own keychain, the agent sees only "signed in"](docs/obrazy/konta.en.png)
 
-Pirx ma własny, zaszyfrowany pęk kluczy, więc konta agenta nie mieszają się z Twoimi hasłami. Dowolne możesz przenieść do Pęku kluczy Apple. Hasło wpisuje tylko na stronie, do której należy konto. Zanim cokolwiek trafi do modelu, wycina z tekstu to, co jest w sejfie, a zrzut ze stroną pokazującą hasło zatrzymuje. [Jak to działa](docs/przewodniki/konta.md)
+Pirx has an encrypted keychain of its own, so the accounts of your agent stay apart from your passwords; one click moves an account to Apple's keychain. It gives a password only to the site the account belongs to. Before anything reaches the model, it cuts out what the vault holds, and it withholds a picture of a page that shows a password. [How it works](docs/en/accounts.md)
 
-![Pirx zakłada konto w sklepie i wpisuje wygenerowane hasło](docs/obrazy/konto.gif)
+![Pirx opens an account in a shop and fills in a generated password](docs/obrazy/konto.gif)
 
-<p align="center"><sub>„Załóż mi konto w tym sklepie”. Hasło powstaje i zostaje w Pirxie. Normalne tempo, strona testowa.</sub></p>
+<p align="center"><sub>"Open an account for me in this shop". The password is made and kept in Pirx. Real speed, on a test page.</sub></p>
 
-## Jak działa
+## How it works
 
-![Polecenie, okno jako tekst, plan, kroki, sprawdzenie](docs/obrazy/jak-dziala.pl.png)
+![Request, window as text, plan, steps, check](docs/obrazy/jak-dziala.en.png)
 
-Pirx czyta okno jako tekst, a nie jako obraz. Dlatego trafia w konkretny przycisk, a obrazu używa tylko tam, gdzie tekstu nie ma. [Od polecenia do kliknięcia](docs/pojecia/jak-dziala.md)
+Pirx reads the window as text, not as an image, so it hits the exact control. It uses a picture only where there is no text. [From request to click](docs/en/how-it-works.md)
 
-## Używaj
+## Use it
 
-![Okno Konfiguracji: pole na polecenie, model, głos i zgody](docs/obrazy/konfiguracja.png)
+![The settings window: a field for the request, model, voice and permissions](docs/obrazy/konfiguracja.en.png)
 
-| Chcesz | Zrób |
+| To | Do |
 |---|---|
-| napisać polecenie | krótko ⌥ Spacja |
-| powiedzieć je | przytrzymaj ⌥ Spację |
-| coś dopowiedzieć w trakcie | jeszcze raz ⌥ Spacja |
-| zapytać o fragment ekranu | ⇧⌥ Spacja |
-| zatrzymać | Esc, a w tle Esc dwa razy |
-| otworzyć Konfigurację | ikona Pirxa na pasku menu › Konfiguracja… |
+| type a request | tap ⌥ Space |
+| say it | hold ⌥ Space |
+| add something while it works | ⌥ Space again |
+| ask about a part of the screen | ⇧⌥ Space |
+| stop | Esc; twice while it works in the background |
+| open Settings | Pirx icon in the menu bar › Settings… |
 
-Aplikacja działa po polsku i po angielsku, a polecenia możesz wydawać w dowolnym języku. Język zmienisz w zakładce **O Pirxie**.
+The app speaks English and Polish, and you can give requests in any language. Change the language under About Pirx.
 
-## Zanim zaczniesz
+## Before you start
 
-**Polecenie i treść okna trafiają do modelu, który wybierzesz.** Jeśli nic nie ma opuszczać Maca, użyj modelu na tym Macu. Sam Pirx niczego nie zbiera; raz na dobę pyta GitHuba o nową wersję, co możesz wyłączyć.
+**Your request and the text of the window go to the model you choose.** If nothing may leave the Mac, use a model on the Mac. Pirx itself collects nothing; once a day it asks GitHub for a new version, which you can turn off.
 
-![Co Pirx robi sam, o co pyta i czego nie dotyka](docs/obrazy/zgody.pl.png)
+![What Pirx does by itself, what it asks about and what it never touches](docs/obrazy/zgody.en.png)
 
-To zabezpieczenie przed pomyłką, nie piaskownica. [Zgody i granice](docs/pojecia/zgody.md)
+It guards against mistakes; it is no sandbox. [Permissions and limits](docs/en/permissions.md) · [SECURITY.md](SECURITY.md)
 
-## Pomóż
+## Help
 
-Coś nie działa? [Zgłoś problem](https://github.com/marcinkowskimikolaj/pirx/issues) albo napisz: mikolaj@simplify.com.pl. Chcesz coś zmienić? [CONTRIBUTING.md](CONTRIBUTING.md).
+Something does not work? See [Troubleshooting](docs/en/troubleshooting.md), [open an issue](https://github.com/marcinkowskimikolaj/pirx/issues) or write to mikolaj@simplify.com.pl. Want to change something? [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Pirx wyrósł ze [Skyfalla](https://github.com/PycKamil/skyfall) Kamila Pycia, a [model na tym Macu](https://huggingface.co/KamilPyc/gemma-4-E2B-skyfall-coreai) też jest dziełem Kamila. Wielkie dzięki! Pozostałe pomysły i biblioteki wymienia [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Licencja: [MIT](LICENSE).
+Pirx grew out of [Skyfall](https://github.com/PycKamil/skyfall) by Kamil Pyć, who also made [the model on this Mac](https://huggingface.co/KamilPyc/gemma-4-E2B-skyfall-coreai). Thank you, Kamil! Other ideas and libraries are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). License: [MIT](LICENSE).
