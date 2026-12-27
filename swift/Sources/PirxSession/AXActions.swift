@@ -674,9 +674,11 @@ public enum AXActions {
     /// pressing the mouse there would not reach the field. With the process it
     /// belongs to, as a menu or a popover can be another app's; `pid` for one
     /// from the same helper process as the field.
-    static func controlOver(_ field: Element, at point: CGPoint, pid: pid_t) -> (name: String, pid: pid_t)? {
-        guard let hit = elementOnScreen(at: point), let role = string(hit, kAXRoleAttribute as String),
-            clickableRoles.contains(role), field.ref.map({ CFEqual($0.element, hit) }) != true
+    static func controlOver(_ field: Element, at point: CGPoint, pid: pid_t, behind window: AXRef? = nil) -> (name: String, pid: pid_t)? {
+        guard let hit = elementOnScreen(at: point, in: window == nil ? nil : pid), let role = string(hit, kAXRoleAttribute as String),
+            clickableRoles.contains(role), field.ref.map({ CFEqual($0.element, hit) }) != true,
+            // Behind, another window of the app can lie over that place, and nothing goes there.
+            window == nil || isIn(window!, hit)
         else { return nil }
         var owner: pid_t = 0, fieldPid: pid_t = 0
         guard AXUIElementGetPid(hit, &owner) == .success else { return ("another control", 0) }
@@ -686,13 +688,18 @@ public enum AXActions {
         return (name ?? "another control", owner)
     }
 
+    private static func isIn(_ window: AXRef, _ element: AXUIElement) -> Bool {
+        var its: CFTypeRef?
+        return AXUIElementCopyAttributeValue(element, kAXWindowAttribute as CFString, &its) == .success && its.map { CFEqual($0, window.element) } == true
+    }
+
     private static let clickableRoles: Set<String> = [
         "AXButton", "AXLink", "AXMenuItem", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXMenuButton",
         "AXDisclosureTriangle", "AXCell", "AXRow", "AXTab",
     ]
 
-    private static func elementOnScreen(at point: CGPoint) -> AXUIElement? {
-        let everything = AXUIElementCreateSystemWide()
+    private static func elementOnScreen(at point: CGPoint, in pid: pid_t? = nil) -> AXUIElement? {
+        let everything = pid.map(AXUIElementCreateApplication) ?? AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(everything, messagingTimeout)
         var hit: AXUIElement?
         guard AXUIElementCopyElementAtPosition(everything, Float(point.x), Float(point.y), &hit) == .success

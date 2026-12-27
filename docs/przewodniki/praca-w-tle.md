@@ -27,7 +27,7 @@ Naciśnij **Esc dwa razy w ciągu sekundy**. Pojedynczy Esc należy do aplikacji
 
 ## Czego nie zrobi w tle
 
-- Przeciągania i rysowania. Powie o tym zamiast próbować.
+- Przenoszenia rzeczy myszą, na przykład karty do innej kolumny. Powie o tym zamiast próbować. Rysować potrafi.
 - Pracy w tym samym oknie, w którym Ty piszesz. Wybierz mu inną aplikację albo inną przeglądarkę.
 
 Wyłączysz to w Konfiguracji: **Start › Pracuje dalej w tle**. Wtedy odejście do innej aplikacji wstrzymuje pracę, a powrót ją wznawia.

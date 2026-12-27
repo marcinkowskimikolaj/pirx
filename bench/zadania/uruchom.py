@@ -219,6 +219,7 @@ def run(request, extra, limit):
             break
     p.terminate()
     p.wait()
+    if asked and os.environ.get("PIRX_SLAD"): shutil.copy(log, os.environ["PIRX_SLAD"])
     if asked: return "ZAPYTAŁ", time.time() - began - 3, "?"
     if " s | " not in said: return "NIE SKOŃCZYŁ", limit, "?"
     parts = said.split(" | ")

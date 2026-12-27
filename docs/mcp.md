@@ -55,7 +55,7 @@ To serwer lokalny (stdio). Nie otwiera portu w sieci, nie potrzebuje klucza ani 
 | `select` | zaznacza podany tekst w polu |  |
 | `move` | przeciąga jedną rzecz na drugą, np. plik do folderu |  |
 | `scroll` | przewija |  |
-| `draw` | rysuje linie z wciśniętym przyciskiem myszy |  |
+| `draw` | rysuje linie z wciśniętym przyciskiem myszy, także w tle; bez `id` po obrazie okna |  |
 | `script` | uruchamia AppleScript w jednej aplikacji, gdy zmian jest dużo |  |
 
 ### Konta

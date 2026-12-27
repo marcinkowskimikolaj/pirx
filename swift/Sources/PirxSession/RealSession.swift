@@ -4408,8 +4408,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             withLock { lastScrollMemory = (direction, amount) }
             return LivePostResult(ok: true, message: "scrolled")
         case .drag(let lines, let element):
-            guard behindApp == nil else {
-                return LivePostResult(ok: false, message: "dragging works only in the app in front, and the person is in another one: use a menu command, a shortcut or a script, or tell the person")
+            // What is carried from one place to another hangs on the real pointer, and that is the person's. A line does not.
+            guard behindApp == nil || active.claude?.current?.drop == nil else {
+                return LivePostResult(ok: false, message: "carrying something to another place works only in the app in front, and the person is in another one: use a menu command, a shortcut or a script, or tell the person")
             }
             let window = liveAX ? workingWindowFrame(pid: pid_t(pid)) : nil
             guard let frame = visibleFrame(of: element, window: window) else { return Self.outOfView }
@@ -4439,7 +4440,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                         return refusal
                     }
                     if drop == nil, let other = controlOverProvider?(start)
-                        ?? (liveAX ? AXActions.controlOver(element, at: start, pid: pid_t(pid)) : nil) {
+                        ?? (liveAX ? AXActions.controlOver(element, at: start, pid: pid_t(pid), behind: behindApp == nil ? nil : workWindow?.ref) : nil) {
                         let app = NSRunningApplication(processIdentifier: other.pid)?.localizedName
                         let isNamed = other.pid == pid
                             || active.agent == nil || mayName(app, pid: other.pid)
@@ -4459,7 +4460,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             let name = active.withLock { $0.expectedAppName } ?? ""
             let draws = { [self] in
                 guard goesOn() else { return false }
-                guard !liveFrontAppMatches(expectedName: name, expectedPid: pid) else { return true }
+                guard behindApp == nil, !liveFrontAppMatches(expectedName: name, expectedPid: pid) else { return true }
                 pause(active, reason: "\(name) is not in front. The agent draws the rest when you go back to it")
                 goOnWhenIdle(active)
                 return false

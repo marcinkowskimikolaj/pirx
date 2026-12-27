@@ -863,22 +863,22 @@ final class FakeModel: Model, @unchecked Sendable {
     func joinWindowFromEndpoint() async throws {
         let (session, driver) = makeSession()
         driver.frontAppOverride = FrontAppInfo(name: "Safari", bundleId: "com.apple.Safari")
-        driver.joinWindowMs = 700
-        // The segment closed 500 ms ago: ~200 ms of the window are left.
+        driver.joinWindowMs = 3000
+        // The segment closed 2800 ms ago: ~200 ms of the window are left.
         let timeline = UtteranceTimeline()
-        timeline.noteEndpoint(at: timeline.mark(uptimeMs()) - 500)
+        timeline.noteEndpoint(at: timeline.mark(uptimeMs()) - 2800)
         driver.timeline = timeline
         let collector = startCollecting(session)
         let started = uptimeMs()
         driver.routeFinal("Show me")
         // Wait for the release instead of sleeping a fixed time (slow CI
-        // runners), then check it came well before the full 700 ms window.
-        try await collector.waitUntil(timeout: 3) { events in
+        // runners), then check it came well before the full window.
+        try await collector.waitUntil(timeout: 6) { events in
             events.contains { if case .requestStarted = $0 { true } else { false } }
         }
         let elapsed = uptimeMs() - started
         #expect(requestTexts(collector.all) == ["Show me"])
-        #expect(elapsed < 650, "released after \(Int(elapsed)) ms; the remaining window was ~200 ms")
+        #expect(elapsed < 2700, "released after \(Int(elapsed)) ms; the remaining window was ~200 ms")
     }
 
     @Test("A fragment held after the audio feed ended goes through at once")

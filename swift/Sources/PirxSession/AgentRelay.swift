@@ -479,7 +479,8 @@ public final class AgentRelay: @unchecked Sendable {
                 "Hold the mouse button and move along each line in turn, inside one control: to draw in a drawing "
                     + "area (open its drawing toolbar and choose a pen first), or to move a slider. x goes right and y goes down, both from 0 "
                     + "to 1 across the part that shows. `look` gives the size of large areas: mind the shape, or a "
-                    + "circle becomes an oval. Curves need many points. Give a whole drawing in one call.",
+                    + "circle becomes an oval. Curves need many points. Give a whole drawing in one call. For an area that `look` does not list, "
+                    + "leave out `id`: the lines then go across the last screenshot of the window.",
                 [
                     "id": id,
                     "lines": [
@@ -493,7 +494,7 @@ public final class AgentRelay: @unchecked Sendable {
                         ],
                     ],
                 ],
-                required: ["id", "lines"], readOnly: false
+                required: ["lines"], readOnly: false
             ),
             tool(
                 "open", "Open an app or a page",

@@ -6,6 +6,7 @@
 - **Widać, co AI zrobiło na Twoim Macu.** „Ostatnio zrobione” pokazuje też pracę Claude Code i Codexa, a strzałka rozwija kroki.
 - **Historia poleceń pod kontrolą.** Domyślnie 30 dni, w Zgodach wybierzesz inaczej, a **Wyczyść** usuwa ją od razu.
 - **Strony w tle nie zasypiają.** Pirx pracuje też na stronach, które doładowują się przy przewijaniu, i robi zrzut okna, gdy masz inną aplikację na pełnym ekranie.
+- **Rysowanie w tle.** Kreski, mapy i suwaki działają, gdy jesteś w innej aplikacji, także na płótnie, którego macOS nie opisuje.
 - **Źle słyszane słowa.** W zakładce Głos wpiszesz nazwy, które dyktowanie przekręca.
 - **Pierwsze polecenie po instalacji nie czeka** na model tekstu, który macOS przygotowuje w tle.
 - **Ostrzeżenie o tekście, który wydaje polecenia AI.** Gdy jest na stronie, Pirx go nie słucha i mówi o nim.

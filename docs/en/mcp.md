@@ -55,7 +55,7 @@ It is a local (stdio) server. It opens no network port and needs no key and no a
 | `select` | selects a given text in a field |  |
 | `move` | drags one thing onto another, such as a file onto a folder |  |
 | `scroll` | scrolls |  |
-| `draw` | draws lines with the mouse button held |  |
+| `draw` | draws lines with the mouse button held, also in the background; without `id` across the picture of the window |  |
 | `script` | runs AppleScript inside one app, when there is much to change |  |
 
 ### Accounts

@@ -27,7 +27,7 @@ Press **Esc twice within a second**. A single Esc belongs to the app you are in.
 
 ## What it does not do there
 
-- Drag and draw.
+- Carry things with the mouse, such as a card to another column. It says so instead of trying. Drawing works.
 - Work in the window you are typing in. Give it another app or another browser.
 
 To turn this off, go to Settings › **Start** › **Keeps working in the background**. Pirx then pauses when you switch to another app.

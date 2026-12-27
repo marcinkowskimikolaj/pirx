@@ -393,7 +393,11 @@ extension RealSession {
             title = "Drag \u{201C}\(element.shownName)\u{201D} onto \u{201C}\(target.element.shownName)\u{201D}"
             plan = [.drag(lines: [[CGPoint(x: 0.5, y: 0.5)]], on: element)]
         case .drag:
-            guard let element = try control() else { throw Refusal("Give the `id` of a control.") }
+            // A drawing area often has no name to be told by: then it is the picture of the window that is drawn on.
+            func window() -> Element? {
+                workingWindowFrame(pid: pid_t(front.pid)).map { Element(id: "", role: PLACE_ROLE, label: "window", x: $0.minX, y: $0.minY, width: $0.width, height: $0.height, enabled: true) }
+            }
+            guard let element = try control() ?? (targetOverride == nil ? window() : nil) else { throw Refusal("Give the `id` of a control.") }
             guard let lines = call.lines.flatMap(agentLines) else {
                 throw Refusal("Give `lines`: up to 200 lists of points, each [x, y] with numbers from 0 to 1, 4000 points in all.")
             }

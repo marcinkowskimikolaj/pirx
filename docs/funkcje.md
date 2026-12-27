@@ -19,7 +19,7 @@ Przewodniki: [Pierwsze pięć minut](start.md), [Codzienne drobiazgi](przewodnik
 | **Rzecz pod myszą.** Rozumie, co znaczy „to”. | najedź myszą i zapytaj „co to jest?” | Pirx sprawdza, jaki element leży pod kursorem, i podaje modelowi jego nazwę. |
 | **Wiele zmian jednym skryptem.** Zmienia komórki, pliki albo wydarzenia bez klikania po kolei. | „Zrób tu folder Archiwum i przenieś do niego pliki a i b” | Model pisze AppleScript dla jednej aplikacji. Bez pytania przechodzą tylko znane, nieszkodliwe słowa; resztę Pirx pokazuje do zgody. |
 | **Rysunki, mapy, gry.** Klika tam, gdzie nie ma tekstu. | „Kliknij zielony kwadrat” | Pirx robi zrzut okna, rozpoznaje na nim napisy na tym Macu i klika we wskazany punkt. Wymaga dostępu **Obraz okna (Nagrywanie ekranu)**. |
-| **Przeciąganie i rysowanie.** Upuszcza jedną rzecz na drugą i prowadzi kreski. | „Przenieś kartę Oferta do kolumny Zrobione” | Pirx trzyma przycisk myszy i prowadzi kursor. Robi to tylko w aplikacji na wierzchu. |
+| **Przeciąganie i rysowanie.** Upuszcza jedną rzecz na drugą i prowadzi kreski. | „Przenieś kartę Oferta do kolumny Zrobione” | Pirx trzyma przycisk myszy i prowadzi kursor. Rysuje i przesuwa mapy także w tle, a przenosi rzeczy tylko w aplikacji na wierzchu. |
 | **Polecenia od ręki.** Karty, okna, przewijanie, powiększanie, kopiowanie, klawisze. | „nowa karta”, „przewiń w dół”, „naciśnij cmd+t” | Pirx rozpoznaje zdanie z listy i działa bez pytania modelu. |
 | **Głośność i układ okien.** | „głośność 30”, „okno w lewo” | Bez modelu: Pirx ustawia dźwięk w macOS i przesuwa okno na wierzchu. |
 | **Muzyka.** Pauza, następny, poprzedni. | „następny utwór” | Pirx naciska klawisz multimedialny, więc steruje tym, co akurat gra. |

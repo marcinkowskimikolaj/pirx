@@ -192,7 +192,6 @@ import Testing
             return (real, brain)
         }
         let (asking, brain) = session(alone: false), (alone, _) = session(alone: true), chrome = "com.google.Chrome"
-        defer { asking.stopHelpers(); alone.stopHelpers() }
         #expect(!asking.goesAlone(click("Anuluj subskrypcję"), bundleId: chrome, dialog: nil))
         brain.noteYes(to: click("Anuluj subskrypcję"), in: chrome)
         #expect(asking.goesAlone(click("Anuluj subskrypcję"), bundleId: chrome, dialog: nil))
