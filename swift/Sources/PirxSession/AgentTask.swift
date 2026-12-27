@@ -422,7 +422,7 @@ extension RealSession {
     static func flatness(of element: Element, _ lines: [[CGPoint]]) -> String? {
         let points = lines.flatMap { $0 }
         func spread(_ values: [CGFloat]) -> CGFloat { (values.max() ?? 0) - (values.min() ?? 0) }
-        guard element.height < 40 && spread(points.map(\.y)) > 0.3 || element.width < 40 && spread(points.map(\.x)) > 0.3 else { return nil }
+        guard element.height < 16 && spread(points.map(\.y)) > 0.3 || element.width < 16 && spread(points.map(\.x)) > 0.3 else { return nil }
         return "\u{201C}\(element.label)\u{201D} is only \(Int(element.width)) \u{00D7} \(Int(element.height)) points, no area to draw on. Take a `screenshot` and leave out `id`: the lines then go across the picture of the window."
     }
 
