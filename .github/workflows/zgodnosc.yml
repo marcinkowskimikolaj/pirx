@@ -12,7 +12,7 @@ on:
         required: true
 
 permissions:
-  contents: write # szkic wydania widać tylko z tym prawem
+  contents: read
 
 jobs:
   uruchom:
