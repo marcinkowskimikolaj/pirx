@@ -112,6 +112,7 @@ Tu są najważniejsze rzeczy. [Wszystkie funkcje](docs/funkcje.md)
 |---|---|
 | **Zrobi to za Ciebie** | „Wypełnij formularz moimi danymi”, „zarchiwizuj oferty z tej skrzynki” |
 | **Pracuje w tle** | Ty piszesz w jednej aplikacji, on klika w drugiej. [Jak](docs/przewodniki/praca-w-tle.md) |
+| **Rysuje** | „Narysuj domek w Excalidraw”. Prowadzi kreski w oknie pod spodem, gdy Ty robisz coś innego |
 | **Załącza i zapisuje pliki** | „Załącz do maila umowę najmu”, „zapisz to w Dokumentach”. Też w tle. [Jak](docs/przewodniki/codzienne-drobiazgi.md#pliki) |
 | **Loguje się i zakłada konta** | Hasło wpisuje z własnego pęku kluczy, a model go nie widzi. [Jak](docs/przewodniki/konta.md) |
 | **Słucha i mówi** | Przepisuje mowę na Macu, bez internetu. [Jak](docs/przewodniki/glos.md) |

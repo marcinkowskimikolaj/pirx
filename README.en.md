@@ -112,6 +112,7 @@ The model has to support tool calling. [The model on this Mac and your own](docs
 |---|---|
 | **Does it for you** | "Fill in this form with my details", "archive the offers in this inbox" |
 | **Works in the background** | You type in one app while it clicks in another. [How](docs/en/background.md) |
+| **Draws** | "Draw a house in Excalidraw". It moves the pen in a window behind yours |
 | **Attaches and saves files** | "Attach the rental agreement to the mail", "save this in Documents". In the background too. [How](docs/en/everyday.md#files) |
 | **Signs in and opens accounts** | It fills in passwords from its own keychain; the model never sees them. [How](docs/en/accounts.md) |
 | **Listens and speaks** | Speech to text on your Mac, without the internet. [How](docs/en/voice.md) |
