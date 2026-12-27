@@ -1,5 +1,11 @@
 # Co nowego
 
+## 1.1.1 (27 grudnia 2026)
+
+- **Angielskie „No” i „Wait” nie psują polecenia.** „Open an account in this shop. No offers.” zostawało skrócone do „Open offers.”. Teraz Pirx bierze całe polecenie, a „Open Mail, no, Notes” nadal rozumie jako poprawkę.
+- W angielskim oknie zgody na skrypt nie ma już polskiego słowa „skrypt”.
+- Angielskie README ma angielskie nagrania.
+
 ## 1.1.0 (27 grudnia 2026)
 
 - **Załączniki i „Zapisz jako” w tle.** Pirx wskazuje plik w oknie wyboru i zapisuje pod podaną nazwą, a Ty zostajesz w swojej aplikacji. Nowe narzędzie MCP: `choose_file`.

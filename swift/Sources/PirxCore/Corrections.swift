@@ -138,6 +138,8 @@ private func firstCorrection(_ words: [SpokenWord], in text: String) -> Range<In
         let paused = words[index - 1].pauses
         let command = next.map { correctionVerbs.contains($0.core) } ?? false
         if words[index].core == "no", !clear, !paused, beforePlainNo.contains(words[index - 1].core) { continue }
+        // "No offers." and "Wait for it to load." say more about the request; they take nothing back.
+        if length == 1, ["no", "wait"].contains(words[index].core), !words[index].pauses, next != nil, !command { continue }
         // Without a pause a new command has to follow, and be more than a word.
         guard clear || paused || (command && end + 1 < words.count) else { continue }
         // "Click No": nothing was asked for yet that could be taken back.

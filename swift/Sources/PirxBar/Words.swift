@@ -48,7 +48,8 @@ func inputWords(_ json: String) -> String {
     return input.sorted { $0.key < $1.key }.map { key, value in
         let text = value as? String ?? (try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed, .withoutEscapingSlashes]))
             .map { String(decoding: $0, as: UTF8.self) } ?? ""
-        return "\(key): \(text.count > 1000 ? text.prefix(1000) + "…" : text)"
+        let shown = text.count > 1000 ? text.prefix(1000) + "…" : text
+        return key == "skrypt" ? shown : "\(key): \(shown)"
     }.joined(separator: "\n")
 }
 
