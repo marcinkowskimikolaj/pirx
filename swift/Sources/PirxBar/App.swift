@@ -63,7 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 guard let self, getppid() != 1 else { return NSApp.terminate(nil) }
                 if guest.isOver { return self.leaveSoon() }
                 // Sesja zapomniała skończyć.
-                if guest.quietSeconds > 600 { return guest.finish("") }
+                if guest.quietSeconds > 600 { return guest.finishQuietly() }
                 // Gdy sesja myśli dłużej, pasek nie wisi na ekranie.
                 if guest.quietSeconds > 15, self.consent == nil, !self.model.isAdding { self.panel.hide() } else if !self.panel.isVisible { self.panel.show(typing: false) }
             }

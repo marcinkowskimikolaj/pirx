@@ -113,6 +113,12 @@ Zgody dane przez **Zawsze** są osobne od Twoich własnych. Cofniesz je w Konfig
 - **Zatrzymaj** albo Esc dwa razy kończy pracę. Sesja ma wtedy zapytać Cię, co dalej.
 - Gdy Pirx nie działa, uruchomi się sam. Po 10 minutach ciszy praca się kończy, a następna prośba zaczyna ją od nowa.
 
+## Zobacz, co zrobiły
+
+![Praca Claude Code z rozwiniętymi krokami: otwarcie strony, wpisywanie w pola, kliknięcia, plik i wysłanie za zgodą](../obrazy/historia.png)
+
+Konfiguracja › **Start** › Ostatnio zrobione pokazuje też pracę sesji. Strzałka rozwija kroki z godziną. Przy polach widać nazwę, nigdy to, co zostało wpisane. Jak długo Pirx to pamięta, ustawisz w **Zgody › Historia poleceń**.
+
 ## Mniej pytań w samym terminalu
 
 Claude Code i Codex mają też własne pytania o zgodę na narzędzia, niezależne od Pirxa. Skoro o ważne kroki pyta Pirx, możesz je wyłączyć tylko dla niego:

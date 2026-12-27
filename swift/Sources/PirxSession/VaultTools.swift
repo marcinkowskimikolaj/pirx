@@ -112,7 +112,7 @@ extension RealSession {
         var form = Form(pid: pid, app: app)
         for case .control(let element, _) in screen.reading.items where fieldRoles.contains(element.role) || element.role == SECURE_TEXT_ROLE {
             guard let ref = element.ref, let url = pageAddress(around: ref), let host = url.host() else { continue }
-            guard url.scheme == "https" || Self.thisMac.contains(host) else {
+            guard url.scheme == "https" || url.scheme == "http" && Self.thisMac.contains(host) else {
                 form.isOpen = true
                 continue
             }

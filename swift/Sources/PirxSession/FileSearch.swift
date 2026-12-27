@@ -66,12 +66,12 @@ enum FileSearch {
 
     /// What programs keep for themselves is of no use here.
     static func isOfThePerson(_ path: String) -> Bool {
-        let home = NSHomeDirectory()
-        guard path.hasPrefix(home + "/") || path.hasPrefix("/Volumes/") else { return false }
-        let parts = path.split(separator: "/")
-        let isInCloud = path.hasPrefix(home + "/Library/CloudStorage/") || path.hasPrefix(home + "/Library/Mobile Documents/com~apple~CloudDocs/")
-        return (isInCloud || !path.hasPrefix(home + "/Library/")) && !parts.contains { $0.hasPrefix(".") || ["node_modules", "DerivedData"].contains($0) }
-            && !parts.dropLast().contains { $0.hasSuffix(".app") }
+        // Most disks do not tell capital letters from small ones.
+        let path = path.lowercased(), home = NSHomeDirectory().lowercased()
+        guard path.hasPrefix(home + "/") || path.hasPrefix("/volumes/") else { return false }
+        let cloud = ["/library/cloudstorage/", "/library/mobile documents/com~apple~clouddocs/"].map { home + $0 }.first { path.hasPrefix($0) }
+        let parts = path.dropFirst(cloud?.count ?? 0).split(separator: "/")
+        return !parts.contains { $0.hasPrefix(".") || ["library", "node_modules", "deriveddata"].contains($0) } && !parts.dropLast().contains { $0.hasSuffix(".app") }
     }
 
     /// Something to read or edit. What can run is opened by the person alone.

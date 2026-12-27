@@ -174,6 +174,7 @@ final class ClaudeTurn: @unchecked Sendable {
     private var added = 0
     /// How often the person added something: work begun before that is not gone on with.
     var additions: Int { lock.withLock { added } }
+    static let notAllowed = AgentReply("Not allowed.", isError: true)
     static let addedMeanwhile = AgentReply("Not done: the person has just added something. Go on with that in mind.", isError: true)
 
     /// What was planned before the person added something is not done.
@@ -526,7 +527,7 @@ extension RealSession {
 
     /// One tool call of our own Claude.
     func answerOwn(_ call: AgentCall, token: String) async -> AgentReply {
-        guard call.session == token else { return AgentReply("Not allowed.", isError: true) }
+        guard call.session == token else { return ClaudeTurn.notAllowed }
         let settings = AgentSettings(
             isOn: true, access: .act, asksForEachApp: false, takesPictures: true, asksSecondOpinion: false
         )
@@ -611,8 +612,8 @@ extension RealSession {
         case .consent:
             return await consent(to: ToolUse(name: call.toolName ?? "", input: call.input ?? "{}"), turn: turn)
         case .click, .type, .press, .scroll, .drag, .open:
-            // Opening something is no click and no key: it cannot answer the prompt.
-            guard call.tool == .open || !isSystemPromptShowing() else {
+            // Opening something behind is no click and no key: it neither answers the prompt nor takes the keyboard from it.
+            guard call.tool == .open && opensBehind || !isSystemPromptShowing() else {
                 return AgentReply("macOS asks the person for a password or a permission. Tell them to answer it.", isError: true)
             }
             // Asked for before the model has read what the person added.

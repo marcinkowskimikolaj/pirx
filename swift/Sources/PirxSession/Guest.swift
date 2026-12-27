@@ -69,6 +69,18 @@ public final class GuestBrain: Brain, @unchecked Sendable {
         handler?(.done(text))
     }
 
+    /// Nothing was asked for so long that this copy goes by itself. The session may then begin anew without asking anyone.
+    public func finishQuietly() {
+        let mark = Self.quietMark(socket, token), files = FileManager.default, folder = mark.deletingLastPathComponent()
+        for old in (try? files.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        where old.lastPathComponent.hasPrefix("cisza-") && ((try? old.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast) < Date().addingTimeInterval(-86_400) {
+            try? files.removeItem(at: old)
+        }
+        files.createFile(atPath: mark.path, contents: nil)
+        finish("")
+    }
+    static func quietMark(_ socket: URL, _ token: String) -> URL { socket.deletingLastPathComponent().appendingPathComponent("cisza-\(token)") }
+
     public var isOver: Bool { lock.withLock { hasEnded } }
     /// How long the session has asked for nothing. A step that waits for the person is no silence.
     public var quietSeconds: Double { lock.withLock { running > 0 ? 0 : Date().timeIntervalSince(calledAt) } }

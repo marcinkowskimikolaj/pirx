@@ -630,6 +630,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     var windowToGiveBack: AXRef?
     /// The window that was opened for the work, next to those of the person.
     var openedWindow: AXRef?
+    var movedFrom: CGPoint?
     /// The same, until the address is in it.
     var justOpened: AXRef?
     /// The tabs the work has read or opened: after one is closed it may go on in another of them.
@@ -2563,6 +2564,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             turn.end()
             if let behind = turn.behind { withLock { endedBehind = (behind.pid, turn.personApp, LiveClock.nowMs()) } }
             keyboardBehindEnds()
+            putWindowBack()
             if status != .completed { withLock { claudeBrain }?.interrupt() }
         }
         vadDebugLog("finish \(status): \(active.info.id.prefix(8)) \(active.info.text.prefix(30))")
@@ -4617,6 +4619,10 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// does: the app would make an empty one first.
     private func openApplication(_ app: AppRef, reopen: Bool = true) async -> LiveOpenedApp {
         if opensBehind, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.bundleId) {
+            // Asked to open again, Chrome comes forward by itself.
+            if !reopen, let running = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == app.bundleId }) {
+                return LiveOpenedApp(ok: true, pid: running.processIdentifier, message: "runs behind the front app")
+            }
             let configuration = NSWorkspace.OpenConfiguration()
             configuration.activates = false
             guard let opened = try? await NSWorkspace.shared.openApplication(at: url, configuration: configuration) else {
@@ -4694,12 +4700,12 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             if into?.role == "AXSecureTextField" || PirxCore.focusedFieldIsSecure() {
                 target = PirxCore.PASSWORD_REDACTION
             } else {
-                target = into?.label ?? text
+                target = into?.label
             }
         case .scroll(_, _, let at): target = at?.label
         case .drag(_, let element): target = element.label
         case .open(let app): target = app.name
-        case .openURL(let url, _): target = url
+        case .openURL(let url, _): target = url.split(whereSeparator: { "?#".contains($0) }).first.map(String.init)
         case .point(_, _, _, let name): target = name
         case .highlight(let text, _, _, _, _): target = text
         case .press(let combo): target = combo.display
@@ -5074,7 +5080,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         turn.fragment = active.fragment
         turn.staysBehind = active.isUnattended || Self.asksForBehind(active.info.text)
         workWindow = nil
-        withLock { (workTabs, closedIn, stepStart, justOpened, openedWindow, windowToGiveBack) = ([], nil, nil, nil, nil, nil) }
+        withLock { (workTabs, closedIn, stepStart, justOpened, openedWindow, windowToGiveBack, movedFrom) = ([], nil, nil, nil, nil, nil, nil) }
         active.claude = turn
         send(.stepsUpdated([]))
         if let asked = nextCalibration {

@@ -380,7 +380,7 @@ private struct StartPage: View {
                     Text(L("Polecenie")).frame(maxWidth: .infinity, alignment: .leading)
                     Text(L("Aplikacja")).frame(width: 130, alignment: .leading)
                     Text(L("Wynik")).frame(width: 110, alignment: .leading)
-                    Text(L("Kiedy")).frame(width: 104, alignment: .trailing)
+                    Text(L("Kiedy")).frame(width: 124, alignment: .trailing)
                 }
                 .font(Look.sans(12)).foregroundStyle(Look.muted).padding(.horizontal, 12).frame(height: 32)
                 .background(Look.strip, in: RoundedRectangle(cornerRadius: 8, style: .continuous)).padding(.horizontal, 8)
@@ -398,9 +398,9 @@ private struct StartPage: View {
                         Text(item.request).font(Look.sans(13, .medium)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).help(item.isSession ? L("Pokaż kroki: \(item.request)") : L("Wstaw do pola: \(item.request)")).padding(.trailing, 16)
-                    Text(item.app).foregroundStyle(Look.muted).lineLimit(1).frame(width: 130, alignment: .leading)
+                    Text(item.app).foregroundStyle(Look.muted).lineLimit(1).padding(.trailing, 8).frame(width: 130, alignment: .leading)
                     Pill(text: item.outcome.name, tone: item.outcome.tone).frame(width: 110, alignment: .leading)
-                    Text(item.when).font(Look.mono(12)).foregroundStyle(Look.muted).frame(width: 104, alignment: .trailing)
+                    Text(item.when).lineLimit(1).font(Look.mono(12)).foregroundStyle(Look.muted).frame(width: 124, alignment: .trailing)
                 }
                 .padding(.horizontal, 20).frame(height: 44)
                 if opened == item.id {

@@ -119,6 +119,12 @@ Two things stay the same in every mode. Terminal and password managers are off l
 - If Pirx is closed, it opens by itself.
 - After 10 minutes of silence the work ends. The next request starts it again.
 
+## See what they did
+
+![The work of Claude Code with its steps open: a page, fields, clicks, a file and sending with the person's yes](../obrazy/historia.en.png)
+
+Settings › **Start** › Done recently shows the work of these sessions too. The arrow opens the steps with their times. For a field you see its name, never what was typed. How long Pirx remembers it is up to you: **Permissions › History of requests**.
+
 ## Fewer questions from Claude Code and Codex
 
 Both also ask about tools themselves, whatever you chose in Pirx. You can turn that off for Pirx alone:

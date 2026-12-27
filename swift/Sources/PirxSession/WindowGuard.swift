@@ -20,6 +20,8 @@ struct WorkWindow: Sendable {
     var tab: AXRef?
     /// The window it hangs on, when it is only a sheet over one: a question, or a file to choose.
     var under: AXRef?
+    /// The tab that showed in it then.
+    var tabUnder: AXRef?
 }
 
 /// How things were when the last step began.
@@ -47,7 +49,8 @@ extension RealSession {
     private func stay(in window: AXRef, pid: Int32) {
         let tab = PirxCore.isBrowserApp(NSRunningApplication(processIdentifier: pid)?.localizedName) ? AXActions.shownTab(in: window) : nil
         let under = TargetReader.text(window.element, "AXRole") == "AXSheet" ? AXActions.window(under: window) : nil
-        workWindow = WorkWindow(pid: pid, ref: window, tab: tab, under: under)
+        let tabUnder = under.flatMap { under in workWindow.flatMap { $0.ref.isSame(as: under) ? $0.tab : nil } }
+        workWindow = WorkWindow(pid: pid, ref: window, tab: tab, under: under, tabUnder: tabUnder)
         if let tab { withLock { if !workTabs.contains(where: { $0.isSame(as: tab) }) { workTabs.append(tab) } } }
     }
 
@@ -67,7 +70,7 @@ extension RealSession {
         guard AXActions.exists(work.ref) else {
             // Answered: the work goes on in the window it lay over.
             if let under = work.under, AXActions.exists(under) {
-                stay(in: under, pid: pid)
+                if let tab = work.tabUnder { workWindow = WorkWindow(pid: pid, ref: under, tab: tab) } else { stay(in: under, pid: pid) }
                 return followWindow(pid: pid)
             }
             workWindow = nil
@@ -97,11 +100,18 @@ extension RealSession {
     /// The person is in this browser right now: a new tab would take the place of what they look at.
     /// Its window comes up for a moment, and theirs is put back by `giveWindowBack`.
     func openOwnWindow(pid: Int32) async -> Bool {
+        let front = NSWorkspace.shared.frontmostApplication
         guard let theirs = focusedWindow(of: pid), let combo = KeyCombo(machine: "cmd+n"), let command = PirxCore.menuCommand(for: combo, pid: pid), AXActions.choose(command) else { return false }
         for _ in 0..<30 {
             if let new = focusedWindow(of: pid), !new.isSame(as: theirs) {
                 workWindow = WorkWindow(pid: pid, ref: new, tab: nil)
                 withLock { (windowToGiveBack, openedWindow, justOpened) = (theirs, new, new) }
+                // Chrome comes forward with a new window, whoever is in front.
+                if let front, front.processIdentifier != pid {
+                    for _ in 0..<14 where !isInFront(pid) { try? await Task.sleep(for: .milliseconds(50)) }
+                    // Asked for by an app that is not in front itself, `activate` alone is often ignored.
+                    if isInFront(pid) { AXUIElementSetAttributeValue(AXUIElementCreateApplication(front.processIdentifier), kAXFrontmostAttribute as CFString, kCFBooleanTrue) }
+                }
                 return true
             }
             try? await Task.sleep(for: .milliseconds(50))
@@ -127,6 +137,7 @@ extension RealSession {
             let frame = AXActions.frame(of: own), let screen = NSScreen.screens.first, let place = NSScreen.screens.first(where: { Self.flipped($0.frame, on: screen).intersects(frame) })
         else { return }
         let all = Self.flipped(place.frame, on: screen), free = Self.flipped(place.visibleFrame, on: screen), strip = 40.0
+        withLock { if movedFrom == nil { movedFrom = frame.origin } }
         let places = [
             CGPoint(x: frame.minX, y: min(free.maxY, all.maxY - strip) + strip - frame.height),
             CGPoint(x: all.maxX - strip, y: frame.minY), CGPoint(x: all.minX + strip - frame.width, y: frame.minY),
@@ -137,6 +148,12 @@ extension RealSession {
             if !Behind.isCovered(number) { return }
         }
         AXActions.move(own, to: frame.origin)
+    }
+
+    /// The work is over: what is left of its window comes back from the edge of the screen.
+    func putWindowBack() {
+        guard let (own, place) = withLock({ defer { movedFrom = nil }; return movedFrom.flatMap { place in openedWindow.map { ($0, place) } } }), AXActions.exists(own) else { return }
+        AXActions.move(own, to: place)
     }
 
     /// From the corner macOS counts screens from to the one it counts windows from.

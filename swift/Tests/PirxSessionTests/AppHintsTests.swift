@@ -38,8 +38,9 @@ import Testing
 @Test("Only the person's own files are offered, not what programs keep")
 func personsFiles() {
     let home = NSHomeDirectory()
-    #expect(FileSearch.isOfThePerson("\(home)/Documents/Umowa.pdf") && FileSearch.isOfThePerson("/Volumes/Dysk/a.txt"))
-    for path in ["\(home)/Library/Caches/a", "\(home)/Projekt/node_modules/a.js", "\(home)/.ssh/config", "/etc/hosts", "\(home)/Apps/X.app/Contents/a"] {
+    #expect(FileSearch.isOfThePerson("\(home)/Documents/Umowa.pdf") && FileSearch.isOfThePerson("/Volumes/Dysk/a.txt") && FileSearch.isOfThePerson("\(home)/Library/CloudStorage/Dysk/a.txt"))
+    for path in ["\(home)/Library/Caches/a", "\(home)/Projekt/node_modules/a.js", "\(home)/.ssh/config", "/etc/hosts", "\(home)/Apps/X.app/Contents/a",
+        "\(home)/Library", "\(home)/library/Messages/chat.db", "/Volumes/Kopia/Users/x/Library/Cookies/a", "\(home)/PROJEKT/Node_Modules/a.js"] {
         #expect(!FileSearch.isOfThePerson(path), "\(path)")
     }
 }

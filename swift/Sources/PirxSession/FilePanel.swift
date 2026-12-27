@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import PirxCore
+import UniformTypeIdentifiers
 
 // ---------------------------------------------------------------------------
 // FilePanel — answer the window in which an app asks for a file
@@ -20,12 +21,15 @@ struct FilePanel: @unchecked Sendable {
     var saves: Bool { nameField() != nil }
     private let service: pid_t, window: Behind.Window
 
-    /// The one that `pid` shows now.
-    init?(of pid: pid_t) {
+    /// The one that `pid` shows now. `work`: only in or over these windows, because another one is the person's.
+    init?(of pid: pid_t, in work: [AXRef]) {
         app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 1.5)
         let windows = Self.elements(app, "AXWindows") + [Self.element(app, "AXFocusedWindow")].compactMap { $0 }
-        let shown = windows.flatMap { [$0] + Self.elements($0, "AXChildren").filter { TargetReader.text($0, "AXRole") == "AXSheet" } }
+        func isOurs(_ window: AXUIElement) -> Bool {
+            work.isEmpty || [window, AXActions.window(under: AXRef(window))?.element].compactMap { $0 }.contains { one in work.contains { CFEqual($0.element, one) } }
+        }
+        let shown = windows.filter(isOurs).flatMap { [$0] + Self.elements($0, "AXChildren").filter { TargetReader.text($0, "AXRole") == "AXSheet" } }
         let services = Self.services()
         for one in shown { if let found = services.first(where: { $0.window.frame == Self.frame(one) }) {
             (panel, service, window) = (one, found.pid, found.window)
@@ -34,10 +38,12 @@ struct FilePanel: @unchecked Sendable {
         return nil
     }
 
-    /// Go to `file` and press the button. nil: done; otherwise what went wrong.
-    func choose(_ file: URL) -> String? {
+    /// Go to `file` and press the button. nil: done; otherwise what went wrong. `mayGo` is asked before each part of it.
+    func choose(_ file: URL, while mayGo: () -> Bool) -> String? {
+        let stopped = "Stopped before the file was chosen."
         guard waitFor(3, { buttons().contains { !TargetReader.text($0, "AXTitle").isEmpty } }) else { return "The window for files is not ready yet. Try again." }
         let name = nameField(), folder = file.deletingLastPathComponent()
+        guard mayGo() else { return stopped }
         wake()
         if let name {
             // On a name "/" is a letter of it, so the list of files gets the keys first.
@@ -47,6 +53,7 @@ struct FilePanel: @unchecked Sendable {
             guard go(to: folder.path) else { return "The window for files did not take the folder." }
             AXUIElementSetAttributeValue(name, kAXFocusedAttribute as CFString, kCFBooleanTrue)
             AXUIElementSetAttributeValue(name, kAXValueAttribute as CFString, file.lastPathComponent as CFString)
+            guard waitFor(1, { file.lastPathComponent.hasPrefix(TargetReader.text(name, "AXValue")) && !TargetReader.text(name, "AXValue").isEmpty }) else { return "The window for files did not take the name." }
         } else if !go(to: file.path) { return "The window for files did not take the path." }
         // The list of the folder comes a moment later, and only then the button wakes up.
         usleep(400_000)
@@ -55,6 +62,7 @@ struct FilePanel: @unchecked Sendable {
             button = mainButton()
             return button.map { Self.value($0, "AXEnabled") as? Bool == true } ?? false
         }), let button else { return "The app does not take this file: its button stays grey. It may want another kind." }
+        guard mayGo() else { return stopped }
         // It answers with an error although it works.
         AXUIElementPerformAction(button, kAXPressAction as CFString)
         guard waitFor(4, { !Self.services().contains { $0.window.id == window.id } }) else { return "The window for files is still open. `look` at it: it may ask whether to replace a file." }
@@ -106,8 +114,12 @@ struct FilePanel: @unchecked Sendable {
 
     /// Its line for a path: open, filled in and gone again.
     private func go(to path: String) -> Bool {
+        // A field of the person with "/" in it is not this line.
+        let before = Self.element(app, "AXFocusedUIElement")
         func line() -> AXUIElement? {
-            Self.element(app, "AXFocusedUIElement").flatMap { TargetReader.text($0, "AXRole") == "AXTextField" && ["/", "~"].contains(TargetReader.text($0, "AXValue").prefix(1)) ? $0 : nil }
+            Self.element(app, "AXFocusedUIElement").flatMap { now in
+                before.map { CFEqual($0, now) } != true && TargetReader.text(now, "AXRole") == "AXTextField" && ["/", "~"].contains(TargetReader.text(now, "AXValue").prefix(1)) ? now : nil
+            }
         }
         var field: AXUIElement?
         for _ in 0..<3 where field == nil {
@@ -184,16 +196,23 @@ extension RealSession {
         guard FileSearch.isOfThePerson(file.path) else { return AgentReply("Only files in the person's own folders can be chosen, and no hidden ones.", isError: true) }
         let bundleId = bundleIdentifier(pid: place.pid) ?? ""
         guard liveSettings.blockedApps[bundleId] == nil, !isOffLimitsForAgents(name: place.app, bundleId: bundleId) else { return AgentReply("\(place.app) is off limits.", isError: true) }
+        if isSystemSettings(name: place.app, bundleId: bundleId), settingsPane(pid: place.pid) != .free { return AgentReply("What is added in this pane is the person's to choose: `hand_over`.", isError: true) }
         let isThere = FileManager.default.fileExists(atPath: file.path), pid = pid_t(place.pid)
         // It comes up a moment after the button for it.
         var panel: FilePanel?
         for _ in 0..<15 where panel == nil {
-            panel = await Task.detached { FilePanel(of: pid) }.value
+            followWindow(pid: place.pid)
+            let work = workWindow.flatMap { $0.pid == place.pid ? [$0.ref, $0.under].compactMap { $0 } : nil } ?? []
+            panel = await Task.detached { FilePanel(of: pid, in: work) }.value
             if panel == nil { try? await Task.sleep(for: .milliseconds(200)) }
         }
         guard let panel else { return AgentReply("\(place.app) shows no window for files. Click the button that opens it first.", isError: true) }
         let saves = panel.saves
         guard isThere || saves else { return AgentReply("There is no such file. `files` finds one by its name.", isError: true) }
+        guard !(isThere && saves) else { return AgentReply("There already is a \u{201C}\(file.lastPathComponent)\u{201D} there. Choose another name, or ask the person whether to save over it.", isError: true) }
+        // A folder would take along whatever is hidden in it.
+        let type = (try? file.resourceValues(forKeys: [.contentTypeKey]))?.contentType
+        guard saves || type.map({ $0.conforms(to: .folder) || $0.conforms(to: .application) }) != true else { return AgentReply("Only a file can be chosen, no folder and no app.", isError: true) }
         let additions = turn.additions
         while turn.isHeld, !turn.ended { try? await Task.sleep(for: .milliseconds(30)) }
         guard !turn.ended else { return ClaudeTurn.over }
@@ -207,11 +226,16 @@ extension RealSession {
         }
         let title = saves ? L("Zapisuję jako „\(file.lastPathComponent)”") : L("Wybieram „\(file.lastPathComponent)”")
         send(.stepsUpdated(turn.steps + [Step(title: title, status: .current, detail: "brain")]))
-        let problem = await Task.detached { panel.choose(file) }.value
+        let problem = await Task.detached {
+            panel.choose(file) {
+                while turn.isHeld, !turn.ended { usleep(30_000) }
+                return !turn.ended && turn.additions == additions
+            }
+        }.value
         actionLog.record(ActionLogEntry(request: withLoggedText(), action: "File", target: file.lastPathComponent, app: place.app, result: problem == nil ? "done" : "failed"))
         turn.steps.append(Step(title: title, status: .completed))
         if turn.ended { return ClaudeTurn.over }
-        if let problem { return AgentReply(problem, isError: true) }
+        if let problem { return turn.additions == additions ? AgentReply(problem, isError: true) : ClaudeTurn.addedMeanwhile }
         // Its own window is gone, and what the app opens now comes from this step. Not while the person is in that app.
         if !isInFront(place.pid), let work = workWindow, work.under == nil, !AXActions.exists(work.ref) { workWindow = nil }
         return AgentReply("Done: \u{201C}\(file.lastPathComponent)\u{201D} \(saves ? "is saved there" : "is chosen"). `look` to see what \(place.app) made of it.")

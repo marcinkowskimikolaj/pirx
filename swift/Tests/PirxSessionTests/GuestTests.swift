@@ -146,13 +146,14 @@ import Testing
         }
         #expect(app.start())
         defer { app.stop() }
-        let relay = AgentRelay(url: door, isGuest: true, awaySeconds: 0, wakeApp: { false }) { lines.add($0) }
+        let relay = AgentRelay(url: door, session: "cicha", isGuest: true, wakeApp: { false }) { lines.add($0) }
         func copy() -> AgentServer { AgentServer(url: place) { AgentReply("Read by \($0.tool.rawValue)") } }
         var one = copy()
         #expect(one.start())
         relay.receive(call(1, "look"))
         #expect(try await lines.answer(1).text == "Read by look" && begun.count == 1)
         one.stop()
+        GuestBrain(token: "cicha", socket: place).finishQuietly()
         relay.receive(call(2, "wait", "{\"text\":\"x\"}"))
         #expect(try await lines.answer(2).isError)
         // The old copy is forgotten by now; the next one answers.
@@ -161,6 +162,12 @@ import Testing
         relay.receive(call(3, "look"))
         #expect(try await lines.answer(3).text == "Read by look" && begun.count == 2)
         one.stop()
+        // The copy of another session has its place now.
+        let other = AgentServer(url: place) { _ in ClaudeTurn.notAllowed }
+        #expect(other.start())
+        relay.receive(call(4, "look"))
+        #expect(try await lines.answer(4).text.contains("because the person closed it"))
+        other.stop()
     }
 
     @Test("What the person adds goes with the next reply, and nothing is asked after a stop")
