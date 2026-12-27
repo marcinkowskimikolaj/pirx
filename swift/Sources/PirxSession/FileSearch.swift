@@ -13,11 +13,13 @@ enum FileSearch {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard name.count >= 2, name.count <= 200 else { return AgentReply("Give at least two letters of the `name`.", isError: true) }
         async let indexed = run(name), seen = walk(for: name, seconds: 2.5)
-        let paths = await Array(Set(indexed + seen))
+        let paths = await Array(Set(indexed + seen.found)), left = await seen.left
         let found = newest(paths.filter(isOfThePerson))
-        guard !found.isEmpty else { return AgentReply("No file or folder of the person has \u{201C}\(name)\u{201D} in its name.") }
+        // Said out loud: a file that is there and not found is worse than a question of macOS.
+        let missing = left.isEmpty ? "" : "\n[Not looked through, or not to the end: \(left.joined(separator: ", ")). macOS may be asking the person whether Pirx may look there: tell them.]"
+        guard !found.isEmpty else { return AgentReply("No file or folder of the person has \u{201C}\(name)\u{201D} in its name." + missing) }
         let more = paths.count > found.count ? "\n[Only the newest \(found.count) are listed.]" : ""
-        return AgentReply("Newest first:\n" + found.map { "\($0.date.formatted(.iso8601.year().month().day()))  \($0.path)" }.joined(separator: "\n") + more)
+        return AgentReply("Newest first:\n" + found.map { "\($0.date.formatted(.iso8601.year().month().day()))  \($0.path)" }.joined(separator: "\n") + more + missing)
     }
 
     /// Every word of `name` is in it, whatever the case and the Polish letters; ".pdf" is an ending.
@@ -28,12 +30,12 @@ enum FileSearch {
         return !words.isEmpty && words.allSatisfy { file.contains($0) }
     }
 
-    private static func walk(for name: String, seconds: Double) async -> [String] {
+    private static func walk(for name: String, seconds: Double) async -> (found: [String], left: [String]) {
         // A folder that does not answer, such as a cloud without a network, must not hold the rest.
-        let result = OSAllocatedUnfairLock(initialState: (found: [String](), isDone: false))
+        let result = OSAllocatedUnfairLock(initialState: (found: [String](), left: [String](), isDone: false))
         return await withCheckedContinuation { done in
             let finish: @Sendable () -> Void = {
-                if let found = result.withLock({ $0.isDone ? nil : ($0.isDone = true, $0.found).1 }) { done.resume(returning: found) }
+                if let all = result.withLock({ $0.isDone ? nil : ($0.isDone = true, ($0.found, $0.left)).1 }) { done.resume(returning: (found: all.0, left: all.1)) }
             }
             DispatchQueue.global().asyncAfter(deadline: .now() + seconds + 1, execute: finish)
             DispatchQueue.global(qos: .userInitiated).async {
@@ -45,13 +47,17 @@ enum FileSearch {
                 let folders = usual.map(home.appendingPathComponent) + clouds + own.filter { !usual.contains($0.lastPathComponent) }
                 let atHome = own.map(\.path).filter { matches(($0 as NSString).lastPathComponent, name) }
                 result.withLock { $0.found = atHome }
-                for folder in folders {
-                    guard let all = files.enumerator(at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { continue }
+                let there = folders.filter { files.fileExists(atPath: $0.path) }
+                result.withLock { $0.left = there.map(\.lastPathComponent) }
+                for folder in there {
+                    // Without the permission this fails; while macOS asks for it, it waits.
+                    guard (try? files.contentsOfDirectory(atPath: folder.path)) != nil, let all = files.enumerator(at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { continue }
                     for case let file as URL in all {
                         if Date() > deadline { return finish() }
                         if ["node_modules", "DerivedData", "build"].contains(file.lastPathComponent) { all.skipDescendants(); continue }
                         if matches(file.lastPathComponent, name), result.withLock({ $0.found.append(file.path); return $0.found.count > 500 }) { return finish() }
                     }
+                    result.withLock { $0.left.removeAll { $0 == folder.lastPathComponent } }
                 }
                 finish()
             }

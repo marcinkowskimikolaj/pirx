@@ -46,6 +46,9 @@ public final class AgentRelay: @unchecked Sendable {
     /// The step whose answer the session has not got yet.
     private var waiting: PendingStep?
     private let patienceMs: Int
+    /// A little less than the quiet after which a copy goes.
+    private let awaySeconds: Double
+    private var lastCall = Date()
     /// Starts the app when it is not running; false when that does not work either.
     private let wakeApp: @Sendable () -> Bool
     private let steps = DispatchQueue(label: "pirx.steps")
@@ -58,12 +61,12 @@ public final class AgentRelay: @unchecked Sendable {
 
     public init(
         url: URL = AgentSocket.defaultURL(), directory: String = FileManager.default.currentDirectoryPath,
-        retryMs: Int = 5000, session: String = UUID().uuidString, isOwn: Bool = false, isGuest: Bool = false, patienceMs: Int = 50_000,
+        retryMs: Int = 5000, session: String = UUID().uuidString, isOwn: Bool = false, isGuest: Bool = false, patienceMs: Int = 50_000, awaySeconds: Double = 590,
         wakeApp: @escaping @Sendable () -> Bool = AgentRelay.openApp,
         output: @escaping @Sendable (Data) -> Void
     ) {
         self.session = session
-        (self.isOwn, self.isGuest, self.patienceMs, self.wakeApp) = (isOwn, isGuest, patienceMs, wakeApp)
+        (self.isOwn, self.isGuest, self.patienceMs, self.awaySeconds, self.wakeApp) = (isOwn, isGuest, patienceMs, awaySeconds, wakeApp)
         self.url = url
         self.retryMs = retryMs
         // Started from no project: neither says anything.
@@ -612,6 +615,8 @@ public final class AgentRelay: @unchecked Sendable {
         func isWanted() -> Bool { lock.withLock { !ended && running[key] === connection } }
         guard isWanted() else { return nil }
         if call.tool == .done, host == nil { return AgentReply("Done.") }
+        // A copy with nothing to do for ten minutes goes by itself, and nobody has closed anything.
+        let wasAway = lock.withLock { defer { lastCall = Date() }; return Date().timeIntervalSince(lastCall) > awaySeconds }
         if host == nil {
             var begin = AgentCall(tool: .begin, client: call.client, session: session, folder: folder)
             begin.note = nil
@@ -654,7 +659,14 @@ public final class AgentRelay: @unchecked Sendable {
             return reply
         }
         forgetCopy()
-        return AgentReply("Pirx has ended this piece of work, because the person closed it or nothing was asked for ten minutes. Ask them whether to go on, unless you were away that long yourself. The ids from before are gone: `look` starts anew.", isError: true)
+        if wasAway {
+            // These need nothing from before.
+            if [.open, .look, .screenshot, .files, .accounts, .mail].contains(call.tool), !connection.isCancelled {
+                return sendAsGuest(call, by: connection, key: key, until: .now() + .milliseconds(patienceMs))
+            }
+            return AgentReply("Nothing was asked for ten minutes, so Pirx has put this piece of work away. The ids from before are gone: `look` and go on.", isError: true)
+        }
+        return AgentReply("Pirx has ended this piece of work, because the person closed it. Ask them whether to go on. The ids from before are gone: `look` starts anew.", isError: true)
     }
 
     /// Codex gives a call one minute, and a person can take longer to answer.

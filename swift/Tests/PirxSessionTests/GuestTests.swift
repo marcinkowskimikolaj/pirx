@@ -137,6 +137,32 @@ import Testing
         #expect(answer.isError && answer.text.contains("has ended this piece of work"))
     }
 
+    @Test("After a long pause a session gets a new copy at once, unless its call is about the old one")
+    func longPause() async throws {
+        let door = socket(), place = socket(), lines = Lines(), begun = Counter()
+        let app = AgentServer(url: door) { _ in
+            begun.add()
+            return AgentReply(place.path)
+        }
+        #expect(app.start())
+        defer { app.stop() }
+        let relay = AgentRelay(url: door, isGuest: true, awaySeconds: 0, wakeApp: { false }) { lines.add($0) }
+        func copy() -> AgentServer { AgentServer(url: place) { AgentReply("Read by \($0.tool.rawValue)") } }
+        var one = copy()
+        #expect(one.start())
+        relay.receive(call(1, "look"))
+        #expect(try await lines.answer(1).text == "Read by look" && begun.count == 1)
+        one.stop()
+        relay.receive(call(2, "wait"))
+        #expect(try await lines.answer(2).isError)
+        // The old copy is forgotten by now; the next one answers.
+        one = copy()
+        #expect(one.start())
+        relay.receive(call(3, "look"))
+        #expect(try await lines.answer(3).text == "Read by look" && begun.count == 2)
+        one.stop()
+    }
+
     @Test("What the person adds goes with the next reply, and nothing is asked after a stop")
     func brain() async {
         let brain = GuestBrain(token: "t", socket: socket())
