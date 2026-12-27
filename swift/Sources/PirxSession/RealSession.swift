@@ -4193,7 +4193,12 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         {
             loggedAction = "type \(PirxCore.PASSWORD_REDACTION)"
         } else {
-            loggedAction = action.description
+            // Its first word is all that is needed: what was typed, and what an address carries, stays out.
+            loggedAction = switch action {
+            case .type: "type"
+            case .openURL: "open"
+            default: action.description
+            }
         }
         actionLog.record(ActionLogEntry(
             request: active.loggedText, action: loggedAction,

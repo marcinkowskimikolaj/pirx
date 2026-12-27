@@ -39,6 +39,11 @@ import Testing
     ])
     func free(code: String, app: String) { #expect(verdict(code, app) == .free) }
 
+    @Test("What programs keep for themselves is not carried to the desktop without a question", arguments: [
+        "move file \"Cookies\" of folder \"Library\" of home to desktop", "make new alias file at desktop to file \"a.txt\" of home", "duplicate file \".zshrc\" of home to desktop",
+    ])
+    func insides(code: String) { #expect(verdict(code, "com.apple.finder") == .asks) }
+
     @Test("A renamed file is not looked for by its old name")
     func staleResult() {
         #expect(AppScript.withoutStaleResult("set name of file \"a\" of desktop to \"b\"\n").hasSuffix("return \"\""))

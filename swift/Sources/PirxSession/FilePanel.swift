@@ -201,8 +201,9 @@ extension RealSession {
         // It comes up a moment after the button for it.
         var panel: FilePanel?
         for _ in 0..<15 where panel == nil {
-            followWindow(pid: place.pid)
+            if case .tab? = followWindow(pid: place.pid) { break }
             let work = workWindow.flatMap { $0.pid == place.pid ? [$0.ref, $0.under].compactMap { $0 } : nil } ?? []
+            guard behindApp == nil || !work.isEmpty else { break }
             panel = await Task.detached { FilePanel(of: pid, in: work) }.value
             if panel == nil { try? await Task.sleep(for: .milliseconds(200)) }
         }
@@ -211,8 +212,8 @@ extension RealSession {
         guard isThere || saves else { return AgentReply("There is no such file. `files` finds one by its name.", isError: true) }
         guard !(isThere && saves) else { return AgentReply("There already is a \u{201C}\(file.lastPathComponent)\u{201D} there. Choose another name, or ask the person whether to save over it.", isError: true) }
         // A folder would take along whatever is hidden in it.
-        let type = (try? file.resourceValues(forKeys: [.contentTypeKey]))?.contentType
-        guard saves || type.map({ $0.conforms(to: .folder) || $0.conforms(to: .application) }) != true else { return AgentReply("Only a file can be chosen, no folder and no app.", isError: true) }
+        let about = try? file.resourceValues(forKeys: [.contentTypeKey, .isAliasFileKey])
+        guard saves || about?.contentType?.conforms(to: .directory) != true && about?.isAliasFile != true else { return AgentReply("Only a file can be chosen: no folder, no app and no alias.", isError: true) }
         let additions = turn.additions
         while turn.isHeld, !turn.ended { try? await Task.sleep(for: .milliseconds(30)) }
         guard !turn.ended else { return ClaudeTurn.over }

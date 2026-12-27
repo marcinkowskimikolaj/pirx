@@ -115,7 +115,7 @@ import Testing
 
     @Test("What the person blocks is blocked for a session too, and what they allow is not allowed to it")
     func blocked() throws {
-        let names = ["pirx.a.\(UUID())", "pirx.b.\(UUID())"], own = try #require(UserDefaults(suiteName: names[0])), guest = try #require(UserDefaults(suiteName: names[1]))
+        let names = [NSTemporaryDirectory() + "pirx.a.\(UUID())", NSTemporaryDirectory() + "pirx.b.\(UUID())"], own = try #require(UserDefaults(suiteName: names[0])), guest = try #require(UserDefaults(suiteName: names[1]))
         defer { own.removePersistentDomain(forName: names[0]); guest.removePersistentDomain(forName: names[1]) }
         LiveSettings(defaults: own).blockApp(bundleId: "pl.bank", name: "Bank")
         LiveSettings(defaults: own).allowApp(bundleId: "com.apple.mail", name: "Mail")

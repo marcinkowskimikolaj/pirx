@@ -24,7 +24,7 @@ import Testing
     }
 
     @Test("Zapamiętany fakt dochodzi do tego, co już wiadomo") @MainActor func remembers() async {
-        let prefs = Prefs(defaults: UserDefaults(suiteName: "pirx.test.\(UUID().uuidString)")!)
+        let prefs = Prefs(defaults: UserDefaults(suiteName: NSTemporaryDirectory() + "pirx.test.\(UUID().uuidString)")!)
         prefs.about = "Mam psa."
         _ = await Everyday.remember("wolę krótkie odpowiedzi").run(prefs)
         #expect(prefs.about == "Mam psa.\nWolę krótkie odpowiedzi")

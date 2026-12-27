@@ -234,11 +234,14 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
     @Test("An app the person blocked is blocked for agents, whatever else is allowed")
     func blockedApp() async throws {
         let setup = try Setup(AgentSettings(isOn: true, asksForEachApp: false), policy: .always)
+        let id = try await setup.id("Search")
         setup.harness.driver.liveSettings.blockApp(bundleId: "test.fixture", name: "Pirx Fixture")
-        try await setup.click(1, "Search")
+        setup.relay.receive(call(1, "click", "{\"id\":\"\(id)\"}"))
         let answer = try await setup.lines.answer(1)
-        #expect(answer.isError)
-        #expect(answer.text.contains("Pirx Fixture"))
+        #expect(answer.isError && answer.text.contains("Pirx Fixture"))
+        // It is not read any more either.
+        setup.relay.receive(call(2, "look"))
+        #expect(try await setup.lines.answer(2).text.contains("has blocked"))
         #expect(!setup.harness.postedAnything())
         #expect(!setup.harness.collector.all.contains(where: Self.isPermission))
     }

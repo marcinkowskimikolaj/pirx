@@ -104,6 +104,7 @@ extension RealSession {
         for _ in 0..<30 {
             if let new = focusedWindow(of: pid), !new.isSame(as: theirs) {
                 workWindow = WorkWindow(pid: pid, ref: new, tab: nil)
+                putWindowBack()
                 withLock { (windowToGiveBack, openedWindow, justOpened) = (theirs, new, new) }
                 return true
             }
@@ -116,9 +117,16 @@ extension RealSession {
     func keepBehind(_ pid: Int32) -> Task<Void, Never>? {
         guard let front = NSWorkspace.shared.frontmostApplication?.processIdentifier, front != pid else { return nil }
         return Task {
-            while !Task.isCancelled {
-                // Asked for by an app that is not in front itself, `activate` is often ignored.
-                if isInFront(pid), LiveClock.nowMs() - lastSwitchByPersonMs > 1500 { AXUIElementSetAttributeValue(AXUIElementCreateApplication(front), kAXFrontmostAttribute as CFString, kCFBooleanTrue) }
+            let began = LiveClock.nowMs()
+            var front = front, times = 0
+            // After the second time it is the person who wants to be there: a swipe is seen by nothing here.
+            while !Task.isCancelled, times < 2, LiveClock.nowMs() - began < 8000 {
+                if let now = NSWorkspace.shared.frontmostApplication?.processIdentifier, now != pid { front = now } else if lastSwitchByPersonMs > began - 1500 { return } else {
+                    // Asked for by an app that is not in front itself, `activate` is often ignored.
+                    AXUIElementSetAttributeValue(AXUIElementCreateApplication(front), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+                    times += 1
+                    for _ in 0..<10 where isInFront(pid) { try? await Task.sleep(for: .milliseconds(30)) }
+                }
                 try? await Task.sleep(for: .milliseconds(40))
             }
         }

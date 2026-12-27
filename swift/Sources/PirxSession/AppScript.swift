@@ -106,7 +106,10 @@ enum AppScript {
         let isChange = setsSomething || words.contains(where: changes.contains)
         if !isPlain { BrainTrace.note("nieznane słowa skryptu: \(words.filter { !known.contains($0) && !own.contains($0) && !$0.allSatisfy(\.isNumber) })", since: LiveClock.nowMs()) }
         let toTrash = quotes.contains { ["trash", "kosz", "bin"].contains($0.lowercased()) || $0.lowercased().contains(".trash") }
-        return isPlain && !toTrash && (!isChange || mayChange.contains(bundleId)) ? .free : .asks
+        // What programs keep for themselves is not brought to where a file can be chosen from.
+        let reachesInside = words.contains("library") || quotes.contains { quote in quote.lowercased().split(whereSeparator: { "/:".contains($0) }).contains { $0 == "library" || $0.hasPrefix(".") } }
+        let makesAlias = bundleId == "com.apple.finder" && words.contains("make") && zip(words, words.dropFirst()).contains { $0 == "alias" && $1 == "file" }
+        return isPlain && !toTrash && !(isChange && reachesInside) && !makesAlias && (!isChange || mayChange.contains(bundleId)) ? .free : .asks
     }
 
     /// Its result, or what went wrong.

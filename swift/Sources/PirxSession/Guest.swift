@@ -169,6 +169,8 @@ extension RealSession {
             turn.behind = nil
             keyboardBehindEnds(unless: pid ?? 0)
         }
+        // The person is to see all of it.
+        putWindowBack()
         let how = NSWorkspace.OpenConfiguration()
         how.activates = true
         let opened = try? await NSWorkspace.shared.openApplication(at: url, configuration: how)

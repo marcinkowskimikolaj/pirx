@@ -401,6 +401,10 @@ extension RealSession {
             guard let lines = call.lines.flatMap(agentLines) else {
                 throw Refusal("Give `lines`: up to 200 lists of points, each [x, y] with numbers from 0 to 1, 4000 points in all.")
             }
+            // Without a name of what is under it, a press on one spot would be a click that nobody was asked about.
+            guard element.role != PLACE_ROLE || lines.allSatisfy({ line in line.contains { hypot(($0.x - line[0].x) * element.width, ($0.y - line[0].y) * element.height) > 8 } }) else {
+                throw Refusal("Each line has to go somewhere. To press something use `click`.")
+            }
             // The name of a drawing area is often on a strip above it, and all would end up in there.
             if let flat = Self.flatness(of: element, lines) { throw Refusal(flat) }
             title = "Draw \(lines.count) line\(lines.count == 1 ? "" : "s")"
@@ -480,6 +484,11 @@ extension RealSession {
         }
         let bundleId = NSRunningApplication(processIdentifier: target.pid)?.bundleIdentifier
         guard !SystemPrompts.owns(bundleId: bundleId, name: target.appName) else { throw Refusal(promptNotice) }
+        guard !liveSettings.isBlocked(bundleId: bundleId, name: target.appName) else { throw Refusal("The person has blocked \(isAskedFor ? target.appName : "the app in front") for Pirx.") }
+        // Terminals and script editors: only the one in front, for a request of the person's own.
+        guard !isOffLimitsForAgents(name: target.appName, bundleId: bundleId ?? "") || keepsSecrets(name: target.appName, bundleId: bundleId) || guest == nil && !isAskedFor else {
+            throw Refusal("\(isAskedFor ? target.appName : "The app in front") is off limits.")
+        }
         guard !keepsSecrets(name: target.appName, bundleId: bundleId) else {
             // An agent that did not ask for this app does not hear that it is in front.
             throw Refusal(isAskedFor

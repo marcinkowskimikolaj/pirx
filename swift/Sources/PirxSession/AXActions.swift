@@ -677,18 +677,48 @@ public enum AXActions {
     /// belongs to, as a menu or a popover can be another app's; `pid` for one
     /// from the same helper process as the field.
     static func controlOver(_ field: Element, at point: CGPoint, pid: pid_t, behind window: AXRef? = nil) -> (name: String, pid: pid_t)? {
-        guard let hit = elementOnScreen(at: point, in: window == nil ? nil : pid), let role = string(hit, kAXRoleAttribute as String),
-            clickableRoles.contains(role), field.ref.map({ CFEqual($0.element, hit) }) != true,
-            // Behind, another window of the app can lie over that place, and nothing goes there.
-            window == nil || isIn(window!, hit)
-        else { return nil }
-        var owner: pid_t = 0, fieldPid: pid_t = 0
-        guard AXUIElementGetPid(hit, &owner) == .success else { return ("another control", 0) }
-        if let ref = field.ref, AXUIElementGetPid(ref.element, &fieldPid) == .success, owner == fieldPid { owner = pid }
-        let name = [kAXTitleAttribute, kAXDescriptionAttribute]
-            .compactMap { string(hit, $0 as String) }.first { !$0.isEmpty }
-        return (name ?? "another control", owner)
+        guard var element = elementOnScreen(at: point, in: window == nil ? nil : pid) else {
+            return field.role == PLACE_ROLE ? ("a place nothing is known of", pid) : nil
+        }
+        // Behind, another window of the app can lie over that place, and nothing goes there.
+        if let window, !isIn(window, element) { return nil }
+        // The tabs and the address of a browser do not say what they are, and only the page is for drawing.
+        if field.role == PLACE_ROLE, PirxCore.isBrowserApp(NSRunningApplication(processIdentifier: pid)?.localizedName), string(element, kAXRoleAttribute as String) != "AXWebArea", !isInWebPage(element) { return ("the bar of the browser", pid) }
+        let area = field.width * field.height
+        for level in 0..<4 {
+            if let ref = field.ref, CFEqual(ref.element, element) { return nil }
+            let role = string(element, kAXRoleAttribute as String) ?? ""
+            let name = [kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute].compactMap { string(element, $0 as String) }.first { !$0.isEmpty }
+            let isPressed = level == 0 ? clickableRoles.contains(role) : pressableRoles.contains(role)
+            // The bar of a window moves it, and that of a browser its tabs.
+            let isBar = field.role == PLACE_ROLE && (["AXToolbar", "AXTabGroup"].contains(role) || role == "AXWindow" && level == 0 && point.y < field.y + 40)
+            // A page can make a button of any text.
+            // Not the whole page: somewhere it may well say "Buy".
+            let isPart = role == "AXStaticText" || level == 0 && frame(of: AXRef(element)).map { $0.width * $0.height < area / 2 } ?? true
+            let risky = isPart ? words(in: element, depth: 2).first { $0.count < 60 && (PirxCore.costsMoneyOrAccount($0) || PirxCore.needsConfirmation(task: "", label: $0)) } : nil
+            if isPressed || isBar || risky != nil {
+                var owner: pid_t = 0, fieldPid: pid_t = 0
+                guard AXUIElementGetPid(element, &owner) == .success else { return ("another control", 0) }
+                if let ref = field.ref, AXUIElementGetPid(ref.element, &fieldPid) == .success, owner == fieldPid { owner = pid }
+                return (risky ?? name ?? "another control", owner)
+            }
+            var parent: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(element, kAXParentAttribute as CFString, &parent) == .success, let parent, CFGetTypeID(parent) == AXUIElementGetTypeID() else { return nil }
+            element = parent as! AXUIElement
+        }
+        return nil
     }
+
+    /// The texts on it: a page puts them inside of what it wants pressed.
+    private static func words(in element: AXUIElement, depth: Int) -> [String] {
+        if string(element, kAXRoleAttribute as String) == "AXStaticText" { return [kAXValueAttribute, kAXTitleAttribute].compactMap { string(element, $0 as String) } }
+        var children: CFTypeRef?
+        guard depth > 0, AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &children) == .success else { return [] }
+        return (children as? [AXUIElement] ?? []).prefix(12).flatMap { words(in: $0, depth: depth - 1) }
+    }
+
+    /// What a press on its text or picture presses, too.
+    private static let pressableRoles: Set<String> = ["AXButton", "AXLink", "AXMenuItem", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXMenuButton"]
 
     private static func isIn(_ window: AXRef, _ element: AXUIElement) -> Bool {
         var its: CFTypeRef?
