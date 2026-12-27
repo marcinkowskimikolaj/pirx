@@ -1,6 +1,5 @@
 import Foundation
 import PirxCore
-import PirxVoice
 
 // ---------------------------------------------------------------------------
 // RequestGate — what a final transcript is before it becomes a request
@@ -60,7 +59,7 @@ enum RequestGate {
 
     /// Normalised tokens (the gate's own vocabulary).
     static func tokens(_ text: String) -> [String] {
-        PirxVoice.normalizeText(text).split(separator: " ").map(String.init)
+        PirxCore.normalizeText(text).split(separator: " ").map(String.init)
     }
 
     /// The filler phrase starting at `index`, if any.
@@ -169,7 +168,7 @@ enum RequestGate {
             || zip(toks, toks.dropFirst()).contains { negativePairs.contains([$0, $1]) }
     }
 
-    private static let stopPhrases = PirxVoice.STOP_WORDS.map { [$0] }
+    private static let stopPhrases = ["stop", "cancel", "wait"].map { [$0] }
         + [["abort"], ["hold", "on"], ["never", "mind"], ["nevermind"], ["forget", "it"]]
     /// What may stand around them and change nothing: "No, stop it please."
     private static let aroundStop: Set<String> = [

@@ -11,7 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// W kopii dla sesji z terminala myśli ta sesja, a zgody ma osobne niż człowiek.
     private let guest = GuestBrain.ownToken.map { GuestBrain(token: $0, looksOnly: ProcessInfo.processInfo.environment[GuestBrain.looksOnlyKey] == "1", worksAlone: ProcessInfo.processInfo.environment[GuestBrain.aloneKey] == "1") }
     private lazy var brainKind = prefs.brain
-    private let real = RealSession(micEnabled: false, liveSettings: GuestBrain.ownToken == nil ? LiveSettings() : .guests)
+    private let real = RealSession(liveSettings: GuestBrain.ownToken == nil ? LiveSettings() : .guests)
     private lazy var session = PirxSession(driver: real)
     private let model = BarModel()
     private lazy var panel = BarPanel(model: model, visibleInCaptures: arguments.contains("--widoczny"))

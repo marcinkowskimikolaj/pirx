@@ -63,21 +63,6 @@ import PirxCore
         #expect(actions(harness).first?.label != "Add One")
     }
 
-    @Test("The mouse counts where it was at the last word")
-    func trail() {
-        var trail = PointerTrail()
-        #expect(trail.point(atMs: 0) == nil)
-        for (at, x) in [(0.0, 1.0), (1000, 1), (2000, 2), (2300, 3)] {
-            trail.note(CGPoint(x: x, y: 0), atMs: at)
-        }
-        #expect(trail.point(atMs: 1900)?.x == 1)
-        #expect(trail.point(atMs: 2100)?.x == 2)
-        #expect(trail.point(atMs: 9000)?.x == 3)
-        // A mouse that rested for long is still known.
-        trail.note(CGPoint(x: 4, y: 0), atMs: 20_000)
-        #expect(trail.point(atMs: 19_000)?.x == 3)
-    }
-
     @Test("Both kinds are on until switched off")
     func stored() throws {
         let defaults = try #require(UserDefaults(suiteName: NSTemporaryDirectory() + "pirx.pointing.\(UUID())"))

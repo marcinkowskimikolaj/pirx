@@ -2,7 +2,6 @@ import AVFoundation
 import AppKit
 import Foundation
 import PirxCore
-import PirxVoice
 
 // ---------------------------------------------------------------------------
 // RealSession — microphone + voice + the PirxCore cascade, as events
@@ -425,9 +424,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// still confirmed by the cascade regardless of these preferences.
     public var confirmAppLaunches = false
     public var confirmRoutineActions = false
-    /// Hands-free is the default; hold-to-talk listens only while ⌥Space is held.
-    public var voiceSettings = VoiceSettings()
-    private var holdToTalkPressed = false
     private var lastScrollMemory: (direction: Direction, amount: Int)?
     private var prefetchingTree = false
     /// The thumbnail provider: `TargetReader.thumbnail` in production, a test's
@@ -488,8 +484,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         get { withLock { pointingValue } }
         set { withLock { pointingValue = newValue } }
     }
-    /// After "Hey Pirx" alone, how long the request may take to begin.
-    public var wakeWindowMs: Double = 8000
     /// Finds the control under the mouse, and says where the mouse is (tests).
     public var pointedControlProvider: (@Sendable (CGPoint) -> PointedControl?)?
     public var pointerProvider: (@Sendable () -> CGPoint?)?
@@ -555,20 +549,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     }
 
     private let lock = NSLock()
-    private var mic: MicSource?
-    /// The @MainActor voice session (Parakeet or Apple). Loaded lazily.
-    private var voiceSession: UnifiedVoiceSession?
-    private var voiceFeeder: VoiceAudioFeeder?
-    private var micEnabled: Bool
-    private var micStarting = false
     var request: ActiveRequest?
     /// Typed while another request ran; starts as soon as that one has ended.
     private var nextRequest: String?
-    private var replyEcho = ReplyEcho()
-    /// Whether the microphone can hear the replies (tests say so themselves).
-    var playsAloud: () -> Bool = AudioOutputs.playAloud
-    /// Until then speech needs no wake phrase.
-    private var awakeUntilMs: Double = 0
     private var questionAskedMs: Double = 0
     /// The coding agent whose request is running. Has a lock of its own:
     /// `send` is also called with `lock` held.
@@ -678,11 +661,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         withLock { (claudeBrain, claudeServer) = (brain, server) }
     }
     private var pointingValue = PointingSettings()
-    private var pointerTrail = PointerTrail()
-    /// The mouse at the end of the last thing said, until a request takes it.
-    private var spokenPointer: (point: CGPoint, atMs: Double)?
-    /// When the voice detector last noticed someone starting to speak.
-    private var speechBeganMs: Double?
     private let takeoverQueue = DispatchQueue(label: "pirx.takeover")
     /// The person types over a running request: no step may post input, which
     /// would land in the text field.
@@ -721,24 +699,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     }
 
     // Voice plumbing (audio thread in, serial queue out).
-    private var pendingSpeech = [Float]()
-    private var lastPartialMs: Double = 0
-    /// The last time the VAD was inside speech: partials keep running for
-    /// the endpoint's silence threshold plus one cadence tick after it, so
-    /// the stabilizing partials (the text stops changing in the tail) still
-    /// land. Idle listening - no recent speech - decodes nothing.
-    private var lastSpeakingMs: Double = 0
-    /// Speech has been buffered since the last endpoint: the trim that keeps
-    /// idle listening bounded must not eat the earlier words of a paused
-    /// utterance, so it only runs with no speech buffered.
-    private var speechBuffered = false
-    private var lastLevelMs: Double = 0
-    private var partialGeneration = 0
-    /// Absolute input samples since the current VAD was created/reset.
-    private var audioSamplesProcessed = 0
     private var lastPartialText: String?
     private var samePartialCount = 0
-    private var earlyEndpointTriggered = false
     private var speculativeJob: SpeculativeJob?
     /// A held fragment (round 10b item 1): a final with no request phrase,
     /// kept for the join window while the rest of the utterance may follow.
@@ -758,17 +720,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// The target chip last sent: a thumbnail capture that lands late must not
     /// overwrite a newer chip for a different target.
     private var currentTarget: TargetInfo?
-    /// The partial cadence in ms; the stable-partial speculation (round 10)
-    /// needs a 250 ms cadence, the round-6 design used 1 s.
-    public var partialIntervalMs: Double = 1000
-    /// A partial decode still running: a new partial is dropped while it does.
-    private var partialDecoding = false
-    /// VAD silence threshold in ms: 300 is round 6's recommendation; the
-    /// early-endpoint measurement runs 200.
-    public var vadSilenceMs: Double = 300
-    /// Round 10 phase 2: close the segment early on a stable complete
-    /// partial (the endpoint fires on text stability, not VAD silence).
-    public var earlyEndpoint: Bool = false
     /// Round 10 phase 2: run a speculative decide from the stable partial
     /// while the utterance is still open.
     public var speculativeDecide: Bool = false
@@ -785,21 +736,15 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     var timeline: UtteranceTimeline?
     private var completedTimelines: [UtteranceRecord] = []
 
-    /// The speech engine this session transcribes with.
-    public let voiceEngineKind: VoiceEngineKind
-
     public init(
-        micEnabled: Bool = true, modelsRoot: URL? = nil,
+        modelsRoot: URL? = nil,
         liveSettings: LiveSettings = LiveSettings(),
-        actionLog: ActionLog = .shared,
-        voiceEngine: VoiceEngineKind? = nil
+        actionLog: ActionLog = .shared
     ) {
-        self.micEnabled = micEnabled
         self.modelsRoot = modelsRoot ?? PirxCore.modelRoot()
         self.liveSettings = liveSettings
         self.actionLog = actionLog
         self.policyValue = liveSettings.policy
-        self.voiceEngineKind = voiceEngine ?? VoiceSettings().engine
         PirxCore.axHasTimeLimit
     }
 
@@ -834,11 +779,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         } else {
             send(.actingPolicy(actingPolicy))
         }
-        if micEnabled {
-            await startMic()
-        } else {
-            send(.state(.micMuted))
-        }
+        send(.state(.micMuted))
     }
 
     /// Stop and mark the owner together, even if only its audio is left.
@@ -940,97 +881,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         finish(active, .cancelled, seal: "global-stop")
     }
 
-    public func setVoiceActivation(_ activation: VoiceActivation) {
-        voiceSettings.activation = activation
-        withLock { holdToTalkPressed = false }
-        send(.holdingToTalk(false))
-        if activation == .holdToTalk {
-            send(.statusText("Hold ⌥Space to talk"))
-        }
-        stayAwake(forMs: 0)
-    }
-
-    // MARK: Wake phrase
-
-    /// What of `text` is meant for Pirx; nil for talk in the room. Without
-    /// the phrase that is a call to stop, the answer to an open question, the
-    /// rest of a sentence, and what follows shortly after the phrase.
-    private func addressed(_ text: String) -> String? {
-        guard voiceSettings.activation == .wakePhrase else { return text }
-        if let rest = afterWakePhrase(text, nameAlone: voiceSettings.wakesOnNameAlone) { return rest }
-        let now = uptimeMs()
-        let (awake, joining, active, asked, choosing) = withLock {
-            // It counts when they began: a long request may outlast the time.
-            (min(speechBeganMs ?? now, now) < awakeUntilMs, heldFragment != nil, request,
-             pendingAsk != nil && now - questionAskedMs < 30_000, pendingChoice != nil)
-        }
-        if awake || joining { return text }
-        // Also with nothing running: a reply may be read aloud.
-        if RequestGate.isStop(text) { return text }
-        let confirming = active?.withLock { $0.pendingConfirm } ?? false
-        if confirming || asked {
-            // Only a no: "no, open the window" said in the room must not
-            // start something else.
-            if RequestGate.isNegative(text) { return RequestGate.tokens(text).count <= 4 ? "No." : nil }
-            if RequestGate.isAnswer(text) || RequestGate.isGoAhead(text) { return text }
-        }
-        return asked && choosing && namesChoice(text) ? text : nil
-    }
-
-    /// Listen without the phrase for a while; 0 ends that.
-    private func stayAwake(forMs duration: Double) {
-        let until = duration > 0 ? uptimeMs() + duration : 0
-        withLock { awakeUntilMs = until }
-        send(.awaitsPhrase(voiceSettings.activation == .wakePhrase && duration <= 0))
-        guard duration > 0 else { return }
-        Task.detached { [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000))
-            guard let self, withLock({ self.awakeUntilMs }) == until else { return }
-            stayAwake(forMs: 0)
-        }
-    }
-
-    /// The voice reads `text` aloud from now on.
-    public func replyStarted(_ text: String) {
-        let aloud = playsAloud()
-        withLock { replyEcho.started(text, atMs: uptimeMs(), aloud: aloud) }
-    }
-
-    public func replyEnded() {
-        withLock { replyEcho.ended(atMs: uptimeMs()) }
-    }
-
-    /// `VoiceSettings.cancelsEcho` changed: the microphone has to start again,
-    /// with or without taking the Mac's own sound out.
-    public func echoCancellationChanged() { inputDeviceChanged() }
-
-    public func setHoldToTalkPressed(_ pressed: Bool) {
-        guard voiceSettings.holdToTalk else { return }
-        let changed = withLock { () -> Bool in
-            let was = holdToTalkPressed
-            holdToTalkPressed = pressed
-            return was != pressed
-        }
-        guard changed else { return }
-        send(.holdingToTalk(pressed))
-        if pressed {
-            send(.statusText("Listening…"))
-            prefetchTree()
-        } else {
-            flushHoldToTalk()
-        }
-    }
-
-    public func setMicEnabled(_ enabled: Bool) {
-        setMicEnabled(enabled, keepingQuestion: false)
-    }
-
-    /// Off while a request is typed. A question Pirx asked stays open: the
-    /// typed text may be its answer.
-    public func muteForTyping() {
-        setMicEnabled(false, keepingQuestion: true)
-    }
-
     /// While the person types over a running request its steps wait: the text
     /// field has the keyboard. A plan that was about to act pauses, and goes
     /// on with Resume.
@@ -1083,51 +933,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// The card with the question was closed: a later "yes" answers nothing.
     public func dismissQuestion() {
         withLock { clearQuestionLocked() }
-    }
-
-    private func setMicEnabled(_ enabled: Bool, keepingQuestion: Bool) {
-        withLock { micEnabled = enabled }
-        if enabled {
-            Task { await startMic() }
-        } else {
-            let stopped = withLock { () -> MicSource? in
-                let mic = self.mic
-                self.mic = nil
-                return mic
-            }
-            stopped?.stop()
-            Task { await self.resetVoiceSession() }
-            withLock {
-                pendingSpeech.removeAll()
-                partialDecoding = false
-                timeline = nil
-                audioSamplesProcessed = 0
-                lastPartialText = nil
-                samePartialCount = 0
-                earlyEndpointTriggered = false
-                speculativeJob?.task.cancel()
-                speculativeJob = nil
-                heldFragment = nil
-                if !keepingQuestion { clearQuestionLocked() }
-            }
-            send(.inputLevel(0))
-            // A running request keeps its state, and with it the spinner, the
-            // Stop button and what the status line says. Its end reports this.
-            if withLock({ request == nil }) { send(.state(.micMuted)) }
-        }
-    }
-
-    /// Another microphone was chosen in Settings: listen to that one. With the
-    /// microphone off there is nothing to do; turning it on reads the choice.
-    public func inputDeviceChanged() {
-        let old = withLock { () -> MicSource? in
-            let mic = self.mic
-            self.mic = nil
-            return mic
-        }
-        guard let old else { return }
-        old.stop()
-        Task { await startMic() }
     }
 
     @discardableResult
@@ -1316,236 +1121,19 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         return true
     }
 
-    // MARK: Microphone
-
-    private func startMic() async {
-        let proceed = withLock { () -> Bool in
-            if !micEnabled || micStarting || mic != nil { return false }
-            micStarting = true
-            audioEnded = false
-            return true
-        }
-        guard proceed else { return }
-
-        let status = AVCaptureDevice.authorizationStatus(for: .audio)
-        switch status {
-        case .authorized:
-            await beginListening()
-        case .notDetermined:
-            // Ask in the background: a prompt nobody answers (headless run)
-            // must not block session start; the mic stays muted until it is.
-            withLock { micStarting = false }
-            Task.detached(priority: .userInitiated) { [weak self] in
-                guard let self else { return }
-                let granted = await AVCaptureDevice.requestAccess(for: .audio)
-                if granted { await self.startMic() }
-            }
-            send(.state(.micMuted))
-        default:
-            // Denied or restricted: the waveform shows a muted state.
-            withLock { micStarting = false }
-            send(.state(.micMuted))
-        }
-    }
-
-    /// Ends the start that `startMic` began: `micStarting` is cleared together
-    /// with the outcome, so a change made meanwhile is either seen here or
-    /// finds the microphone.
-    private func beginListening() async {
-        // Round 6's stack loads lazily (~0.7 s, ~1.1 GB): on the first mic
-        // start, not on session start.
-        if await loadVoice() == false {
-            withLock { micStarting = false }
-            send(.state(.micMuted))
-            return
-        }
-        while true {
-            // Turned off while the voice model loaded: do not open it at all.
-            let stillWanted = withLock { () -> Bool in
-                if !micEnabled { micStarting = false }
-                return micEnabled
-            }
-            guard stillWanted else { return reportMicOff() }
-
-            let choice = MicChoice(voiceSettings)
-            let mic = MicSource(deviceUID: choice.deviceUID, cancelsEcho: choice.cancelsEcho)
-            mic.onChunk = { [weak self] sound, rms in
-                // It may be turned off while it is still starting.
-                guard let self, withLock({ self.micEnabled }) else { return }
-                handleMic(sound, rms: rms)
-            }
-            mic.onEchoCancellation = { [weak self] missing in
-                self?.send(.echoCancellationMissing(missing))
-            }
-            do {
-                try mic.start()
-            } catch {
-                mic.stop()
-                // Another one chosen meanwhile may work.
-                let reopens = withLock { () -> Bool in
-                    let outcome = choice.outcome(enabled: micEnabled, wanted: MicChoice(voiceSettings))
-                    if outcome != .reopen { micStarting = false }
-                    return outcome == .reopen
-                }
-                if reopens { continue }
-                send(.voiceFailed("microphone failed to start (\(error))"))
-                send(.state(.micMuted))
-                return
-            }
-            // Before "listening", or the bar takes the phrase for said and opens
-            // for a moment.
-            stayAwake(forMs: 0)
-            // It took a moment, and `self.mic` was nil: turning the microphone
-            // off or choosing another one had nothing to stop.
-            let outcome = withLock { () -> MicChoice.Outcome in
-                let outcome = choice.outcome(enabled: micEnabled, wanted: MicChoice(voiceSettings))
-                if outcome != .reopen { micStarting = false }
-                if outcome == .listen {
-                    self.mic = mic
-                    // Under the lock, so that it comes before a later "muted".
-                    send(.state(.listening))
-                }
-                return outcome
-            }
-            switch outcome {
-            case .listen: return
-            case .reopen: mic.stop()
-            case .discard:
-                mic.stop()
-                return reportMicOff()
-            }
-        }
-    }
-
-    /// The microphone was turned off while it was starting.
-    private func reportMicOff() {
-        send(.inputLevel(0))
-        // Under the lock, so that it comes before a later "listening".
-        withLock { if request == nil, !micEnabled { send(.state(.micMuted)) } }
-    }
-
-    /// Load the voice session once; false when the assets are missing.
-    private func loadVoice() async -> Bool {
-        if withLock({ voiceSession != nil }) { return true }
-        send(.voiceStarting("Loading voice model…"))
-        do {
-            try await startVoiceSession()
-        } catch {
-            send(.voiceFailed(voiceLoadError(error)))
-            return false
-        }
-        // Round 11, section D: listening has started - load the language
-        // model in the background so the first request does not pay it.
-        warmModel()
-        return true
-    }
-
-    private func voiceLoadError(_ error: Error) -> String {
-        switch voiceEngineKind {
-        case .parakeet:
-            return "voice stack unavailable (sherpa-onnx dylib, Parakeet model or Silero VAD missing)"
-        case .qwen3ASR:
-            return "voice stack unavailable (sherpa-onnx dylib, Qwen3-ASR model or Silero VAD missing)"
-        }
-    }
-
-    /// Create, start, and subscribe to the @MainActor voice session.
-    private func startVoiceSession() async throws {
-        if withLock({ voiceSession != nil }) { return }
-        let kind = voiceEngineKind
-        let session = await MainActor.run { UnifiedVoiceSession(kind: kind) }
-        await session.setHandler { [weak self] event in
-            self?.handleVoiceEvent(event)
-        }
-        try await session.start(
-            modelsRoot: modelsRoot,
-            silenceMs: vadSilenceMs,
-            partialIntervalMs: partialIntervalMs
-        )
-        let feeder = session.feeder
-        withLock {
-            voiceSession = session
-            voiceFeeder = feeder
-        }
-    }
-
-    private func handleVoiceEvent(_ event: VoicePipelineEvent) {
-        switch event {
-        case .activity(let speaking):
-            if speaking {
-                // Not for every word said in the room.
-                if voiceSettings.activation != .wakePhrase || withLock({ awakeUntilMs }) > uptimeMs() { prefetchTree() }
-                withLock {
-                    lastSpeakingMs = uptimeMs()
-                    speechBeganMs = lastSpeakingMs
-                    if heldFragment != nil {
-                        heldFragment?.speechResumed = true
-                    }
-                }
-            }
-        case .partial(let text, let decodeMs, let startedAt, let settled):
-            handleDecodedPartial(text, decodeMs: decodeMs, started: startedAt, settled: settled)
-        case .endpoint(let start, let end):
-            let now = uptimeMs()
-            withLock {
-                spokenPointer = pointerTrail.point(atMs: now - vadSilenceMs).map { ($0, now) }
-                if timeline == nil {
-                    timeline = UtteranceTimeline(sampleOrigin: audioSamplesProcessed)
-                }
-                timeline?.noteSegment(startSample: start, endSample: end)
-                if let timeline { timeline.noteEndpoint(at: timeline.mark(now)) }
-            }
-        case .final(let text, let decodeMs, let startedAt, let spoken):
-            processDecodedFinal(text, decodeMs: decodeMs, started: startedAt, spoken: spoken)
-        }
-    }
-
-    private func resetVoiceSession() async {
-        let session = withLock { voiceSession }
-        await session?.reset()
-    }
-
-    /// The audio thread's view of the mic: level for the waveform, samples
-    /// handed to the @MainActor voice session.
-    private func handleMic(_ sound: CleanedSound, rms: Double) {
-        let now = uptimeMs()
-        let holdBlocked = voiceSettings.holdToTalk && !withLock({ holdToTalkPressed })
-        let pointer = pointerNow()
-        let feeder = withLock { () -> VoiceAudioFeeder? in
-            if let pointer { pointerTrail.note(pointer, atMs: now) }
-            if now - lastLevelMs >= 33 {
-                lastLevelMs = now
-                send(.inputLevel(holdBlocked ? 0 : rms))
-            }
-            guard voiceFeeder != nil else { return nil }
-            if holdBlocked { return nil }
-            if timeline == nil {
-                timeline = UtteranceTimeline(sampleOrigin: audioSamplesProcessed)
-            }
-            audioSamplesProcessed += sound.voice.count
-            return voiceFeeder
-        }
-        feeder?.feed(sound)
-    }
-
     /// Stability detection, the speculation gate and the early endpoint, from
     /// one decoded partial transcript (the mic cadence or the test seam).
     func handleDecodedPartial(_ text: String, decodeMs: Double, started: Double, settled: Bool = false) {
-        if heardWhileReplying(text) != .user { return }
-        guard let forUs = addressed(text) else { return }
-        // The phrase was just said: read the screen while the rest comes.
-        if forUs != text, withLock({ lastPartialText == nil }) { prefetchTree() }
-        let text = forUs.isEmpty ? text : forUs
         var stable = false
         withLock {
             if timeline == nil {
-                timeline = UtteranceTimeline(sampleOrigin: audioSamplesProcessed)
+                timeline = UtteranceTimeline()
             }
             guard let timeline else { return }
             let at = timeline.mark(started)
             let logged = PirxCore.redactIfSecureSpeech(text, spoken: true)
             timeline.notePartial(at: at, decodeMs: decodeMs, text: logged, textEnabled: StageLog.shared.textEnabled)
-            let normalized = PirxVoice.normalizeText(text)
+            let normalized = PirxCore.normalizeText(text)
             if !normalized.isEmpty, normalized == lastPartialText {
                 samePartialCount += 1
             } else {
@@ -1574,17 +1162,11 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         // Speculate and close early only on a complete request: a stable
         // fragment ("open calculator") of a longer one must not decide, and
         // a filler-only partial never does (round 10b item 1).
-        guard !forUs.isEmpty, isCompleteRequest(Self.settledRequest(text)), !PirxCore.endsInCorrection(text),
+        guard isCompleteRequest(Self.settledRequest(text)), !PirxCore.endsInCorrection(text),
             !RequestGate.isFiller(text)
         else { return }
 
         if speculativeDecide { startSpeculativeDecision(text: text) }
-        if earlyEndpoint { closeEndpointEarly() }
-    }
-
-    private func heardWhileReplying(_ text: String, spoken: ClosedRange<Double>? = nil) -> ReplyEcho.Heard {
-        let now = uptimeMs()
-        return withLock { replyEcho.judge(text, spoken: spoken ?? min(speechBeganMs ?? now, now)...now) }
     }
 
     /// The request in what was said: without the fillers before it and
@@ -1601,7 +1183,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         // The final is submitted with its leading filler stripped; key the
         // speculation on the same text so "okay open safari" can hit.
         let text = Self.settledRequest(spoken)
-        let normalized = PirxVoice.normalizeText(text)
+        let normalized = PirxCore.normalizeText(text)
         guard !normalized.isEmpty else { return }
         // Never speculate on filler-only partials (round 10b item 1).
         guard !RequestGate.isFiller(text) else { return }
@@ -1627,23 +1209,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             )
             timeline?.speculation = "started"
         }
-    }
-
-    /// Force the VAD to emit its current speech before its normal silence
-    /// timeout. Called only after two identical partials.
-    private func closeEndpointEarly() {
-        let shouldFlush = withLock { () -> Bool in
-            guard !earlyEndpointTriggered, voiceSession != nil else { return false }
-            earlyEndpointTriggered = true
-            return true
-        }
-        guard shouldFlush else { return }
-        Task { await self.flushVoiceSession() }
-    }
-
-    private func flushVoiceSession() async {
-        let session = withLock { voiceSession }
-        await session?.flush()
     }
 
     /// Run the same target/tree/cascade work as a request, without publishing
@@ -1825,40 +1390,10 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         )
     }
 
-    func processDecodedFinal(_ text: String, decodeMs: Double, started: Double, spoken: ClosedRange<Double>? = nil) {
+    func processDecodedFinal(_ text: String, decodeMs: Double, started: Double) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        let collecting = withLock { () -> Bool in
-            guard voiceCheckFinals != nil else { return false }
-            voiceCheckFinals?.append(trimmed)
-            return true
-        }
-        if collecting { return }
-        switch heardWhileReplying(trimmed, spoken: spoken) {
-        case .user: break
-        case .echo:
-            vadDebugLog("final: own reply heard, dropped")
-            withLock { sealTimelineLocked(reason: "own-reply") }
-            return
-        case .stopOverEcho:
-            processDecodedFinal("Stop.", decodeMs: decodeMs, started: started)
-            return
-        }
-        guard let forUs = addressed(trimmed) else {
-            vadDebugLog("final: no wake phrase, dropped")
-            withLock {
-                sealTimelineLocked(reason: "no-wake-phrase")
-                (lastPartialText, samePartialCount, earlyEndpointTriggered) = (nil, 0, false)
-            }
-            return
-        }
-        if forUs.isEmpty {
-            send(.transcriptFinal(trimmed))
-            withLock { sealTimelineLocked(reason: "wake-phrase") }
-            stayAwake(forMs: wakeWindowMs)
-            return
-        }
-        handleFinal(forUs, decodeMs: decodeMs, started: started)
+        handleFinal(trimmed, decodeMs: decodeMs, started: started)
     }
 
     private func handleFinal(_ trimmed: String, decodeMs: Double, started: Double) {
@@ -1871,7 +1406,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             )
             lastPartialText = nil
             samePartialCount = 0
-            earlyEndpointTriggered = false
         }
         let display = PirxCore.redactIfSecureSpeech(trimmed, spoken: true)
         send(.transcriptFinal(display))
@@ -1962,11 +1496,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 appName: frontAppInfo(for: target)?.name, summary: routerSummary(elements)
             )
         }
-    }
-
-    private func flushHoldToTalk() {
-        Task { await self.flushVoiceSession() }
-        send(.statusText("Hold ⌥Space to talk"))
     }
 
     // MARK: Filler gate and fragment joining (round 10b item 1)
@@ -2232,7 +1761,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         let pointer = asWritten || pointerRequest(for: trimmed) == nil ? nil : pointerNow()
         guard let (active, speculative) = withLock({ () -> (ActiveRequest, SpeculativeJob?)? in
             if request != nil { return nil }
-            defer { spokenPointer = nil }
             let active = ActiveRequest(
                 info: RequestInfo(id: UUID().uuidString, text: trimmed),
                 previewOnly: previewOnly,
@@ -2241,9 +1769,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 agent: agent
             )
             if pointer != nil {
-                // Spoken a moment ago: where the mouse was then.
-                let spoken = spokenPointer.flatMap { uptimeMs() - $0.atMs < 3000 ? $0.point : nil }
-                active.pointer = spoken ?? pointer
+                active.pointer = pointer
             }
             // From here on another app in front is this one's doing.
             endedBehind = nil
@@ -2251,11 +1777,11 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             undoState = nil
             // A typed request has no mic timeline; the speech anchors stay
             // unset and the decision anchors carry the latency.
-            let started = self.timeline ?? UtteranceTimeline(sampleOrigin: audioSamplesProcessed)
+            let started = self.timeline ?? UtteranceTimeline()
             self.timeline = started
             let candidate = speculativeJob
             let matching = active.choice != nil ? nil : candidate.flatMap {
-                $0.normalizedText == PirxVoice.normalizeText(trimmed) ? $0 : nil
+                $0.normalizedText == PirxCore.normalizeText(trimmed) ? $0 : nil
             }
             speculativeJob = nil
             if speculativeDecide { started.speculation = matching == nil ? "miss" : "pending" }
@@ -2515,7 +2041,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 else if status == .cancelled { send(.replyStopRequested) }
             }
             send(.responseDone(status))
-            send(.state(micEnabled && mic != nil ? .listening : .micMuted))
+            send(.state(.micMuted))
             request = nil
             defer { nextRequest = nil }
             return (status, nextRequest)
@@ -2535,10 +2061,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             if status != .completed { withLock { claudeBrain }?.interrupt() }
         }
         vadDebugLog("finish \(status): \(active.info.id.prefix(8)) \(active.info.text.prefix(30))")
-        // An agent's request is no conversation with the person.
-        if voiceSettings.activation == .wakePhrase {
-            stayAwake(forMs: active.agent == nil ? voiceSettings.staysAwakeSeconds * 1000 : 0)
-        }
         if let agent = active.agent {
             agentBox.clear(agent)
             let (performed, changed, personClicked) = active.withLock {
@@ -2626,7 +2148,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         var discardedDecision: Decision?
         if let speculative {
             if active.choice == nil,
-                speculative.normalizedText == PirxVoice.normalizeText(active.info.text) {
+                speculative.normalizedText == PirxCore.normalizeText(active.info.text) {
                 speculative.answer.start(answerProgress(for: active))
                 // The tree may have moved while the user spoke.
                 if let result = await speculative.task.value {
@@ -3364,7 +2886,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         // own timeline so input_ack is recorded on the utterance.
         withLock {
             if timeline == nil {
-                timeline = UtteranceTimeline(sampleOrigin: audioSamplesProcessed)
+                timeline = UtteranceTimeline()
             }
         }
         send(.progress(0.85))
@@ -5300,11 +4822,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
 
     // MARK: Timeline seams (round 10: the WAV-replay bench, the app renderer)
 
-    /// Load the voice engine without starting the mic (bench / WAV replay).
-    public func prepareVoice() async throws {
-        try await startVoiceSession()
-    }
-
     /// Load the language model in the background (round 11, section D): the
     /// app calls this when listening starts, so the first request after a
     /// fresh launch finds the model already there.
@@ -5394,15 +4911,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         withLock { warmedModel = nil }
     }
 
-    /// Feed one 16 kHz mono chunk as if the mic produced it (bench / WAV
-    /// replay): the level and the samples go through the real mic path.
-    public func injectAudio(samples: [Float]) {
-        var sum = 0.0
-        for sample in samples { sum += Double(sample) * Double(sample) }
-        let rms = sqrt(sum / Double(max(1, samples.count)))
-        handleMic(CleanedSound(voice: samples, judged: samples), rms: rms)
-    }
-
     /// The audio feed ended (mic off, or a replay finished): flush the VAD's
     /// buffered tail so a segment that never saw its silence threshold still
     /// closes - a replayed fixture can end before the 300 ms of silence the
@@ -5410,10 +4918,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// joined (round 11b item 7).
     public func endOfAudio() async {
         withLock { audioEnded = true }
-        if let feeder = withLock({ voiceFeeder }) {
-            await feeder.drain()
-        }
-        await flushVoiceSession()
         // A held fragment with no more audio to join goes through as a
         // request (round 10b item 1) - after the flushed segment above.
         releaseHeldFragment(onlyIfQuiet: false)
@@ -5433,10 +4937,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     // not pay the model load.
     var warmedModel: (any Model)?
     private var warmingModel = false
-    /// When non-nil, decoded finals are collected for `--real-check` instead
-    /// of being routed as requests.
-    private var voiceCheckFinals: [String]?
-
     /// The kept decision as a context with its age, for the cascade's
     /// follow-up rule. `nil` when the record is absent or stale.
     private func currentFollowUpContext() -> FollowUpContext? {
@@ -5461,32 +4961,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         case .point(_, _, _, let target): return target
         default: return nil
         }
-    }
-
-    /// Clear the voice state between replayed files (bench): VAD buffers,
-    /// pending speech, partials, and any unfinished timeline.
-    public func resetVoiceState() async {
-        vadDebugLog("reset")
-        withLock {
-            pendingSpeech.removeAll()
-            partialDecoding = false
-            partialGeneration += 1
-            lastPartialMs = uptimeMs()
-            lastSpeakingMs = 0
-            speechBuffered = false
-            timeline = nil
-            audioSamplesProcessed = 0
-            lastPartialText = nil
-            samePartialCount = 0
-            earlyEndpointTriggered = false
-            speculativeJob?.task.cancel()
-            speculativeJob = nil
-            heldFragment = nil
-            audioEnded = false
-            clearQuestionLocked()
-            followUpRecord = nil
-        }
-        await resetVoiceSession()
     }
 
     /// The completed utterance timelines, in order (bench / debug).
@@ -5545,30 +5019,5 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         completedTimelines.append(record)
         if self.timeline === timeline { self.timeline = nil }
         StageLog.shared.record(record)
-    }
-
-    // MARK: Voice check (--real-check): a fixture WAV through VAD + ASR
-
-    /// Feed one 16 kHz mono WAV through the voice stack without the mic and
-    /// return the joined transcripts of its segments.
-    public func voiceCheck(wav: URL) async throws -> String {
-        try await startVoiceSession()
-        let samples = try WavFile.readMono16k(wav).samples
-        withLock { voiceCheckFinals = [] }
-        var offset = 0
-        while offset < samples.count {
-            // 100 ms at a time, like the microphone tap delivers it.
-            let end = min(offset + 1600, samples.count)
-            injectAudio(samples: Array(samples[offset..<end]))
-            offset = end
-        }
-        await endOfAudio()
-        let joined = withLock { () -> String in
-            let text = (voiceCheckFinals ?? []).joined(separator: " ")
-            voiceCheckFinals = nil
-            return text
-        }
-        await resetVoiceState()
-        return joined
     }
 }

@@ -56,33 +56,9 @@ public func normalizeText(_ text: String) -> String {
     return out.joined(separator: " ")
 }
 
-/// Word-error rate: Levenshtein distance over normalised word sequences,
-/// divided by the reference word count. Clamped at 1.0 for reporting sanity
-/// (a fully wrong long transcript can otherwise exceed it).
-public func wordErrorRate(reference: String, hypothesis: String) -> Double {
-    let ref = normalizeText(reference).split(separator: " ").map(String.init)
-    let hyp = normalizeText(hypothesis).split(separator: " ").map(String.init)
-    if ref.isEmpty { return hyp.isEmpty ? 0 : 1 }
-    if hyp.isEmpty { return 1 }
-    var previous = Array(0...hyp.count)
-    var current = [Int](repeating: 0, count: hyp.count + 1)
-    for i in 1...ref.count {
-        current[0] = i
-        for j in 1...hyp.count {
-            let cost = ref[i - 1] == hyp[j - 1] ? 0 : 1
-            current[j] = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
-        }
-        swap(&previous, &current)
-    }
-    return min(1.0, Double(previous[hyp.count]) / Double(ref.count))
-}
-
-/// Word-overlap similarity in [0, 1] — the echo-mitigation measure.
-public func wordOverlap(_ left: String, _ right: String) -> Double {
-    let a = Set(normalizeText(left).split(separator: " ").map(String.init))
-    let b = Set(normalizeText(right).split(separator: " ").map(String.init))
-    if a.isEmpty && b.isEmpty { return 1 }
-    if a.isEmpty || b.isEmpty { return 0 }
-    let common = a.intersection(b).count
-    return 2 * Double(common) / Double(a.count + b.count)
+/// A clock that never goes back, in milliseconds.
+public func uptimeMs() -> Double {
+    var info = mach_timebase_info_data_t()
+    mach_timebase_info(&info)
+    return Double(mach_absolute_time()) * Double(info.numer) / Double(info.denom) / 1_000_000
 }

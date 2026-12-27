@@ -187,7 +187,7 @@ import Testing
     func questions() {
         func click(_ label: String) -> PlannedAction { .click(element: Element(id: "", role: "AXButton", label: label, x: 0, y: 0, width: 9, height: 9, enabled: true), x: 0, y: 0) }
         func session(alone: Bool) -> (RealSession, GuestBrain) {
-            let real = RealSession(micEnabled: false, liveSettings: .showOnly()), brain = GuestBrain(token: UUID().uuidString, socket: socket(), worksAlone: alone)
+            let real = RealSession(liveSettings: .showOnly()), brain = GuestBrain(token: UUID().uuidString, socket: socket(), worksAlone: alone)
             real.use(brain)
             return (real, brain)
         }

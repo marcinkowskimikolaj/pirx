@@ -18,8 +18,6 @@ public protocol SessionDriver: AnyObject {
     func start() async
     /// Cancel the in-flight request, if any.
     func cancelCurrentRequest()
-    /// Microphone on/off (menu bar extra, settings).
-    func setMicEnabled(_ enabled: Bool)
     /// Confirm the pending proposed action. Requires hardware proof from the
     /// event tap; returns whether the confirmation was accepted. For a
     /// permission question this is "allow once".
@@ -117,14 +115,6 @@ public final class PirxSession: @unchecked Sendable {
             return
         }
         driver?.cancelCurrentRequest()
-    }
-
-    /// Microphone on/off.
-    public func setMicEnabled(_ enabled: Bool) {
-        lock.lock()
-        snapshotValue.micEnabled = enabled
-        lock.unlock()
-        driver?.setMicEnabled(enabled)
     }
 
     /// Confirm the pending proposed action (hardware only).

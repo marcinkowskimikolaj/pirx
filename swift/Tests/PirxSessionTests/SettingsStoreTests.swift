@@ -22,51 +22,12 @@ import Testing
         )
     }
 
-    @Test("Voice settings keep their old behavior until changed")
-    func voiceDefaults() {
-        let defaults = makeDefaults()
-        let settings = VoiceSettings(defaults: defaults)
-        #expect(settings.voiceInput)
-        #expect(settings.inputDevice == nil)
-        #expect(settings.speechLanguage == "en-US")
-        #expect(settings.replyVoice == nil)
-        #expect(settings.replySpeed == 0.95)
-
-        settings.voiceInput = false
-        settings.inputDevice = "mic"
-        settings.speechLanguage = "ko-KR"
-        settings.replyVoice = "voice"
-        settings.replySpeed = 9
-        let read = VoiceSettings(defaults: defaults)
-        #expect(!read.voiceInput)
-        #expect(read.inputDevice == "mic")
-        #expect(read.speechLanguage == "ko-KR")
-        #expect(read.replyVoice == "voice")
-        #expect(read.replySpeed == VoiceSettings.replySpeeds.upperBound)
-
-        settings.inputDevice = nil
-        #expect(read.inputDevice == nil)
-    }
-
     @Test("Faster answers are on until turned off")
     func fasterAnswers() {
         let defaults = makeDefaults()
         #expect(ModelSettings(defaults: defaults).fasterAnswers)
         ModelSettings(defaults: defaults).fasterAnswers = false
         #expect(!ModelSettings(defaults: defaults).fasterAnswers)
-    }
-
-    @Test("The Mac's own sound is taken out when asked for, and always for spoken replies")
-    func echoCancellation() {
-        let settings = VoiceSettings(defaults: makeDefaults())
-        #expect(!settings.cancelsEcho)
-        settings.ignoresMacSound = true
-        #expect(settings.cancelsEcho)
-        settings.speakReplies = true
-        settings.ignoresMacSound = false
-        #expect(settings.cancelsEcho)
-        settings.speakReplies = false
-        #expect(!settings.cancelsEcho)
     }
 
     @Test("With history off nothing is added and nothing is lost")
@@ -113,12 +74,4 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: log.logURL.path))
     }
 
-    @Test("The default microphone is in the list, under an identifier that finds it")
-    func inputs() {
-        // A build machine may have none.
-        for input in AudioInputs.available() {
-            #expect(AudioInputs.device(uid: input.id) != nil)
-        }
-        #expect(AudioInputs.device(uid: "no such device") == nil)
-    }
 }

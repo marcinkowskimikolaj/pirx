@@ -94,7 +94,7 @@ private let liveLoopEnabled = ProcessInfo.processInfo.environment["PIRX_LIVE_TES
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let driver = RealSession(
-            micEnabled: false, liveSettings: LiveSettings(defaults: defaults),
+            liveSettings: LiveSettings(defaults: defaults),
             actionLog: ActionLog(directory: URL(fileURLWithPath: suite + ".log"))
         )
         let poster = RecordingPoster()
@@ -177,7 +177,7 @@ private let liveLoopEnabled = ProcessInfo.processInfo.environment["PIRX_LIVE_TES
             let defaults = try #require(UserDefaults(suiteName: settingsPath))
             defer { defaults.removePersistentDomain(forName: settingsPath) }
             let driver = RealSession(
-                micEnabled: false, liveSettings: LiveSettings(defaults: defaults),
+                liveSettings: LiveSettings(defaults: defaults),
                 actionLog: ActionLog(directory: FileManager.default.temporaryDirectory
                     .appendingPathComponent(suite))
             )

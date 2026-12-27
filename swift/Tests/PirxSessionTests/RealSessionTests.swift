@@ -3,7 +3,6 @@ import CoreGraphics
 import Foundation
 import Testing
 import PirxCore
-import PirxVoice
 @testable import PirxSession
 
 // ---------------------------------------------------------------------------
@@ -134,7 +133,6 @@ final class FakeModel: Model, @unchecked Sendable {
         // No tap and no poster here: these sessions must never act.
         settings.policy = .showOnly
         let driver = RealSession(
-            micEnabled: false,
             liveSettings: settings,
             actionLog: ActionLog(directory: logDir)
         )
@@ -194,7 +192,7 @@ final class FakeModel: Model, @unchecked Sendable {
           .enabled(if: ProcessInfo.processInfo.environment["PIRX_REAL_MODEL"] == "1"))
     func fasterAnswersToggle() async throws {
         let driver = RealSession(
-            micEnabled: false, modelsRoot: repoRoot.appendingPathComponent("models"),
+            modelsRoot: repoRoot.appendingPathComponent("models"),
             actionLog: ActionLog(directory: FileManager.default.temporaryDirectory
                 .appendingPathComponent("pirx-session-log-\(UUID().uuidString)"))
         )
@@ -220,7 +218,7 @@ final class FakeModel: Model, @unchecked Sendable {
           .enabled(if: ProcessInfo.processInfo.environment["PIRX_REAL_MODEL"] == "1"))
     func exchangeModel() async throws {
         let driver = RealSession(
-            micEnabled: false, modelsRoot: repoRoot.appendingPathComponent("models"),
+            modelsRoot: repoRoot.appendingPathComponent("models"),
             actionLog: ActionLog(directory: FileManager.default.temporaryDirectory
                 .appendingPathComponent("pirx-session-log-\(UUID().uuidString)"))
         )

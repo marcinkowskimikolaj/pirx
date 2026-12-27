@@ -200,12 +200,9 @@ final class LiveHarness: @unchecked Sendable {
         front = FrontAppBox(pid: pid, name: appName)
         treeURL = tree
         driver = RealSession(
-            micEnabled: false,
             liveSettings: LiveSettings(defaults: defaults),
             actionLog: log
         )
-        // Not the speakers of the Mac that runs the tests.
-        driver.playsAloud = { false }
         driver.treeFileOverride = tree
         driver.eventPosterOverride = poster
         driver.eventTapOverride = tap
@@ -367,7 +364,6 @@ private final class OpenedAddresses: @unchecked Sendable {
     @Test("Voice stop interrupts even after the request ended", arguments: ["Stop.", "停止。", "멈춰"])
     func voiceStopWithoutRequest(_ text: String) async throws {
         let harness = try makeFixtureHarness()
-        harness.driver.replyStarted("A long answer")
         harness.driver.processDecodedFinal(text, decodeMs: 1, started: LiveClock.nowMs())
         try await harness.collector.waitUntil { events in
             events.contains { if case .replyStopRequested = $0 { true } else { false } }
@@ -718,17 +714,6 @@ private final class OpenedAddresses: @unchecked Sendable {
         try await harness.collector.waitUntil { _ in harness.postedAnything() }
         #expect(LiveClock.nowMs() - from >= 400)
         try await harness.collector.waitUntil { $0.lastResponse() == .completed }
-    }
-
-    @Test("Muting for typing leaves a running request its state and status")
-    func mutingKeepsTheRequestsState() async throws {
-        let harness = try await pausedByTyping()
-        harness.driver.muteForTyping()
-        try await Task.sleep(nanoseconds: 100_000_000)
-        #expect(harness.session.snapshot.state == .acting)
-        #expect(harness.session.snapshot.statusText == "Paused — you are typing")
-        harness.session.globalStop()
-        try await harness.collector.waitUntil { _ in harness.session.snapshot.state == .micMuted }
     }
 
     @Test("A typed yes does not confirm what is irreversible; a typed no cancels it")
