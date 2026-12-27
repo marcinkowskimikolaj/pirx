@@ -401,6 +401,8 @@ extension RealSession {
             guard let lines = call.lines.flatMap(agentLines) else {
                 throw Refusal("Give `lines`: up to 200 lists of points, each [x, y] with numbers from 0 to 1, 4000 points in all.")
             }
+            // The name of a drawing area is often on a strip above it, and all would end up in there.
+            if let flat = Self.flatness(of: element, lines) { throw Refusal(flat) }
             title = "Draw \(lines.count) line\(lines.count == 1 ? "" : "s")"
             plan = [.drag(lines: lines, on: element)]
         case .open:
@@ -414,6 +416,14 @@ extension RealSession {
         )
         (task.gesture, task.drop, task.isRisky, task.selectsItem) = (gesture, drop, call.risky == true, selectsItem)
         return task
+    }
+
+    /// Why these lines do not fit on it: they go across an element that is no more than a strip. Along a slider they do.
+    static func flatness(of element: Element, _ lines: [[CGPoint]]) -> String? {
+        let points = lines.flatMap { $0 }
+        func spread(_ values: [CGFloat]) -> CGFloat { (values.max() ?? 0) - (values.min() ?? 0) }
+        guard element.height < 40 && spread(points.map(\.y)) > 0.3 || element.width < 40 && spread(points.map(\.x)) > 0.3 else { return nil }
+        return "\u{201C}\(element.label)\u{201D} is only \(Int(element.width)) \u{00D7} \(Int(element.height)) points, no area to draw on. Take a `screenshot` and leave out `id`: the lines then go across the picture of the window."
     }
 
     private func opening(_ call: AgentCall) throws -> (String, [PlannedAction]) {

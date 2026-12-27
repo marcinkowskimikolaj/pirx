@@ -908,6 +908,14 @@ private func call(_ id: Int, _ tool: String, _ arguments: String = "{}") -> Stri
         #expect(try Data(contentsOf: url) == Data("mine".utf8))
     }
 
+    @Test("A drawing is not squeezed into a strip, and a slider still moves")
+    func flatAreas() {
+        func area(_ width: Double, _ height: Double) -> Element { Element(id: "", role: "AXGroup", label: "Canvas", x: 0, y: 0, width: width, height: height, enabled: true) }
+        let house = [[CGPoint(x: 0.2, y: 0.2), CGPoint(x: 0.8, y: 0.9)]], along = [[CGPoint(x: 0.1, y: 0.5), CGPoint(x: 0.9, y: 0.5)]]
+        #expect(RealSession.flatness(of: area(800, 6), house)?.contains("leave out `id`") == true)
+        #expect(RealSession.flatness(of: area(800, 600), house) == nil && RealSession.flatness(of: area(300, 16), along) == nil)
+    }
+
     @Test("Off until switched on, and an unknown access is the narrow one")
     func stored() throws {
         let defaults = try #require(UserDefaults(suiteName: NSTemporaryDirectory() + "pirx.agents.\(UUID())"))
