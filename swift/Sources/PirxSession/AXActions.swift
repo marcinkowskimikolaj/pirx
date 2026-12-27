@@ -384,13 +384,15 @@ public enum AXActions {
     /// Whether the end of `text` stands in the field. A field that did not change
     /// at all says nothing: some editors keep their text elsewhere.
     static func arrived(_ text: String, in field: Element? = nil, before: String, pid: pid_t? = nil) async -> Bool {
-        var now: String? = before
-        for attempt in 0..<40 {
-            // Something came, but not all of it: a page is done with it by now.
-            if attempt >= 20, now != before { return false }
-            now = focusedText(or: field, pid: pid)
-            guard let now else { return true }
-            if holds(text, in: now) { return true }
+        var now = before, unchanged = 0
+        // A long text comes in for seconds in a slow page: as long as it grows, it is still coming.
+        for _ in 0..<600 {
+            guard let next = focusedText(or: field, pid: pid) else { return true }
+            if holds(text, in: next) { return true }
+            unchanged = next == now ? unchanged + 1 : 0
+            now = next
+            // Chrome tells of a change in a busy page more than a second later.
+            if unchanged >= (now == before ? 40 : 100) { break }
             try? await Task.sleep(for: .milliseconds(25))
         }
         return now == before

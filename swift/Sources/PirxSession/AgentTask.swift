@@ -147,7 +147,7 @@ final class AgentTask: @unchecked Sendable {
     /// `changed` is false when the last step had no visible effect.
     func end(_ response: ResponseStatus, performed: [String], changed: Bool?, personClicked: Bool) {
         let result = withLock { () -> AgentReply in
-            var parts = performed.isEmpty ? [] : ["Done: " + performed.joined(separator: "; ") + "."]
+            var parts = performed.isEmpty ? [] : ["Done: " + performed.map { $0.count > 200 ? $0.prefix(120) + "\u{2026}" + $0.suffix(60) : $0 }.joined(separator: "; ") + "."]
             if !performed.isEmpty, changed == false { parts.append(NOTHING_CHANGED) }
             if !performed.isEmpty, case .drag? = plan.last {
                 parts.append(
