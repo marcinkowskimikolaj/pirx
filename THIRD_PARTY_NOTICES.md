@@ -36,15 +36,7 @@ The model, the engine around it and the way it is asked come from Skyfall. Pirx 
 | [Lucide](https://lucide.dev) icons | ISC | The settings window |
 | [LobeHub icons](https://github.com/lobehub/lobe-icons) | MIT | Logos of tools; the trademarks belong to their owners |
 
-## Libraries
-
-| Library | License | Use |
-|---|---|---|
-
 ## System components (not distributed)
 
 - macOS frameworks: ScreenCaptureKit, ApplicationServices (AX), Speech /
   SpeechAnalyzer, AVFoundation, AppKit, Combine.
-- The `say`(1) system voices (Samantha, Daniel, Sandy) used to synthesize the
-  540 voice fixtures in `bench/voice/` — regenerated locally by
-  `scripts/make_voice_wavs.sh`, not distributed.

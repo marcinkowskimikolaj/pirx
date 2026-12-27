@@ -6,7 +6,6 @@ Pirx to cienka aplikacja (`PirxBar`) na silniku (`PirxSession`, `PirxCore`). Sil
 flowchart TD
     Bar["PirxBar<br/>pole, głos, konfiguracja"] --> Session["PirxSession<br/>pętla zadania, mózgi, narzędzia"]
     Session --> Core["PirxCore<br/>odczyt okien, elementy, bezpieczeństwo"]
-    Session --> Voice["PirxVoice"]
     Brain["Claude Code / Codex"] -. "MCP przez gniazdo" .-> Session
     Api["ApiBrain"] --> Session
     Agent["sesja w terminalu, --mcp"] -. gniazdo .-> Session

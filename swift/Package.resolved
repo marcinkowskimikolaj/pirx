@@ -1,5 +1,5 @@
 {
-  "originHash" : "6b0499992e0a3a010712c6c983ea249e8ce167879f14e4f18ac28b3313366da5",
+  "originHash" : "dcd8b31d5fafe225d7c371282cc2747dae1e58807811769d6431ad6bc098e5f9",
   "pins" : [
     {
       "identity" : "argmax-oss-swift",
@@ -17,15 +17,6 @@
       "state" : {
         "revision" : "7e73ea3099706a21cf06e478c4440d1e9cdd0830",
         "version" : "0.18.8"
-      }
-    },
-    {
-      "identity" : "swift-aec3",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/PycKamil/swift-aec3",
-      "state" : {
-        "revision" : "5aee2b9e56090e953d53d1dee453d2b1b5668a4e",
-        "version" : "0.1.0"
       }
     },
     {

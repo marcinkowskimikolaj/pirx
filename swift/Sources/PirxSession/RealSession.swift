@@ -755,7 +755,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     private var canAct: Bool { actingPolicy != .showOnly }
 
     func send(_ event: SessionEvent) {
-        if case .inputLevel = event {} else { agentBox.value?.note(event) }
+        agentBox.value?.note(event)
         session?.send(event)
     }
 
@@ -2923,7 +2923,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         let harmless = PirxCore.fieldRoles.union(["AXRow", "AXCell", "AXRadioButton", "AXCheckBox", "AXStaticText", "AXHeading", "AXTab"])
         switch action {
         case .click(let element, _, _): return !harmless.contains(element.role) && PirxCore.costsMoneyOrAccount(element.label)
-        case .clickPoint(_, _, let target): return PirxCore.costsMoneyOrAccount(target ?? "")
+        case .clickPoint(_, _, let target): return PirxCore.costsMoneyOrAccount(target)
         case .drag(_, let element): return PirxCore.costsMoneyOrAccount(element.label)
         case .press(let combo) where ["return", "enter", "space"].contains(combo.key) && combo.modifiers.isEmpty:
             guard focusedFieldProvider == nil, liveScreenIsReal else { return false }
@@ -4171,7 +4171,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         switch action {
         case .click(let element, _, _): target = element.label
         case .clickPoint(_, _, let name): target = name
-        case .type(let text, let into):
+        case .type(_, let into):
             if into?.role == "AXSecureTextField" || PirxCore.focusedFieldIsSecure() {
                 target = PirxCore.PASSWORD_REDACTION
             } else {

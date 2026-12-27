@@ -128,7 +128,7 @@ extension RealSession {
         let name: String
         switch action {
         case .click(let element, _, _): name = element.label
-        case .clickPoint(_, _, let target): name = target ?? ""
+        case .clickPoint(_, _, let target): name = target
         case .drag(_, let element): name = element.label
         default: name = ""
         }
