@@ -14,7 +14,7 @@
 
 Type or say what should happen. Pirx reads the window, plans the steps and does them in the apps you already use: it clicks, types, switches and checks the result. Meanwhile you go on with your own work. Free, open source, with the model you choose.
 
-![Someone writes a note while Pirx unsubscribes them from five newsletters in the window behind](docs/obrazy/praca-w-tle.gif)
+![Someone writes a note while Pirx unsubscribes them from five newsletters in the window behind](docs/obrazy/praca-w-tle.en.gif)
 
 <p align="center"><sub>"Unsubscribe me from all newsletters in this inbox". Real speed, on a test page.</sub></p>
 
@@ -24,9 +24,9 @@ Type or say what should happen. Pirx reads the window, plans the steps and does 
 
 You are talking to Claude Code, Codex or the Claude app and something has to be clicked: a setting, a form, an app without an API. Ask for it in the same conversation. The AI does it through Pirx and talks on. Pirx has an MCP server inside: a plug your AI understands. Connect it once, and from then on you just write.
 
-![Claude Code switches the Mac to dark mode in System Settings](docs/obrazy/claude-code.gif)
+![Claude Code switches the Mac to dark mode in System Settings](docs/obrazy/claude-code.en.gif)
 
-<p align="center"><sub>Played 1.5 times faster.</sub></p>
+<p align="center"><sub>"Switch my Mac to dark mode". Real speed.</sub></p>
 
 This is what it looks like in a terminal. You write plain sentences, and the AI calls Pirx by itself:
 
@@ -126,9 +126,9 @@ The model has to support tool calling. [The model on this Mac and your own](docs
 | **Uses your services** | Gmail, Notion or your own MCP server, when Claude does the thinking. [How](docs/en/add-ons.md) |
 | **Keeps watch** | "Let me know when the download is done". [How](docs/en/keeping-watch.md) |
 
-![Pirx sorts nine files in Finder into three folders](docs/obrazy/finder.gif)
+![Pirx sorts nine files in Finder into three folders](docs/obrazy/finder.en.gif)
 
-<p align="center"><sub>"Tidy up this folder: pictures to Zdjęcia, PDFs to Dokumenty, texts to Notatki". Real speed.</sub></p>
+<p align="center"><sub>"Tidy up this folder: pictures to Photos, PDFs to Documents, text files to Notes". Real speed.</sub></p>
 
 ## Passwords stay with you
 
@@ -136,9 +136,9 @@ The model has to support tool calling. [The model on this Mac and your own](docs
 
 Pirx has an encrypted keychain of its own, so the accounts of your agent stay apart from your passwords; one click moves an account to Apple's keychain. It gives a password only to the site the account belongs to. Before anything reaches the model, it cuts out what the vault holds, and it withholds a picture of a page that shows a password. [How it works](docs/en/accounts.md)
 
-![Pirx opens an account in a shop and fills in a generated password](docs/obrazy/konto.gif)
+![Pirx opens an account in a shop and fills in a generated password](docs/obrazy/konto.en.gif)
 
-<p align="center"><sub>"Open an account for me in this shop". The password is made and kept in Pirx. Real speed, on a test page.</sub></p>
+<p align="center"><sub>"Create an account for me in this shop". The password is made and kept in Pirx. Real speed, on a test page.</sub></p>
 
 ## How it works
 

@@ -70,7 +70,7 @@ This is what it looks like in a terminal. You write plain sentences, and the AI 
   With 100 added, Calculator shows 157.8.
 ```
 
-![Claude Code switches the Mac to dark mode through Pirx](../obrazy/claude-code.gif)
+![Claude Code switches the Mac to dark mode through Pirx](../obrazy/claude-code.en.gif)
 
 ## What to ask for
 
