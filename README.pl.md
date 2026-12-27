@@ -7,6 +7,7 @@
   <img alt="macOS 15+" src="https://img.shields.io/badge/macOS-15%2B-1D1D1F">
   <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-required-1D1D1F">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-1D1D1F"></a>
+  <a href="https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx"><img alt="Pirx on Glama" src="https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx/badges/score.svg"></a>
 </p>
 
 ![Pirx pracuje w oknach pod spodem, a Ty piszesz w swoim](docs/obrazy/banner.pl.png)
@@ -81,7 +82,7 @@ O co możesz poprosić w trakcie rozmowy:
 | **Konta bez pokazywania haseł** | `accounts` `sign_in` `new_account` `confirm` `mail` |
 | **Pomoc** | `files` `choose_file` `show` `hand_over` `done` |
 
-To 24 narzędzia. Serwer jest lokalny: bez klucza, bez konta i bez portu w sieci. [Opis narzędzi i inne klienty MCP](docs/mcp.md) · [Więcej przykładów, tryby i zgody](docs/przewodniki/inni-agenci.md)
+To 24 narzędzia. Serwer jest lokalny: bez klucza, bez konta i bez portu w sieci. [Opis narzędzi i inne klienty MCP](docs/mcp.md) · [Więcej przykładów, tryby i zgody](docs/przewodniki/inni-agenci.md) · [Pirx w Glamie, katalogu MCP](https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx)
 
 ## Zainstaluj
 

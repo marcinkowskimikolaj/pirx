@@ -7,6 +7,7 @@
   <img alt="macOS 15+" src="https://img.shields.io/badge/macOS-15%2B-1D1D1F">
   <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-required-1D1D1F">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-1D1D1F"></a>
+  <a href="https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx"><img alt="Pirx on Glama" src="https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx/badges/score.svg"></a>
 </p>
 
 ![Pirx works in the windows behind while you type in yours](docs/obrazy/banner.en.png)
@@ -81,7 +82,7 @@ There is no second model in between, so nothing of the conversation is lost.
 | **Accounts, passwords unseen** | `accounts` `sign_in` `new_account` `confirm` `mail` |
 | **Help** | `files` `choose_file` `show` `hand_over` `done` |
 
-That is 24 tools. The server is local: no key, no account, no network port. [What each tool does, other MCP clients](docs/en/mcp.md) · [Everything about connecting your AI](docs/en/claude-code-codex.md)
+That is 24 tools. The server is local: no key, no account, no network port. [What each tool does, other MCP clients](docs/en/mcp.md) · [Everything about connecting your AI](docs/en/claude-code-codex.md) · [Pirx on Glama, the MCP directory](https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx)
 
 ## Install
 
