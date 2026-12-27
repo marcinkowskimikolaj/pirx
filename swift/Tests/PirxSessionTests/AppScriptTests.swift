@@ -55,6 +55,7 @@ import Testing
         let sum = await AppScript.run("return 2 + 3", bundleId: "com.apple.finder", seconds: 20)
         #expect(sum.text == "Done. Result:\n5" && !sum.isError, "\(sum.text)")
         #expect(await AppScript.run("return nonsense of 5", bundleId: "com.apple.finder", seconds: 20).isError)
+        #expect(await AppScript.run("return \"a \\\"b\\\" $HOME 'c'\"", bundleId: "com.apple.finder", seconds: 20).text == "Done. Result:\na \"b\" $HOME 'c'")
         #expect(await AppScript.run("repeat\nend repeat", bundleId: "com.apple.finder", seconds: 1).text.contains("too long"))
     }
 }

@@ -145,8 +145,9 @@ enum AppScript {
         await withCheckedContinuation { done in
             DispatchQueue.global(qos: .userInitiated).async {
                 let process = Process(), output = Pipe()
-                process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-                process.arguments = ["-e", "tell application id \"\(bundleId)\"\n\(withoutStaleResult(code))\nend tell"]
+                // The limit ends a script that never does, also when Pirx itself is gone by then.
+                process.executableURL = URL(fileURLWithPath: "/bin/sh")
+                process.arguments = ["-c", "ulimit -t \(Int(seconds) + 5); exec /usr/bin/osascript \"$@\"", "sh", "-e", "tell application id \"\(bundleId)\"\n\(withoutStaleResult(code))\nend tell"]
                 process.standardOutput = output
                 process.standardError = output
                 process.standardInput = FileHandle.nullDevice
