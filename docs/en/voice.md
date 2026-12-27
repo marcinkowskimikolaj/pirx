@@ -22,6 +22,10 @@ Your speech is transcribed on this Mac and does not leave it.
 
 **Already use a dictation app?** Choose it under **Dictation apps**. Pirx knows Wispr Flow and the Claude app; **Add** takes another one that types at the cursor. Pirx opens the field and the app types the text.
 
+## Words it hears wrong
+
+Dictation often gets names wrong. Under **Voice › Words heard wrong** write one in a line, what is heard and what it should be, for example `clod = Claude`. Pirx puts it right in every request.
+
 ## Hear the answers
 
 Turn on **Reads answers aloud**. Pirx uses the voices of macOS, without the internet, and picks the best one installed for the language of the answer. You can download better voices in System Settings › Accessibility.

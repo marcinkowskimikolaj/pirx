@@ -20,6 +20,10 @@ Wolisz najpierw przeczytać tekst? Wyłącz **Zaczyna od razu** i zatwierdzaj En
 
 Mowa jest przepisywana na tym Macu i go nie opuszcza. Mikrofon w polu Pirxa robi to samo co przytrzymanie skrótu.
 
+## Słowa, które słyszy źle
+
+Nazwiska i nazwy firm dyktowanie często przekręca. W **Głos › Źle słyszane słowa** wpisz po jednym w wierszu, co słychać i co ma być, na przykład `klod = Claude`. Pirx podmieni to w każdym poleceniu.
+
 ## Program do dyktowania
 
 Zamiast modelu możesz użyć programu, który już masz. Jest w części **Programy**, a mowę przepisuje wtedy on.

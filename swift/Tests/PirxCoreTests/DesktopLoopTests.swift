@@ -86,7 +86,6 @@ struct CustomWordsTests {
         #expect(table["open male"] == "open mail")
         #expect(CustomWords.apply("open male", user: table) == "open mail")
         #expect(CustomWords.apply("type archive.org", user: [:]) == "type archive.org")
-        #expect(CustomWords.apply("open archive.org", user: [:]).contains("arxiv.org"))
     }
 }
 

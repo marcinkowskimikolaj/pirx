@@ -576,6 +576,7 @@ struct VoicePage: View {
     /// W pierwszym uruchomieniu tytuł ma krok, nie strona.
     var isEmbedded = false
     @State private var draft: VoiceConnector?
+    @State private var words = ""
 
     var body: some View {
         let chosen = model.voice.connector
@@ -617,6 +618,13 @@ struct VoicePage: View {
             Row(name: L("Bez głosu"), detail: L("Polecenia tylko wpisujesz")) { use(chosen == nil) { pick(nil) } }
         }
         .onAppear { store.ready = { pick(VoiceConnector(id: $0.id, name: $0.name, bundleId: "")) } }
+        if !isEmbedded {
+            Card(L("Źle słyszane słowa"), L("Jedno w wierszu: usłyszane = właściwe. Pirx podmienia je w poleceniach")) {
+                Field(label: L("Źle słyszane słowa"), prompt: L("klod = Claude"), text: $words, lines: 3...10).padding(.horizontal, 20).padding(.bottom, 16)
+                    .onAppear { words = CustomWords.written }
+                    .onChange(of: words) { if words != CustomWords.written { CustomWords.written = words } }
+            }
+        }
     }
 
     private func pick(_ connector: VoiceConnector?) {

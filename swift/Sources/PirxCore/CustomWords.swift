@@ -1,7 +1,7 @@
 import Foundation
 
 // ---------------------------------------------------------------------------
-// CustomWords: user speech corrections, plus a few built-in mishearings
+// CustomWords: names and words that dictation gets wrong, put right
 //
 // Stored as `misheard = replacement` lines under Application Support.
 // Applied to transcripts before the cascade sees them. Typing payloads are
@@ -13,17 +13,9 @@ public enum CustomWords {
     public static let maxLength = 80
     public static let fileName = "custom-words.txt"
 
-    /// Built-in corrections that do not need a user file.
-    public static let builtIn: [(pattern: String, replacement: String)] = [
-        ("archive.org", "arxiv.org"),
-        ("archives.org", "arxiv.org"),
-        ("archive dot org", "arxiv.org"),
-    ]
-
     public static func fileURL(directory: URL? = nil) -> URL {
-        let base = directory ?? FileManager.default.urls(
-            for: .applicationSupportDirectory, in: .userDomainMask
-        ).first!.appendingPathComponent("Pirx")
+        let base = directory ?? ProcessInfo.processInfo.environment["PIRX_DANE"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!.appendingPathComponent("Pirx")
         return base.appendingPathComponent(fileName)
     }
 
@@ -48,27 +40,17 @@ public enum CustomWords {
         return parse(raw)
     }
 
-    public static func save(_ words: [String: String], directory: URL? = nil) throws {
-        let url = fileURL(directory: directory)
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true
-        )
-        let lines = words.keys.sorted().map { key in "\(key) = \(words[key] ?? "")" }
-        try (lines.joined(separator: "\n") + (lines.isEmpty ? "" : "\n"))
-            .write(to: url, atomically: true, encoding: .utf8)
+    /// As the person wrote it, one `misheard = right` in a line.
+    public static var written: String {
+        get { (try? String(contentsOf: fileURL(), encoding: .utf8)) ?? "" }
+        set { try? newValue.write(to: fileURL(), atomically: true, encoding: .utf8) }
     }
 
-    /// Apply built-in and user corrections. `type …` payloads keep their words.
+    /// Apply the corrections. `type …` payloads keep their words.
     public static func apply(_ text: String, user: [String: String]? = nil) -> String {
         let lowered = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if lowered.hasPrefix("type ") || lowered.hasPrefix("type in ") { return text }
         var result = text
-        let internetArchive = lowered.contains("internet archive") || lowered.contains("wayback")
-        if !internetArchive {
-            for (pattern, replacement) in builtIn {
-                result = replaceInsensitive(result, pattern: pattern, with: replacement)
-            }
-        }
         let table = user ?? load()
         for key in table.keys.sorted(by: { $0.count > $1.count }) {
             guard let value = table[key] else { continue }

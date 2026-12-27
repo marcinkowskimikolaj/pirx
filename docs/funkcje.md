@@ -112,6 +112,7 @@ Przewodnik: [Głos](przewodniki/glos.md)
 | **Czytanie odpowiedzi.** | **Głos › Czyta odpowiedzi na głos** | Czyta głos z macOS. Pirx wybiera najlepszy zainstalowany w języku odpowiedzi. |
 | **Słuchanie po pytaniu.** | **Głos › Słucha po swoim pytaniu** | Gdy Pirx o coś zapyta, sam włącza mikrofon i kończy, gdy zapadnie cisza. |
 | **Sprawdzenie przed wysłaniem.** | wyłącz **Głos › Zaczyna od razu** | Tekst czeka w polu na Enter. |
+| **Źle słyszane słowa.** Poprawia nazwy, które dyktowanie przekręca. | **Głos › Źle słyszane słowa**, np. `klod = Claude` | Pirx podmienia całe słowa w poleceniu, zanim trafi ono do modelu. Do 50 wierszy. |
 
 ## Miejsca i nauka
 

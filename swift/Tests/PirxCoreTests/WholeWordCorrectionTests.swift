@@ -17,10 +17,9 @@ import Testing
         #expect(CustomWords.apply(text, user: words) == expected)
     }
 
-    @Test("The built-in corrections still work")
-    func builtIn() {
-        #expect(CustomWords.apply("go to archive.org", user: [:]) == "go to arxiv.org")
-        #expect(CustomWords.apply("open the internet archive at archive.org", user: [:])
-            == "open the internet archive at archive.org")
+    @Test("Nothing is changed that the person did not ask for, such as an address")
+    func onlyTheirs() {
+        #expect(CustomWords.apply("go to archive.org", user: [:]) == "go to archive.org")
+        #expect(CustomWords.apply("otwórz Klod i pobierz listę", user: CustomWords.parse("klod = Claude\n# uwaga\nzły wiersz")) == "otwórz Claude i pobierz listę")
     }
 }
