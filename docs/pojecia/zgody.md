@@ -13,6 +13,7 @@ Pirx działa sam przy krokach, które da się cofnąć, a przed resztą pyta. To
 | skrypt, który robi coś poza znaną, nieszkodliwą listą | pytanie z pełną treścią skryptu |
 | odczyt przez [dodatek](../przewodniki/dodatki.md) (np. Gmail) | pytanie: **Zawsze**, **Tylko teraz** albo **Nie** |
 | zmiana przez dodatek | pytanie za każdym razem |
+| wskazanie pliku, na przykład załącznika | pytanie ze ścieżką pliku, chyba że wybierzesz **Działa bez pytania**. Uwaga: niektóre strony wysyłają plik od razu po wskazaniu |
 | logowanie albo nowe konto, o którym nie było mowy w poleceniu | pytanie, chyba że wybierzesz **Działa bez pytania** |
 
 ![Pytanie „Kliknąć Wyślij?” z przyciskami Wyślij i Nie](../obrazy/zgoda.png)

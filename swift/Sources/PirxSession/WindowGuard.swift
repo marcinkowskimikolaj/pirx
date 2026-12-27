@@ -100,23 +100,28 @@ extension RealSession {
     /// The person is in this browser right now: a new tab would take the place of what they look at.
     /// Its window comes up for a moment, and theirs is put back by `giveWindowBack`.
     func openOwnWindow(pid: Int32) async -> Bool {
-        let front = NSWorkspace.shared.frontmostApplication
         guard let theirs = focusedWindow(of: pid), let combo = KeyCombo(machine: "cmd+n"), let command = PirxCore.menuCommand(for: combo, pid: pid), AXActions.choose(command) else { return false }
         for _ in 0..<30 {
             if let new = focusedWindow(of: pid), !new.isSame(as: theirs) {
                 workWindow = WorkWindow(pid: pid, ref: new, tab: nil)
                 withLock { (windowToGiveBack, openedWindow, justOpened) = (theirs, new, new) }
-                // Chrome comes forward with a new window, whoever is in front.
-                if let front, front.processIdentifier != pid {
-                    for _ in 0..<14 where !isInFront(pid) { try? await Task.sleep(for: .milliseconds(50)) }
-                    // Asked for by an app that is not in front itself, `activate` alone is often ignored.
-                    if isInFront(pid) { AXUIElementSetAttributeValue(AXUIElementCreateApplication(front.processIdentifier), kAXFrontmostAttribute as CFString, kCFBooleanTrue) }
-                }
                 return true
             }
             try? await Task.sleep(for: .milliseconds(50))
         }
         return false
+    }
+
+    /// Chrome comes forward with a new window, whoever is in front. Until this is cancelled, the person's app is put back at once.
+    func keepBehind(_ pid: Int32) -> Task<Void, Never>? {
+        guard let front = NSWorkspace.shared.frontmostApplication?.processIdentifier, front != pid else { return nil }
+        return Task {
+            while !Task.isCancelled {
+                // Asked for by an app that is not in front itself, `activate` is often ignored.
+                if isInFront(pid), LiveClock.nowMs() - lastSwitchByPersonMs > 1500 { AXUIElementSetAttributeValue(AXUIElementCreateApplication(front), kAXFrontmostAttribute as CFString, kCFBooleanTrue) }
+                try? await Task.sleep(for: .milliseconds(40))
+            }
+        }
     }
 
     /// Once the address has reached the new window, and before anything else: what the person types meanwhile would land there.

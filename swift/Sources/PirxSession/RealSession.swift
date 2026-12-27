@@ -4599,10 +4599,13 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         guard let app = browser.map({ NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleId) }) ?? NSWorkspace.shared.urlForApplication(toOpen: url) else {
             return false
         }
+        var keeper: Task<Void, Never>?
         if opensBehind, let running = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL == app }), isInFront(running.processIdentifier) || focusedWindow(of: running.processIdentifier).flatMap(windowNumber).map(Behind.isCovered) == true
             || workWindow?.pid == running.processIdentifier && followWindow(pid: running.processIdentifier) != nil {
+            keeper = keepBehind(running.processIdentifier)
             _ = await openOwnWindow(pid: running.processIdentifier)
         }
+        defer { keeper?.cancel() }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = !opensBehind
         do {

@@ -23,6 +23,7 @@ macOS may also ask once whether Pirx may control an app with a script, or open y
 | first click in a new app | a question: **Always**, **Just once** or **No** |
 | sending, deleting, buying, signing out, publishing | a question |
 | a script that does something outside a known, harmless list | a question with the full script |
+| choosing a file, such as an attachment | a question with the path of the file, unless you chose **Works without asking**. Some pages send a file as soon as it is chosen |
 | a change through an [add-on](add-ons.md), such as Gmail | a question every time |
 
 Under Settings › **Permissions** you can switch **New app** to **Works without asking**. Sending, deleting and buying still wait for your click. There you also see the apps that are always allowed and can add apps Pirx should stay out of.
