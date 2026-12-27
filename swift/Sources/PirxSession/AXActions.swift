@@ -40,6 +40,11 @@ public enum AXActions {
     private static func children(_ element: AXUIElement) -> [AXUIElement] { read(element, kAXChildrenAttribute as String) as? [AXUIElement] ?? [] }
 
     static func exists(_ ref: AXRef) -> Bool { ref.isAlive }
+    static func move(_ window: AXRef, to point: CGPoint) {
+        var point = point
+        if let value = AXValueCreate(.cgPoint, &point) { AXUIElementSetAttributeValue(window.element, kAXPositionAttribute as CFString, value) }
+    }
+
     /// The window a sheet hangs on.
     static func window(under sheet: AXRef) -> AXRef? {
         var element = sheet.element

@@ -549,6 +549,7 @@ extension RealSession {
             case .tab(let title)? = followWindow(pid: place.pid) {
             return AgentReply("Not done: " + Theirs.tab(title).refusal + ".", isError: true)
         }
+        await stayAwake()
         let began = LiveClock.nowMs()
         defer { BrainTrace.note("\(call.tool.rawValue) \(call.id ?? call.app ?? call.keys ?? "")", since: began) }
         switch call.tool {
@@ -610,7 +611,8 @@ extension RealSession {
         case .consent:
             return await consent(to: ToolUse(name: call.toolName ?? "", input: call.input ?? "{}"), turn: turn)
         case .click, .type, .press, .scroll, .drag, .open:
-            guard !isSystemPromptShowing() else {
+            // Opening something is no click and no key: it cannot answer the prompt.
+            guard call.tool == .open || !isSystemPromptShowing() else {
                 return AgentReply("macOS asks the person for a password or a permission. Tell them to answer it.", isError: true)
             }
             // Asked for before the model has read what the person added.

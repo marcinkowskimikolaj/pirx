@@ -22,7 +22,7 @@ Działa na tym Macu, bez konta, bez klucza i bez innego programu. Wymaga macOS 2
 
 1. Konfiguracja › **Mózg** › Model Pirxa › **3,2 GB**.
 2. Poczekaj na pobranie. **Przerwij** zatrzymuje je, a następne kliknięcie rusza od tego samego miejsca.
-3. Pirx sprawdza plik i od razu zaczyna używać modelu. Za pierwszym razem wczytuje się dłużej.
+3. Pirx sprawdza plik i od razu zaczyna używać modelu. Pierwsze wczytanie trwa dłużej, na Macu M1 z 8 GB pamięci nawet kilka minut.
 
 To Gemma 4 E2B dostrojona do sterowania komputerem. Zrobił ją Kamil Pyć w projekcie [Skyfall](https://github.com/PycKamil/skyfall) i udostępnił na licencji Apache 2.0. Wielkie dzięki!
 

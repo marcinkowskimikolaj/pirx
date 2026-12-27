@@ -83,6 +83,10 @@ public enum KeyCodes {
         case "down": return 125
         case "left": return 123
         case "right": return 124
+        case "home": return 115
+        case "end": return 119
+        case "pageup": return 116
+        case "pagedown": return 121
         default: return nil
         }
     }

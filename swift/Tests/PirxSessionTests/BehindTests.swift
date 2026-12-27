@@ -9,6 +9,19 @@ import Testing
 ])
 func behindWords(text: String, isAsked: Bool) { #expect(RealSession.asksForBehind(text) == isAsked) }
 
+@Test("A window counts as hidden only when others cover all of it that is on a screen")
+func hiddenWindows() {
+    let screen = CGRect(x: 0, y: 0, width: 1440, height: 900), window = CGRect(x: 400, y: 60, width: 800, height: 700)
+    let full = CGRect(x: 0, y: 30, width: 1440, height: 806)
+    #expect(Behind.isHidden(window, under: [full], on: [screen]))
+    #expect(!Behind.isHidden(window, under: [], on: [screen]) && !Behind.isHidden(window, under: [CGRect(x: 0, y: 30, width: 1100, height: 806)], on: [screen]))
+    // Its end lies under the Dock, where the one in front does not reach.
+    #expect(!Behind.isHidden(window.offsetBy(dx: 0, dy: 116), under: [full], on: [screen]))
+    #expect(Behind.isHidden(window, under: [CGRect(x: 0, y: 0, width: 800, height: 900), CGRect(x: 790, y: 0, width: 650, height: 900)], on: [screen]))
+    // What sticks out past the screen nobody sees.
+    #expect(Behind.isHidden(CGRect(x: 1000, y: 100, width: 900, height: 500), under: [full], on: [screen]))
+}
+
 @Test("Card numbers are known by their check digit", arguments: [
     ("4111 1111 1111 1111", true), ("nr 5500-0000-0000-0004.", true), ("4111 1111 1111 1112", false),
     ("tel. 600 700 800", false), ("0000 0000 0000 0000", false), ("Faktura 2026/12/0001", false),

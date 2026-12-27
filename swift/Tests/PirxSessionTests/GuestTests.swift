@@ -153,7 +153,7 @@ import Testing
         relay.receive(call(1, "look"))
         #expect(try await lines.answer(1).text == "Read by look" && begun.count == 1)
         one.stop()
-        relay.receive(call(2, "wait"))
+        relay.receive(call(2, "wait", "{\"text\":\"x\"}"))
         #expect(try await lines.answer(2).isError)
         // The old copy is forgotten by now; the next one answers.
         one = copy()

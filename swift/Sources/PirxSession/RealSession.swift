@@ -4597,14 +4597,15 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         guard let app = browser.map({ NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleId) }) ?? NSWorkspace.shared.urlForApplication(toOpen: url) else {
             return false
         }
-        if opensBehind, let running = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL == app }), isInFront(running.processIdentifier) || workWindow?.pid == running.processIdentifier && followWindow(pid: running.processIdentifier) != nil {
+        if opensBehind, let running = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL == app }), isInFront(running.processIdentifier) || focusedWindow(of: running.processIdentifier).flatMap(windowNumber).map(Behind.isCovered) == true
+            || workWindow?.pid == running.processIdentifier && followWindow(pid: running.processIdentifier) != nil {
             _ = await openOwnWindow(pid: running.processIdentifier)
         }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = !opensBehind
         do {
-            _ = try await NSWorkspace.shared.open([url], withApplicationAt: app, configuration: configuration)
-            await giveWindowBack()
+            let browser = try await NSWorkspace.shared.open([url], withApplicationAt: app, configuration: configuration)
+            await giveWindowBack(pid: browser.processIdentifier)
             return true
         } catch {
             return false

@@ -110,12 +110,37 @@ extension RealSession {
     }
 
     /// Once the address has reached the new window, and before anything else: what the person types meanwhile would land there.
-    func giveWindowBack() async {
+    func giveWindowBack(pid: Int32) async {
         guard let theirs = withLock({ defer { windowToGiveBack = nil }; return windowToGiveBack }), let new = withLock({ justOpened }) else { return }
         for _ in 0..<12 where pageHost(in: new) == nil { try? await Task.sleep(for: .milliseconds(80)) }
-        AXUIElementPerformAction(theirs.element, kAXRaiseAction as CFString)
+        // In another app they would come up over what the person works in.
+        if isInFront(pid) { AXUIElementPerformAction(theirs.element, kAXRaiseAction as CFString) }
         AXUIElementSetAttributeValue(theirs.element, kAXMainAttribute as CFString, kCFBooleanTrue)
+        try? await Task.sleep(for: .milliseconds(150))
+        await stayAwake()
     }
+
+    /// A browser puts a page to sleep when other windows cover all of it: nothing loads and nothing scrolls. So the window
+    /// Pirx has opened shows a strip, under the Dock or at a side. A window of the person is never moved.
+    func stayAwake() async {
+        guard liveScreenIsReal, let own = withLock({ openedWindow }), let number = windowNumber(own), Behind.isCovered(number),
+            let frame = AXActions.frame(of: own), let screen = NSScreen.screens.first, let place = NSScreen.screens.first(where: { Self.flipped($0.frame, on: screen).intersects(frame) })
+        else { return }
+        let all = Self.flipped(place.frame, on: screen), free = Self.flipped(place.visibleFrame, on: screen), strip = 40.0
+        let places = [
+            CGPoint(x: frame.minX, y: min(free.maxY, all.maxY - strip) + strip - frame.height),
+            CGPoint(x: all.maxX - strip, y: frame.minY), CGPoint(x: all.minX + strip - frame.width, y: frame.minY),
+        ]
+        for point in places {
+            AXActions.move(own, to: point)
+            try? await Task.sleep(for: .milliseconds(120))
+            if !Behind.isCovered(number) { return }
+        }
+        AXActions.move(own, to: frame.origin)
+    }
+
+    /// From the corner macOS counts screens from to the one it counts windows from.
+    static func flipped(_ frame: CGRect, on first: NSScreen) -> CGRect { CGRect(x: frame.minX, y: first.frame.maxY - frame.maxY, width: frame.width, height: frame.height) }
 
     /// After an address was opened: its tab is the one of the work. True when the person has another window in front of it.
     func workIn(page address: String, pid: Int32) async -> Bool {

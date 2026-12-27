@@ -49,6 +49,31 @@ enum Behind {
         return point.flatMap { point in mine.first { $0.frame.contains(point) } } ?? mine.first { $0.id == kept.mine } ?? mine.first
     }
 
+    /// Whether windows in front of it hide all of the window.
+    static func isCovered(_ number: Int) -> Bool {
+        let all = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []).compactMap { row -> Window? in
+            guard row[kCGWindowLayer as String] as? Int == 0, row[kCGWindowAlpha as String] as? Double ?? 1 > 0.9, let id = row[kCGWindowNumber as String] as? Int,
+                let bounds = row[kCGWindowBounds as String] as? NSDictionary, let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return nil }
+            return Window(id: id, frame: frame)
+        }
+        guard let at = all.firstIndex(where: { $0.id == number }) else { return false }
+        var screens = [CGDirectDisplayID](repeating: 0, count: 16), count: UInt32 = 0
+        CGGetActiveDisplayList(16, &screens, &count)
+        return isHidden(all[at].frame, under: all[..<at].map(\.frame), on: screens.prefix(Int(count)).map(CGDisplayBounds))
+    }
+
+    /// Looked at in a grid: a strip thinner than a step of it does not count.
+    static func isHidden(_ frame: CGRect, under windows: [CGRect], on screens: [CGRect]) -> Bool {
+        let step = 12.0
+        for x in stride(from: frame.minX + 4, to: frame.maxX, by: step) {
+            for y in stride(from: frame.minY + 4, to: frame.maxY, by: step) {
+                let point = CGPoint(x: x, y: y)
+                if screens.contains(where: { $0.contains(point) }), !windows.contains(where: { $0.contains(point) }) { return false }
+            }
+        }
+        return true
+    }
+
     /// The app whose window is on top at `point`.
     static func owner(at point: CGPoint) -> pid_t? {
         let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []

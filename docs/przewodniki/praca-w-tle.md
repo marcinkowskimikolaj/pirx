@@ -17,6 +17,10 @@ Dodaj do polecenia „w tle” i nazwę aplikacji:
 
 Pirx dokończy pod spodem. Gdy wrócisz do jego aplikacji, pracuje dalej na wierzchu.
 
+## Własne okno przeglądarki
+
+Gdy przeglądarka jest zajęta przez Ciebie albo cała zasłonięta, Pirx otwiera w niej osobne okno. Zasłonięte strony przeglądarka usypia, dlatego dolny brzeg tego okna wystaje pod Dockiem. Twoich okien Pirx nie przesuwa. Działa to też wtedy, gdy masz inną aplikację na pełnym ekranie, ale strony, które doładowują się przy przewijaniu, mogą wtedy stać.
+
 ## Zatrzymaj
 
 Naciśnij **Esc dwa razy w ciągu sekundy**. Pojedynczy Esc należy do aplikacji, w której właśnie jesteś.

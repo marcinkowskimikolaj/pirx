@@ -17,6 +17,10 @@ Add "in the background" and the name of the app to your request:
 
 Pirx finishes behind your windows. When you come back to its app, it goes on in front.
 
+## A browser window of its own
+
+When you are using the browser, or other windows cover all of it, Pirx opens a separate window there. Browsers put covered pages to sleep, so the lower edge of that window shows under the Dock. Pirx never moves your windows. It also works while another app fills your screen, but pages that load more as you scroll may then stand still.
+
 ## Stop it
 
 Press **Esc twice within a second**. A single Esc belongs to the app you are in.

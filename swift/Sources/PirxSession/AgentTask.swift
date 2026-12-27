@@ -270,7 +270,7 @@ extension RealSession {
                     "The person lets \(limits.readsOnly ? "this agent" : "coding agents") read the screen only (Pirx, Settings \u{203A} Agents).", isError: true
                 )
             }
-            guard !isSystemPromptShowing() else { return AgentReply(promptNotice, isError: true) }
+            guard call.tool == .open || !isSystemPromptShowing() else { return AgentReply(promptNotice, isError: true) }
             let agent: AgentTask
             do {
                 agent = try await step(for: call, settings: settings, memory: memory)
