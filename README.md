@@ -72,7 +72,7 @@ Start a new session and ask, for example:
 - "Write the summary of this chat into a new note in Notes."
 - "Unsubscribe me from the newsletters in the inbox I have open in Safari."
 
-There is no second model in between, so nothing of the conversation is lost.
+The AI you are already talking to does the work itself. Nothing is handed over to a second model, so nothing you said gets lost.
 
 ### What your AI gets
 
@@ -170,7 +170,7 @@ The app speaks English and Polish, and you can give requests in any language. Ch
 
 ![What Pirx does by itself, what it asks about and what it never touches](docs/obrazy/zgody.en.png)
 
-It guards against mistakes; it is no sandbox. [Permissions and limits](docs/en/permissions.md) · [SECURITY.md](SECURITY.md)
+These limits guard against mistakes; they do not isolate Pirx from the rest of your Mac. [Permissions and limits](docs/en/permissions.md) · [SECURITY.md](SECURITY.md)
 
 ## Help
 
