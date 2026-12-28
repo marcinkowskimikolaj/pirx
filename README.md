@@ -89,9 +89,20 @@ That is 24 tools. The server is local: no key, no account, no network port. [Wha
 
 ## Install
 
+Paste this into Terminal:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/marcinkowskimikolaj/pirx/main/install.sh | bash
+```
+
+It downloads the latest release, checks its checksum and signature, puts Pirx into Applications and opens it. macOS does not stop it this way, and it asks for no password. [Read the script first](install.sh), if you like.
+
+The first run takes it from there. macOS asks for one permission, Accessibility. Then you choose a model and, if you like, a voice, and give Pirx a first task.
+
+**Without Terminal:**
+
 1. [Download the DMG](https://github.com/marcinkowskimikolaj/pirx/releases/latest), open it and drag Pirx onto the Applications folder (Aplikacje).
 2. Open Pirx. macOS stops it, because Pirx has no paid Apple certificate. Go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You do this once.
-3. The first run takes it from there. macOS asks for one permission, Accessibility. Then you choose a model and, if you like, a voice, and give Pirx a first task.
 
 Pirx asks to see the screen only when you first need it, and shows [what to drag where](docs/en/part-of-the-screen.md#the-first-time).
 

@@ -6,18 +6,31 @@ By the end of this page Pirx will have done its first task on your Mac.
 
 **You need** a Mac with Apple silicon and macOS 15 or later, and one model: [Claude Code](https://code.claude.com/docs/en/setup) or [Codex](https://developers.openai.com/codex/cli), signed in, [Pirx's model on this Mac](own-model.md) (macOS 27), or [your own](own-model.md#your-own-model).
 
+## Install
+
+Paste this into Terminal. It checks the download, puts Pirx into Applications and opens it:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/marcinkowskimikolaj/pirx/main/install.sh | bash
+```
+
+**Without Terminal:**
+
 1. [Download the DMG](https://github.com/marcinkowskimikolaj/pirx/releases/latest) and drag Pirx onto the Applications folder.
 2. Open Pirx. macOS says it cannot check the developer. Click **Done**.
 3. Go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway** next to Pirx.
-4. The first run opens. It has five steps and shows at each one whether it works yet:
 
-   | Step | What you do |
-   |---|---|
-   | Mac access | click **Turn on**, then turn on the switch next to Pirx in System Settings; the step ticks itself |
-   | Model | choose who does the thinking; Pirx sends it a test question |
-   | Voice | choose a dictation app or a model, or skip it |
-   | When it asks | choose whether it asks before each new app |
-   | First task | press ⌥ Space and type what to do; here you can also connect Claude Code, Codex and the Claude app |
+## The first run
+
+Pirx opens with five steps and shows at each one whether it works yet:
+
+| Step | What you do |
+|---|---|
+| Mac access | click **Turn on**, then turn on the switch next to Pirx in System Settings; the step ticks itself |
+| Model | choose who does the thinking; Pirx sends it a test question |
+| Voice | choose a dictation app or a model, or skip it |
+| When it asks | choose whether it asks before each new app |
+| First task | press ⌥ Space and type what to do; here you can also connect Claude Code, Codex and the Claude app |
 
 Accessibility is the only permission Pirx needs to start. If you try your voice, macOS also asks about the microphone. Pirx asks to see the screen when you first need it, for example to [ask about part of the screen](part-of-the-screen.md#the-first-time).
 

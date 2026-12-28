@@ -6,18 +6,31 @@ Po tej stronie Pirx zrobi na Twoim Macu pierwszą rzecz.
 
 **Potrzebujesz:** Maca z Apple silicon i macOS 15 albo nowszego oraz jednego modelu: zalogowanego [Claude Code](https://code.claude.com/docs/en/setup), [Codexa](https://developers.openai.com/codex/cli), [własnego](przewodniki/wlasny-model.md#własny-model) albo [modelu Pirxa](przewodniki/wlasny-model.md#model-pirxa), który pobierzesz w aplikacji (macOS 27).
 
+## Zainstaluj
+
+Wklej to do Terminala. Komenda sprawdza pobrany plik, wkłada Pirxa do folderu Aplikacje i go otwiera:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/marcinkowskimikolaj/pirx/main/install.sh | bash
+```
+
+**Bez Terminala:**
+
 1. [Pobierz plik DMG](https://github.com/marcinkowskimikolaj/pirx/releases/latest) i przeciągnij Pirxa na folder Aplikacje.
 2. Otwórz Pirxa z folderu Aplikacje. macOS powie, że nie może sprawdzić twórcy. Kliknij **Gotowe**.
 3. Wejdź w **Ustawienia systemowe › Prywatność i ochrona**, zjedź na dół i przy Pirxie kliknij **Otwórz mimo to**.
-4. Pokaże się pierwsze uruchomienie. Przeprowadzi Cię przez pięć kroków. Potrzebne są dwa pierwsze:
 
-   | Krok | Co robisz |
-   |---|---|
-   | Dostęp do Maca | klikasz **Włącz** i przestawiasz przełącznik przy Pirxie na liście Dostępność; krok zaznacza się sam |
-   | Model | klikasz **Użyj** przy tym, kto ma myśleć; Pirx od razu zadaje mu próbne pytanie |
-   | Głos | wybierasz program albo model do dyktowania, albo pomijasz |
-   | O co pyta | wybierasz, czy pyta przed każdą nową aplikacją |
-   | Pierwsze zadanie | naciskasz ⌥ Spację i piszesz, co zrobić, albo klikasz **Wstaw przykład**; tu też podłączysz [Claude Code i Codexa](przewodniki/inni-agenci.md) |
+## Pierwsze uruchomienie
+
+Pirx przeprowadzi Cię przez pięć kroków. Potrzebne są dwa pierwsze:
+
+| Krok | Co robisz |
+|---|---|
+| Dostęp do Maca | klikasz **Włącz** i przestawiasz przełącznik przy Pirxie na liście Dostępność; krok zaznacza się sam |
+| Model | klikasz **Użyj** przy tym, kto ma myśleć; Pirx od razu zadaje mu próbne pytanie |
+| Głos | wybierasz program albo model do dyktowania, albo pomijasz |
+| O co pyta | wybierasz, czy pyta przed każdą nową aplikacją |
+| Pierwsze zadanie | naciskasz ⌥ Spację i piszesz, co zrobić, albo klikasz **Wstaw przykład**; tu też podłączysz [Claude Code i Codexa](przewodniki/inni-agenci.md) |
 
 Dostępność to jedyna zgoda macOS, o którą Pirx prosi na początku. O obraz ekranu i mikrofon Pirx prosi dopiero wtedy, gdy są potrzebne. [Zgoda na obraz ekranu](przewodniki/fragment-ekranu.md#zgoda-na-obraz-ekranu)
 

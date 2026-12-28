@@ -89,9 +89,20 @@ To 24 narzędzia. Serwer jest lokalny: bez klucza, bez konta i bez portu w sieci
 
 ## Zainstaluj
 
+Wklej to do Terminala:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/marcinkowskimikolaj/pirx/main/install.sh | bash
+```
+
+Komenda pobiera najnowsze wydanie, sprawdza sumę kontrolną i podpis, wkłada Pirxa do folderu Aplikacje i go otwiera. macOS go wtedy nie zatrzymuje. Nie trzeba też podawać hasła. Możesz najpierw [przeczytać skrypt](install.sh).
+
+Dalej prowadzi pierwsze uruchomienie: dostęp do Maca, model, głos, zgody i pierwsze zadanie. Na początku Pirx prosi macOS tylko o jedną zgodę, **Dostępność**.
+
+**Bez Terminala:**
+
 1. [Pobierz plik DMG](https://github.com/marcinkowskimikolaj/pirx/releases/latest), otwórz go i przeciągnij Pirxa na folder Aplikacje.
 2. Otwórz Pirxa. macOS zatrzyma go, bo Pirx nie ma płatnego certyfikatu Apple. Wejdź w **Ustawienia systemowe › Prywatność i ochrona**, zjedź na dół i kliknij **Otwórz mimo to**. Robisz to raz.
-3. Dalej prowadzi pierwsze uruchomienie: dostęp do Maca, model, głos, zgody i pierwsze zadanie. Na początku Pirx prosi macOS tylko o jedną zgodę, **Dostępność**.
 
 Potrzebujesz Maca z Apple silicon i macOS 15 albo nowszego. Wolisz zbudować sam? [Budowanie i testy](docs/rozwoj/budowanie.md).
 
