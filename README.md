@@ -8,6 +8,7 @@
   <img alt="Apple silicon" src="https://img.shields.io/badge/Apple%20silicon-required-1D1D1F">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-1D1D1F"></a>
   <a href="https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx"><img alt="Pirx on Glama" src="https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx/badges/score.svg"></a>
+  <a href="https://mcpservers.org/servers/marcinkowskimikolaj/pirx"><img alt="Listed on mcpservers.org" src="https://mcpservers.org/badge.svg"></a>
 </p>
 
 > **macOS says "Pirx" can't be opened?** That's expected: Pirx isn't notarized by Apple yet (no paid developer certificate). Click **Done**, then go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You do this once. Prefer Terminal: `xattr -dr com.apple.quarantine /Applications/Pirx.app`
