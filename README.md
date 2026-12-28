@@ -10,6 +10,8 @@
   <a href="https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx"><img alt="Pirx on Glama" src="https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx/badges/score.svg"></a>
 </p>
 
+> **macOS says "Pirx" can't be opened?** That's expected: Pirx isn't notarized by Apple yet (no paid developer certificate). Click **Done**, then go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You do this once. Prefer Terminal: `xattr -dr com.apple.quarantine /Applications/Pirx.app`
+
 ![Pirx works in the windows behind while you type in yours](docs/obrazy/banner.en.png)
 
 Type or say what should happen. Pirx reads the window, plans the steps and does them in the apps you already use: it clicks, types, switches and checks the result. Meanwhile you go on with your own work. Free, open source, with the model you choose.

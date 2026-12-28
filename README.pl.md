@@ -10,6 +10,8 @@
   <a href="https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx"><img alt="Pirx on Glama" src="https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx/badges/score.svg"></a>
 </p>
 
+> **macOS pisze, że nie może otworzyć "Pirx"?** Tak ma być: Pirx nie jest jeszcze notaryzowany przez Apple (brak płatnego certyfikatu dewelopera). Kliknij **Gotowe**, wejdź w **Ustawienia systemowe › Prywatność i ochrona**, zjedź na dół i kliknij **Otwórz mimo to**. Robisz to raz. Wolisz Terminal: `xattr -dr com.apple.quarantine /Applications/Pirx.app`
+
 ![Pirx pracuje w oknach pod spodem, a Ty piszesz w swoim](docs/obrazy/banner.pl.png)
 
 Napisz albo powiedz, co ma się stać. Pirx przeczyta okno, ułoży kroki i zrobi to w aplikacjach, których używasz: kliknie, wpisze, przełączy, sprawdzi skutek. Ty w tym czasie robisz swoje. Darmowe, otwarte i z modelem, który wybierzesz Ty.
