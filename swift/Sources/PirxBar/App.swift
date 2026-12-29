@@ -240,6 +240,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         real.takesNotes = prefs.learns
         real.worksBehind = prefs.worksBehind
         real.stepLimit = prefs.stepLimit
+        if !helpsOut { real.brainOwner = prefs.owner(of: prefs.brain) }
         applyAgents()
         if shortcutChoice != prefs.key, Beside.slot == nil {
             (shortcut, fragmentShortcut) = (nil, nil)
@@ -668,6 +669,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private func returnToOwnBrain() {
         guard helpsOut else { return }
         (helpsOut, brainKind) = (false, prefs.brain)
+        real.brainOwner = prefs.owner(of: prefs.brain)
         brain = prefs.makeBrain(prefs.brain)
         if let brain { real.use(brain) } else { real.usePirxModel() }
     }
@@ -719,6 +721,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             guard yes, let other = prefs.makeBrain(kind) else { return }
             // Tylko to zadanie: następne polecenie wraca do wybranego mózgu.
             (brain, helpsOut) = (other, true)
+            real.brainOwner = prefs.owner(of: kind)
             real.use(other)
             let done = work.done.isEmpty ? "" : " Zrobiono już: " + work.done.suffix(30).joined(separator: "; ") + "."
             start(work.request + Guide.helped + "Zaczął to inny model, któremu skończył się limit.\(done) Sprawdź na ekranie, co jest zrobione, i dokończ, nie powtarzając tego.)", isHelp: true)

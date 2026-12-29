@@ -613,6 +613,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     private var ranOutValue: Unfinished?
     /// Told once.
     public func takeUnfinished() -> Unfinished? { withLock { defer { ranOutValue = nil }; return ranOutValue } }
+    /// Whose model gets the windows; empty: one on this Mac.
+    public var brainOwner = ""
     /// After so many steps of a model the person is asked whether to go on; 0: never.
     public var stepLimit = 0
     /// A session has made a request of its work: name and text.
@@ -2090,8 +2092,12 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             putWindowBack()
             // For a session only what it was told is known, and that by its length.
             let use = guest.map { BrainUse(tokens: $0.toldTokens) } ?? turn.use
-            if use.tokens > 0 {
-                actionLog.record(ActionLogEntry(request: active.loggedText, action: BrainUse.action, target: use.line, result: status == .completed ? "done" : status == .failed ? "failed" : "stopped"))
+            var sent = turn.sent
+            sent.to = sent.from.isEmpty && use.tokens == 0 ? "" : guest == nil ? brainOwner : active.loggedText.components(separatedBy: " · ")[0]
+            if use.tokens > 0 || !turn.steps.isEmpty {
+                var entry = ActionLogEntry(request: active.loggedText, action: BrainUse.action, target: use.line, result: status == .completed ? "done" : status == .failed ? "failed" : "stopped")
+                entry.sent = sent
+                actionLog.record(entry)
             }
             if status != .completed { withLock { claudeBrain }?.interrupt() }
         }
@@ -4669,6 +4675,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             first.app = named.name
         }
         let window = await lookAround(first, settings: AgentSettings(isOn: true))
+        turn.sent.add(target.appName)
         guard !active.cancelled.isSet else { return finish(active, .cancelled) }
         turn.noteShown(window.text)
         turn.startPlace = place(pid: target.pid)?.key

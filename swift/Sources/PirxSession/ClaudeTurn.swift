@@ -26,6 +26,11 @@ final class ClaudeTurn: @unchecked Sendable {
     var fragment: Data?
     /// How the request was done before; set while it is done that way again.
     var recipe: Recipe?
+    var sent: SentAway {
+        get { lock.withLock { sentValue } }
+        set { lock.withLock { sentValue = newValue } }
+    }
+    private var sentValue = SentAway()
     /// The steps come from a recipe and no model is asked: Pirx reads the windows for itself.
     var followsRecipe: Bool {
         get { lock.withLock { followsValue } }
@@ -278,10 +283,14 @@ final class ClaudeTurn: @unchecked Sendable {
     /// What of `listing` is new since the last time: saves the model a look.
     /// After a scroll only what came into view is news, however much that is.
     func news(in listing: String, afterScroll: Bool = false) -> String {
-        let lines = listing.split(separator: "\n")
+        let whole = listing.split(separator: "\n")
+        // Words read off the picture come out a little different each time: no news, unless the window has no others.
+        let pictureOnly = listing.contains("shows no controls and no text")
+        func told(_ lines: [Substring]) -> [Substring] { pictureOnly ? lines : Array(lines.prefix { !$0.hasPrefix(PICTURE_WORDS) }) }
+        let lines = told(whole)
         let before = lock.withLock { () -> [Substring] in
-            defer { shown = lines }
-            return shown
+            defer { shown = whole }
+            return told(shown)
         }
         let known = Set(before)
         // A row line says nothing by itself.
@@ -599,6 +608,23 @@ extension RealSession {
 
     /// One tool call of our own Claude.
     func answerOwn(_ call: AgentCall, token: String) async -> AgentReply {
+        let turn = runningClaudeTurn, reply = await answerStep(call, token: token)
+        // What the model was told, for the person to see afterwards. A known way tells nobody anything.
+        if let turn, !turn.followsRecipe, !reply.isError || reply.picture != nil {
+            switch call.tool {
+            case .files: turn.sent.add(L("nazwy plików"))
+            case .mail: turn.sent.add(L("skrzynka Pirxa"))
+            case .accounts: turn.sent.add(L("nazwy kont"))
+            case .look, .screenshot, .open, .steps, .click, .type, .press, .scroll, .set, .select, .drag, .script:
+                if let app = agentMemories.memory(of: call.session).place?.app { turn.sent.add(app) }
+            default: break
+            }
+            if reply.picture != nil { turn.sent.pictures += 1 }
+        }
+        return reply
+    }
+
+    private func answerStep(_ call: AgentCall, token: String) async -> AgentReply {
         guard call.session == token else { return ClaudeTurn.notAllowed }
         let settings = AgentSettings(
             isOn: true, access: .act, asksForEachApp: false, takesPictures: true

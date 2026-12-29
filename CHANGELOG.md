@@ -7,6 +7,7 @@
 - **Praca Claude Code i Codexa jako Twoje polecenie.** Poproś sesję, żeby zapisała to, co zrobiła. Polecenie trafia na listę i działa bez niej.
 - **Więcej pór:** „w każdy poniedziałek o 9”, „w środy i piątki o 17”, „co godzinę”, „co 30 minut”, także po angielsku i w Konfiguracji.
 - **Data i godzina w jednym kroku** w formularzach stron i w aplikacjach.
+- **Co i do kogo wyszło z Maca, przy każdym zadaniu.** Rozwiń je w Start › Ostatnio zrobione: do kogo trafiła treść, z jakich programów i ile było obrazów okna. Zapamiętana droga i model na tym Macu mówią „Nic nie wyszło z tego Maca”.
 - **Zużycie przy każdym zadaniu** w Start › Ostatnio zrobione, w tokenach.
 - **Po 40 krokach Pirx pyta, czy iść dalej.** Liczbę zmienisz w Mózg › Długie zadania, możesz też wyłączyć pytanie.
 - **Gdy modelowi skończy się limit, zadanie może dokończyć drugi.** Pirx tylko proponuje, bo treść okna trafi wtedy do innej firmy.

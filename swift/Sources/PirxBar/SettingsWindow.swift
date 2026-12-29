@@ -392,7 +392,7 @@ private struct StartPage: View {
                     Button { opened = opened == item.id ? nil : item.id } label: {
                         Icon(name: "chevron-right", size: 14).rotationEffect(.degrees(opened == item.id ? 90 : 0)).frame(width: 24, height: 44, alignment: .leading).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).disabled(item.steps.isEmpty).opacity(item.steps.isEmpty ? 0 : 1)
+                    .buttonStyle(.plain).disabled(item.steps.isEmpty && item.sent == nil).opacity(item.steps.isEmpty && item.sent == nil ? 0 : 1)
                     .accessibilityLabel(L("Pokaż kroki: \(item.request)")).accessibilityValue(opened == item.id ? L("Rozwinięte") : L("Zwinięte"))
                     // Praca sesji nie ma polecenia, które można by powtórzyć.
                     Button { if item.isSession { opened = opened == item.id ? nil : item.id } else { model.tryIt(item.request) } } label: {
@@ -410,6 +410,12 @@ private struct StartPage: View {
                 .padding(.horizontal, 20).frame(height: 44)
                 if opened == item.id {
                     VStack(alignment: .leading, spacing: 6) {
+                        if let sent = item.sentWords {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Icon(name: "shield-check", size: 13).foregroundStyle(Look.muted)
+                                Text(sent).font(Look.sans(12, .medium)).foregroundStyle(Look.ink).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                            }
+                        }
                         ForEach(Array(item.steps.enumerated()), id: \.offset) { _, step in
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
                                 Text(step.time).font(Look.mono(11)).foregroundStyle(Look.muted)
@@ -528,6 +534,15 @@ struct Recent: Identifiable {
     /// Praca Claude Code, Codexa albo aplikacji Claude, a nie polecenie z pola.
     var isSession = false
     var use: BrainUse?
+    var sent: SentAway?
+
+    /// Co i do kogo wyszło z Maca przy tym zadaniu.
+    var sentWords: String? {
+        guard let sent else { return nil }
+        guard !sent.to.isEmpty else { return L("Nic nie wyszło z tego Maca") }
+        let text = sent.from.isEmpty ? L("Do: \(sent.to). Samo polecenie") : L("Do: \(sent.to). Treść: \(sent.from.joined(separator: ", "))")
+        return sent.pictures == 0 ? text : text + L(". Obrazy okien: \(sent.pictures)")
+    }
 
     /// „18 tys. tokenów”; przy sesji to tylko odpowiedzi, które od Pirxa dostała.
     var useWords: String? {
@@ -550,14 +565,14 @@ struct Recent: Identifiable {
             // Najnowszy wpis mówi, jak się skończyło; starsze to wcześniejsze kroki. Dłuższa przerwa zaczyna nową pracę.
             let isUse = entry.action == BrainUse.action
             if let last = all.last, last.request == entry.request, oldest.timeIntervalSince(entry.timestamp) < 600, !isUse || last.use == nil {
-                if isUse { all[all.count - 1].use = entry.target.flatMap(BrainUse.init(line:)) } else if last.steps.count < 40 { all[all.count - 1].steps.insert(step(entry), at: 0) }
+                if isUse { (all[all.count - 1].use, all[all.count - 1].sent) = (entry.target.flatMap(BrainUse.init(line:)), entry.sent) } else if last.steps.count < 40 { all[all.count - 1].steps.insert(step(entry), at: 0) }
                 if last.app.isEmpty, let app = entry.app { all[all.count - 1].app = app }
             } else {
                 guard all.count < limit else { break }
                 let outcome: Outcome = entry.result.hasPrefix("done") ? .done : entry.result.hasPrefix("failed") ? .failed : .stopped
                 // Sesje z terminala piszą pod swoją nazwą, na przykład „Claude Code · folder”.
                 let isSession = entry.request.contains(" · ") || AgentClient.allCases.contains { $0.name == entry.request }
-                all.append(Recent(request: entry.request, app: entry.app ?? "", outcome: outcome, date: entry.timestamp, steps: isUse ? [] : [step(entry)], isSession: isSession, use: isUse ? entry.target.flatMap(BrainUse.init(line:)) : nil))
+                all.append(Recent(request: entry.request, app: entry.app ?? "", outcome: outcome, date: entry.timestamp, steps: isUse ? [] : [step(entry)], isSession: isSession, use: isUse ? entry.target.flatMap(BrainUse.init(line:)) : nil, sent: entry.sent))
             }
             oldest = entry.timestamp
         }

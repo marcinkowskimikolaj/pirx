@@ -15,6 +15,16 @@ import PirxCore
 
 /// A local action-log row. Never leaves the Mac: written as JSONL under
 /// `~/Library/Application Support/Pirx/action-log.jsonl`.
+public struct SentAway: Codable, Sendable, Equatable {
+    /// Empty: nothing has left this Mac.
+    public var to = ""
+    /// Whose windows it read, and other things such as names of files.
+    public var from: [String] = []
+    public var pictures = 0
+    public init(to: String = "", from: [String] = [], pictures: Int = 0) { (self.to, self.from, self.pictures) = (to, from, pictures) }
+    mutating func add(_ name: String) { if !from.contains(name), from.count < 20 { from.append(name) } }
+}
+
 public struct ActionLogEntry: Codable, Sendable, Equatable {
     public var timestamp: Date
     public var request: String
@@ -27,6 +37,8 @@ public struct ActionLogEntry: Codable, Sendable, Equatable {
     public var event: String?
     /// How the person confirmed this very step; nil when it was not asked.
     public var confirmed: Confirmation?
+    /// With `BrainUse.action`: what a model was told during the request, and whose model that is.
+    public var sent: SentAway?
 
     public enum Confirmation: String, Codable, Sendable {
         /// The Confirm button, by hand.

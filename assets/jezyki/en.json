@@ -1,4 +1,11 @@
 {
+ "nazwy plików": "names of files",
+ "skrzynka Pirxa": "Pirx's mailbox",
+ "nazwy kont": "names of accounts",
+ "Nic nie wyszło z tego Maca": "Nothing has left this Mac",
+ "Do: {}. Samo polecenie": "To: {}. The request only",
+ "Do: {}. Treść: {}": "To: {}. Contents of: {}",
+ ". Obrazy okien: {}": ". Pictures of windows: {}",
  "{} tys.": "{}k",
  "ok. {} tokenów w odpowiedziach dla sesji": "about {} tokens in answers to the session",
  "{} tokenów": "{} tokens",

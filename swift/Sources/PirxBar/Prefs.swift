@@ -140,6 +140,15 @@ struct Prefs {
         get { defaults.object(forKey: "pirx.stepLimit") == nil ? 40 : defaults.integer(forKey: "pirx.stepLimit") }
         nonmutating set { set(newValue, "stepLimit") }
     }
+    /// Do kogo trafia treść okna; puste: zostaje na tym Macu.
+    func owner(of kind: BrainKind) -> String {
+        switch kind {
+        case .claude: "Anthropic (Claude)"
+        case .codex: "OpenAI (Codex)"
+        case .here: ""
+        case .own: ownPlace.url?.host.map { ApiBrain.Place.isLocal($0) ? "" : $0 } ?? ""
+        }
+    }
     /// Kto mógłby dokończyć, gdy ten model doszedł do limitu.
     func other(than kind: BrainKind) -> BrainKind? { [.claude, .codex, .own].first { $0 != kind && $0.isReady } }
     var about: String {
