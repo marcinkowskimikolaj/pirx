@@ -1,4 +1,5 @@
 import PirxCore
+import PirxSession
 import SwiftUI
 
 /// Konfiguracja › O Pirxie: wersja, kod i do kogo napisać.
@@ -7,6 +8,8 @@ struct InfoPage: View {
 
     @AppStorage("pirx.language") private var language = ""
     private static let started = UserDefaults.standard.string(forKey: "pirx.language") ?? ""
+
+    @State private var problem: String?
 
     static let repository = URL(string: "https://github.com/\(Updater.repository)")!
     static let contact = "mikolaj@simplify.com.pl"
@@ -27,6 +30,11 @@ struct InfoPage: View {
         }
         Card(L("Pierwsze uruchomienie"), L("Przeprowadza przez dostęp, model, głos i zgody. Twoje ustawienia zostają")) {
             Row(name: L("Przejdź je jeszcze raz"), isFirst: true) { Button(L("Zacznij")) { (model.setupStep, model.isSettingUp) = (.access, true) }.buttonStyle(.pirx) }
+        }
+        Card(L("Usuwanie"), L("Aplikacja, dane, hasła z Kont i zgody macOS")) {
+            Row(name: L("Usuń Pirxa z tego Maca"), detail: problem ?? L("Najpierw pokaże, co przepadnie, i zapyta"), isFirst: true) {
+                Button(L("Usuń…")) { Task { problem = await Uninstall.ask(accounts: Vault.shared.accounts.count) } }.buttonStyle(.pirx)
+            }
         }
         Card(L("Podziękowania"), L("Pirx wyrósł z projektu Skyfall, którego autorem jest Kamil Pyć. Licencja MIT")) {
             link("external-link", L("Biblioteki, modele i pomysły"), L("Lista użytych projektów z licencjami"), L("Pokaż"), Self.repository.appendingPathComponent("blob/main/THIRD_PARTY_NOTICES.md"), isFirst: true)

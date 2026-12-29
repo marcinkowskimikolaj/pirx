@@ -743,5 +743,17 @@
  "⇧⌘ Spacja": "⇧⌘ Space",
  "⌃ Spacja": "⌃ Space",
  "⌥ Spacja": "⌥ Space",
- "⌥⇧⌘ Spacja": "⌥⇧⌘ Space"
+ "⌥⇧⌘ Spacja": "⌥⇧⌘ Space",
+ "Usunąć Pirxa i jego dane?": "Remove Pirx and its data?",
+ "W Kontach są hasła: {}. Przepadną na zawsze, więc najpierw skopiuj te, których potrzebujesz.": "Accounts holds {} passwords. They will be gone for good, so copy the ones you need first.",
+ "Znikną zapisane polecenia, historia, modele, ustawienia i zgody macOS. Claude Code, Codex i aplikacja Claude zostaną odłączone. Tego nie da się cofnąć.": "Saved requests, history, models, settings and macOS permissions will go. Claude Code, Codex and the Claude app will be disconnected. This cannot be undone.",
+ "Nie usuwaj": "Keep Pirx",
+ "Usuń wszystko": "Remove everything",
+ "To kopia do prób: niczego nie usuwam.": "This is a trial copy: nothing is removed.",
+ "Nie udało się przenieść Pirxa do Kosza. Zrób to w Finderze, a potem usuń dane według instrukcji.": "Pirx could not be moved to the Trash. Do it in Finder, then remove the data as the guide says.",
+ "Usuwanie": "Removing Pirx",
+ "Aplikacja, dane, hasła z Kont i zgody macOS": "The app, its data, the passwords in Accounts and macOS permissions",
+ "Usuń Pirxa z tego Maca": "Remove Pirx from this Mac",
+ "Najpierw pokaże, co przepadnie, i zapyta": "Shows what will be lost and asks first",
+ "Usuń…": "Remove…"
 }
