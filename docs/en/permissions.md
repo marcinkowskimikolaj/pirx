@@ -40,7 +40,7 @@ If you ask to be unsubscribed or to open an account, Pirx does not ask again at 
 
 ## Claude Code, Codex and the Claude app
 
-They have a setting of their own under **Add-ons**. With **Don't ask** they do what you ask in that conversation without questions, sending and deleting included. You always confirm paying and closing an account with a click, also when the session presses Enter in a form with a button that pays. [How much you allow](claude-code-codex.md#how-much-you-allow)
+They have a setting of their own under **Add-ons**. With **Ask**, a yes to a button such as "Send" holds in that app until the session's work ends. With **Don't ask** they do what you ask in that conversation without questions, sending and deleting included. You always confirm paying and closing an account with a click, also when the session presses Enter in a form with a button that pays. [How much you allow](claude-code-codex.md#how-much-you-allow)
 
 ## What counts as a yes
 

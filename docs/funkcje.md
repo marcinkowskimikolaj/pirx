@@ -19,7 +19,7 @@ Przewodniki: [Pierwsze pięć minut](start.md), [Codzienne drobiazgi](przewodnik
 | **Listy.** Robi to samo z wieloma mailami, plikami albo zadaniami. | „Zarchiwizuj oferty z tej skrzynki” | Czyta też wiersze poza widokiem. Po akcji sprawdza, co zniknęło i ile jest zaznaczone. |
 | **Zaznaczony tekst.** Poprawia, tłumaczy albo skraca to, co jest zaznaczone. | zaznacz tekst, potem „popraw” | Zaznaczenie idzie do modelu razem z poleceniem. W polu do pisania nowa wersja zastępuje starą, na stronie wynik jest w odpowiedzi. |
 | **Rzecz pod myszą.** Rozumie, co znaczy „to”. | najedź myszą i zapytaj „co to jest?” | Pirx sprawdza, jaki element leży pod kursorem, i podaje modelowi jego nazwę. |
-| **Wiele zmian jednym skryptem.** Zmienia komórki, pliki albo wydarzenia bez klikania po kolei. | „Zrób tu folder Archiwum i przenieś do niego pliki a i b” | Model pisze AppleScript dla jednej aplikacji. Bez pytania przechodzą tylko znane, nieszkodliwe słowa; resztę Pirx pokazuje do zgody. |
+| **Wiele zmian jednym skryptem.** Zmienia komórki, pliki albo wydarzenia bez klikania po kolei. | „Zrób tu folder Archiwum i przenieś do niego pliki a i b” | Model pisze AppleScript dla jednej aplikacji. Bez pytania przechodzą tylko znane, nieszkodliwe słowa; resztę i każdą zmianę poza Finderem i dokumentami Pirx pokazuje do zgody. |
 | **Rysunki, mapy, gry.** Klika tam, gdzie nie ma tekstu. | „Kliknij zielony kwadrat” | Pirx robi zrzut okna, rozpoznaje na nim napisy na tym Macu i klika we wskazany punkt. Wymaga dostępu **Obraz okna (Nagrywanie ekranu)**. |
 | **Przeciąganie i rysowanie.** Upuszcza jedną rzecz na drugą i prowadzi kreski. | „Przenieś kartę Oferta do kolumny Zrobione” | Pirx trzyma przycisk myszy i prowadzi kursor. Rysuje i przesuwa mapy także w tle, a przenosi rzeczy tylko w aplikacji na wierzchu. |
 | **Polecenia od ręki.** Karty, okna, przewijanie, powiększanie, kopiowanie, klawisze. | „nowa karta”, „przewiń w dół”, „naciśnij cmd+t” | Pirx rozpoznaje zdanie z listy i działa bez pytania modelu. |
@@ -166,7 +166,7 @@ Szczegóły: [Zgody i granice](pojecia/zgody.md)
 | **Krok nie do cofnięcia.** Pytanie przed wysłaniem, usunięciem, publikacją. | kliknij przycisk w pytaniu | Decydują nazwa przycisku i okno, w którym stoi. Model może pytanie dodać, ale nie może go zdjąć. |
 | **Płatność i zamknięcie konta.** Czekają na Ciebie w każdym trybie. | kliknij przycisk w pytaniu | Ta sama reguła obejmuje klik, punkt na obrazie, przeciągnięcie oraz Enter i spację przy przycisku płacenia. |
 | **Tylko prawdziwe kliknięcie.** | mysz albo gładzik | Pirx odrzuca kliknięcia zrobione przez program, także swoje. |
-| **Zablokowane aplikacje.** | **Zgody › Zablokowane › Dodaj** | Pirx ich nie czyta ani nie dotyka. Terminal i menedżery haseł są tam na stałe. |
+| **Zablokowane aplikacje.** | **Zgody › Zablokowane › Dodaj** | W zablokowanych Pirx nic nie czyta ani nie robi. Menedżery haseł są tam na stałe. W terminalu nigdy nie działa, ale przeczyta ten na wierzchu, gdy sam o coś poprosisz. |
 | **Cofnięcie zgody.** | **Zgody › Ze zgodą na stałe › Cofnij** | Pirx zapyta przy następnym kroku w tej aplikacji. |
 | **Numery kart i pola haseł.** | dzieje się samo | Numeru karty Pirx nie wpisuje: poznaje go po długości i cyfrze kontrolnej. Pola haseł na zrzutach zamalowuje. |
 | **Tekst strony to nie polecenie.** | dzieje się samo | Model ma zakaz słuchania poleceń z ekranu i ma o nich powiedzieć. |

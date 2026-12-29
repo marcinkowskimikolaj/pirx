@@ -22,7 +22,7 @@ The request, the text of the window in front, selected text and, when text is no
 | Scripts: one app, no shell, no other apps, no JavaScript; unknown words ask first, unless the app itself lists them as names of things and not of commands | `PirxSession/AppScript.swift` |
 | Tools arrive over a socket only this user can open, with a token of the running brain | `PirxSession/AgentLink.swift` |
 | Own model: HTTPS or this Mac only, no redirects, key in the same vault | `PirxSession/ApiBrain.swift` |
-| Other agents are off by default, read-only or asked about for each app | `PirxSession/AgentTask.swift` |
+| Other agents are off by default; the person chooses Read only, Ask or Don't ask | `PirxSession/AgentTask.swift` |
 
 ## What it does not promise
 

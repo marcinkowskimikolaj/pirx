@@ -15,7 +15,7 @@ flowchart TD
 
 | Moduł | Odpowiada za | Zacznij od |
 |---|---|---|
-| `PirxBar` | wszystko, co widać i słychać, po polsku | `App.swift` |
+| `PirxBar` | wszystko, co widać i słychać, po polsku i angielsku | `App.swift` |
 | `PirxSession` | jedno zadanie od polecenia do odpowiedzi | `ClaudeTurn.swift`, `RealSession.swift` |
 | `PirxCore` | czyste funkcje: okno jako tekst, reguły zgód, szybkie polecenia | `WindowText.swift`, `PolishWords.swift` |
 
