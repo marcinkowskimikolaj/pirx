@@ -59,13 +59,19 @@ enum AppScript {
             "publish", "share", "merge", "undo", "redo", "bounce", "extract", "archive", "accept", "decline", "no", "yes",
         ]
         var nouns: Set<String> = []
-        init(nouns: Set<String> = []) { self.nouns = nouns }
+        /// Everything it has, also what is called like a command, such as "played": `set` with one of them is a change.
+        /// nil: it cannot be read, and then every `set` may be one.
+        var names: Set<String>? = []
+        static let unreadable: Dictionary = { var none = Dictionary(); none.names = nil; return none }()
+        init() {}
 
         init(xml: Data) {
-            guard let document = try? XMLDocument(data: xml, options: [.nodePreserveAll, .documentXInclude]) else { return }
+            guard let document = try? XMLDocument(data: xml, options: [.nodePreserveAll, .documentXInclude]) else { names = nil; return }
             func words(_ path: String) -> Set<String> {
                 Set(((try? document.nodes(forXPath: path)) ?? []).compactMap(\.stringValue).flatMap { $0.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init) })
             }
+            let all = words("//property/@name | //class/@name | //class/@plural | //element/@type")
+            names = all.isEmpty ? nil : all
             nouns = words("//class/@name | //class/@plural | //class-extension/property/@name | //class/property/@name | //enumerator/@name | //record-type/property/@name")
                 .subtracting(words("//command/@name | //event/@name")).subtracting(Self.verbs)
         }
@@ -75,7 +81,7 @@ enum AppScript {
             if let known = read.withLock({ $0[bundleId] }) { return known }
             var data: Unmanaged<CFData>?
             guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId),
-                OSACopyScriptingDefinitionFromURL(app as CFURL, 0, &data) == noErr, let data else { return Dictionary() }
+                OSACopyScriptingDefinitionFromURL(app as CFURL, 0, &data) == noErr, let data else { return .unreadable }
             let found = Dictionary(xml: data.takeRetainedValue() as Data)
             read.withLock { $0[bundleId] = found }
             return found
@@ -133,7 +139,9 @@ enum AppScript {
         }
         // "set body to" inside of `tell` changes the app: a property is no name of the script's own, however plain the word.
         let sets = words.contains("set") || words.contains("repeat")
-        let nouns = sets || !words.allSatisfy({ known.contains($0) || $0.allSatisfy(\.isNumber) }) ? dictionary().nouns : []
+        let app = sets || !words.allSatisfy({ known.contains($0) || $0.allSatisfy(\.isNumber) }) ? dictionary() : Dictionary()
+        let nouns = app.nouns
+        func isTheirs(_ name: String) -> Bool { known.contains(name) || nouns.contains(name) || app.names?.contains(name) ?? true }
         // Names the script gives itself: "set total to", "repeat with one in".
         var own: Set<String> = []
         for index in words.indices.dropLast(2) {
@@ -142,10 +150,10 @@ enum AppScript {
         }
         let unknown = words.filter { !known.contains($0) && !own.contains($0) && !$0.allSatisfy(\.isNumber) }
         let isPlain = unknown.allSatisfy(nouns.contains)
-        let setsSomething = words.indices.dropLast(2).contains { 
-            words[$0] == "set" && (words[$0 + 2] != "to" || known.contains(words[$0 + 1]) || nouns.contains(words[$0 + 1]))
+        let setsSomething = words.indices.dropLast(2).contains {
+            words[$0] == "set" && (words[$0 + 2] != "to" || isTheirs(words[$0 + 1]))
                 // A loop puts its values into the name after "with".
-                || words[$0] == "repeat" && words[$0 + 1] == "with" && (known.contains(words[$0 + 2]) || nouns.contains(words[$0 + 2]))
+                || words[$0] == "repeat" && words[$0 + 1] == "with" && isTheirs(words[$0 + 2])
         }
         let isChange = setsSomething || words.contains(where: changes.contains)
         if !isPlain { BrainTrace.note("nieznane słowa skryptu: \(unknown)", since: LiveClock.nowMs()) }

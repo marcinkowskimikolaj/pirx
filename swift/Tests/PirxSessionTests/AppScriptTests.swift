@@ -54,6 +54,20 @@ import Testing
             #expect(AppScript.verdict(code, bundleId: "com.example.mail", dictionary: sly) != .free, "\(code)")
         }
         #expect(said("play episode 1") == .asks && said("set rating of episode 1 to 5") == .asks && said("tell episode 1\nset rating to 5\nend tell") == .asks && said("download episode 1") == .asks)
+        // Called like a command, it is no noun, and to set it is still a change.
+        #expect(said("tell episode 1\nset played to true\nend tell") == .asks && AppScript.Dictionary(xml: Data()).names == nil)
+    }
+
+    @Test("A change inside of tell asks, whatever it looks like", arguments: [
+        "tell note 1\nset body to \"\"\nend tell", "tell reminder 1\nset completed to true\nend tell", "tell note 1\nset name to \"x\"\nend tell",
+        "tell note 1\nrepeat with body in {\"\"}\nend repeat\nend tell", "repeat with body in notes\ntell note 1\nset body to \"\"\nend tell\nend repeat",
+    ])
+    func changeInTell(code: String) {
+        let names = AppScript.Dictionary(xml: Data("<dictionary><suite name=\"N\"><class name=\"note\" plural=\"notes\"><property name=\"body\"/><property name=\"completed\"/></class></suite></dictionary>".utf8))
+        #expect(AppScript.verdict(code, bundleId: "com.example.notes", dictionary: names) == .asks && AppScript.verdict(code, bundleId: "com.example.notes", dictionary: .unreadable) == .asks)
+        // Reading asks as little as before, and a name of the script's own is still one.
+        #expect(AppScript.verdict("set total to count of rows of table 1\nreturn total", bundleId: "com.example.notes", dictionary: names) == .free)
+        #expect(AppScript.verdict("set out to \"\"\nrepeat with i from 1 to 3\nset out to out & i\nend repeat\nreturn out", bundleId: "com.example.notes", dictionary: names) == .free)
     }
 
     @Test("What programs keep for themselves is not carried to the desktop without a question", arguments: [
