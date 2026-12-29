@@ -260,6 +260,10 @@ public final class AgentRelay: @unchecked Sendable {
                 "name": "done", "title": "Finish with Pirx",
                 "description": "Call it when this piece of work is finished. The person sees `text` in Pirx for a moment. Closes the web pages you opened.",
                 "inputSchema": ["type": "object", "properties": ["text": ["type": "string", "description": "One short sentence in the person's language: what is different now."],
+                    "save_as": ["type": "string", "description": "Only when the person wants to do this again without you: a short name. The steps you took are kept as a request of theirs in Pirx and run without any model."],
+                    "request": ["type": "string", "description": "With `save_as`: one sentence that says what it does, with a gap for what changes: \"Make an invoice for {client}\"."],
+                    "values": ["type": "object", "additionalProperties": ["type": "string"], "description": "What filled the gaps this time, exactly as you typed or chose it: {\"client\": \"Nowak\"}."],
+                    "last": ["type": "integer", "description": "How many of your last steps are enough, when the first ones were only to find the way."],
                     "keep_open": ["type": "boolean", "description": "True when the person still needs a page you opened: they asked to see it, or it holds a draft."],
                     "note": ["type": "string", "description": "Only after a detour: one sentence, up to 200 characters, on how to do it faster in this app next time, such as a menu command, a shortcut or a way that works. No names, addresses or contents."]], "additionalProperties": false],
                 "annotations": reads,
@@ -533,6 +537,9 @@ public final class AgentRelay: @unchecked Sendable {
         call.name = arguments["name"] as? String
         call.goesOn = arguments["goes_on"] as? Bool
         call.keepOpen = arguments["keep_open"] as? Bool
+        call.request = arguments["request"] as? String
+        call.values = (arguments["values"] as? [String: Any])?.compactMapValues { $0 as? String ?? ($0 as? NSNumber)?.stringValue }
+        if let name = arguments["save_as"] as? String { call.name = name }
         call.file = (arguments["file"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         call.value = arguments["value"] as? String ?? (arguments["value"] as? NSNumber)?.stringValue
         guard let parts = arguments["steps"] as? [[String: Any]] else { return }
@@ -581,7 +588,7 @@ public final class AgentRelay: @unchecked Sendable {
         if hasAll { Self.readOwn(arguments, into: &call) }
         call.keys = arguments["keys"] as? String
         call.direction = arguments["direction"] as? String
-        call.amount = (arguments["amount"] ?? arguments["minutes"] ?? arguments["seconds"]) as? Int
+        call.amount = (arguments["amount"] ?? arguments["minutes"] ?? arguments["seconds"] ?? arguments["last"]) as? Int
         call.url = arguments["url"] as? String
         call.lines = arguments["lines"] as? [[[Double]]]
         call.toolName = arguments["tool_name"] as? String
@@ -652,7 +659,8 @@ public final class AgentRelay: @unchecked Sendable {
         }
         // Its place can be taken by the copy of another session, which knows only its own.
         if let reply = step.reply, reply != ClaudeTurn.notAllowed {
-            if call.tool == .done || reply.text == GuestBrain.over.text {
+            // Told to look first, or that something could not be kept: the work goes on in the same copy.
+            if call.tool == .done && !reply.isError || reply.text == GuestBrain.over.text {
                 forgetCopy()
             }
             return reply

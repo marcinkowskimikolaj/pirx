@@ -1125,17 +1125,39 @@ private struct TimeLine: View {
         when = new
     }
 
+    private func setWeekday(_ day: Int) {
+        guard var new = when else { return }
+        (new.weekdays, new.after) = ([day], Date())
+        when = new
+    }
+
+    private func setDays(_ days: Schedule.Days) {
+        guard var new = when, days != new.days else { return }
+        (new.days, new.after) = (days, Date())
+        if days == .weekly, new.weekdays == nil { new.weekdays = [Calendar.current.component(.weekday, from: Date())] }
+        when = new
+    }
+
     var body: some View {
         HStack(spacing: 8) {
             if let now = when {
                 if now.days == .once {
                     Pill(text: now.words(), tone: .accent)
                 } else {
-                    Segments(options: [(Schedule.Days.daily, L("Codziennie")), (.workdays, L("W dni robocze"))], selection: Binding(get: { now.days }, set: { when?.days = $0 }))
-                    Text(L("o godzinie")).font(Look.sans(13)).foregroundStyle(Look.muted)
-                    Field(label: L("Godzina"), prompt: "8:00", text: $typed).frame(width: 74)
-                        .onChange(of: typed) { _, new in setMinute(new) }
-                    if Schedule.minute(typed) == nil { Text(L("Wpisz jak 8:30")).font(Look.sans(12)).foregroundStyle(Color(hex: 0xB42318)) }
+                    Segments(options: [(Schedule.Days.daily, L("Codziennie")), (.workdays, L("W dni robocze")), (.weekly, L("Co tydzień")), (.hourly, L("Co godzinę"))], selection: Binding(get: { now.days }, set: { setDays($0) }))
+                    if now.days == .weekly {
+                        Menu(now.weekdays?.count == 1 ? Schedule.everyDay(now.weekdays![0]) : L("kilka dni")) {
+                            ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { day in Button(Schedule.everyDay(day)) { setWeekday(day) } }
+                        }.menuStyle(.button).buttonStyle(.pirx).fixedSize()
+                    }
+                    if now.days == .hourly {
+                        if now.every ?? 60 != 60 { Text(now.words()).font(Look.sans(13)).foregroundStyle(Look.muted) }
+                    } else {
+                        if now.days != .weekly { Text(L("o godzinie")).font(Look.sans(13)).foregroundStyle(Look.muted) }
+                        Field(label: L("Godzina"), prompt: "8:00", text: $typed).frame(width: 74)
+                            .onChange(of: typed) { _, new in setMinute(new) }
+                    }
+                    if now.days != .hourly, Schedule.minute(typed) == nil { Text(L("Wpisz jak 8:30")).font(Look.sans(12)).foregroundStyle(Color(hex: 0xB42318)) }
                 }
                 Spacer()
                 Button(L("Usuń porę")) { when = nil }.buttonStyle(.pirxQuiet)

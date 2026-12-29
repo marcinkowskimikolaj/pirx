@@ -76,7 +76,7 @@ It is a local (stdio) server. It opens no network port and needs no key and no a
 | `choose_file` | picks a file in the window that asks for one, or saves under a name, also in the background |  |
 | `show` | marks a place on the screen with a note; changes nothing | yes |
 | `hand_over` | hands you a step only you may do | yes |
-| `done` | ends the work and shows the result | yes |
+| `done` | ends the work, shows the result and closes the pages the session opened. `keep_open` leaves them, `save_as` keeps the work as a [request](saved-requests.md) | yes |
 
 ## One task from the inside
 

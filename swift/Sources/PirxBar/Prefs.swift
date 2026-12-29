@@ -99,7 +99,9 @@ struct SavedRequest: Codable, Equatable, Identifiable {
 /// Wszystkie ustawienia w jednym miejscu; okno konfiguracji tylko je pokazuje.
 struct Prefs {
     static let changed = Notification.Name("pirx.prefsChanged")
-    nonisolated(unsafe) var defaults: UserDefaults = .standard
+    nonisolated(unsafe) var defaults: UserDefaults = Prefs.common
+    /// Próba z osobnym folderem danych nie rusza prawdziwych ustawień.
+    nonisolated(unsafe) static let common = ProcessInfo.processInfo.environment["PIRX_DANE"] == nil ? UserDefaults.standard : UserDefaults(suiteName: "pl.simplify.pirx.proba") ?? .standard
 
     private func text(_ key: String) -> String? { defaults.string(forKey: "pirx.\(key)") }
     private func set(_ value: Any?, _ key: String) {
@@ -147,7 +149,21 @@ struct Prefs {
     }
 
     /// To jedno z zapisanych poleceń: jego droga może zostać zapamiętana.
-    func isSaved(_ text: String) -> Bool { saved.contains { !$0.text.isEmpty && $0.when?.days != .once && foldedWords($0.text) == foldedWords(text) } }
+    func form(of text: String) -> SavedForm? {
+        let known = saved.filter { !$0.text.isEmpty && $0.when?.days != .once }
+        if let same = known.first(where: { foldedWords($0.text) == foldedWords(text) }) { return SavedForm(template: same.text) }
+        return known.lazy.compactMap { item in Gaps.values(of: text, in: item.text).map { SavedForm(template: item.text, values: $0) } }.first
+    }
+
+    /// Nazwa polecenia z lukami bez tego, co ma w nich być: „Faktura”. Czego brakuje; nil, gdy niczego.
+    func missing(in text: String) -> (name: String, gaps: [String])? {
+        for item in saved where !item.text.isEmpty {
+            guard let values = Gaps.values(after: item.name, in: text, for: item.text) else { continue }
+            let left = Gaps.names(in: item.text).filter { values[$0] == nil }
+            return left.isEmpty ? nil : (item.name, left)
+        }
+        return nil
+    }
 
     /// Czy pierwsze uruchomienie ma już za sobą. Przerwane wraca.
     static var isSetUp: Bool {
@@ -224,7 +240,12 @@ struct Prefs {
     /// Całe polecenie, gdy ktoś wpisał jego nazwę; wielkość liter i polskie znaki nie mają znaczenia.
     func expanded(_ text: String) -> String {
         let said = foldedWords(text)
-        return saved.first { !$0.text.isEmpty && !said.isEmpty && foldedWords($0.name) == said }?.text ?? text
+        if let same = saved.first(where: { !$0.text.isEmpty && !said.isEmpty && foldedWords($0.name) == said }) { return same.text }
+        // „Faktura Nowak”: nazwa i to, co ma być w lukach.
+        for item in saved where !item.text.isEmpty {
+            if let values = Gaps.values(after: item.name, in: text, for: item.text), values.count == Gaps.names(in: item.text).count { return Gaps.fill(item.text, with: values) }
+        }
+        return text
     }
 
     func settings(_ kind: BrainKind) -> BrainSettings {

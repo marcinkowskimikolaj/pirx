@@ -1,5 +1,28 @@
 # Co nowego
 
+## Następna wersja (jeszcze niewydana)
+
+**Nowe**
+- **Zapisane polecenia z luką.** „Wystaw fakturę dla {klient}” zapisujesz raz, a potem mówisz „Faktura Nowak”. Gdy droga jest zapamiętana, następny klient albo plik nie wymaga pytania modelu.
+- **Praca Claude Code i Codexa jako Twoje polecenie.** Poproś sesję, żeby zapisała to, co zrobiła. Polecenie trafia na listę i działa bez niej.
+- **Więcej pór:** „w każdy poniedziałek o 9”, „w środy i piątki o 17”, „co godzinę”, „co 30 minut”, także po angielsku i w Konfiguracji.
+- **Data i godzina w jednym kroku** w formularzach stron i w aplikacjach.
+
+**Działa pewniej**
+- **Sesja Claude Code lub Codexa ma jedno własne okno przeglądarki** na wszystkie strony. Zamyka je po skończeniu, a Twoje karty i okna zostają nietknięte. Klika, pisze i przewija w nim także wtedy, gdy jesteś w innym oknie tej samej przeglądarki.
+- **Długi tekst wchodzi cały i we właściwej kolejności.** Gdy edytor strony cofnie kursor albo zgubi słowa, Pirx to widzi i wpisuje tekst jeszcze raz, kawałek po kawałku.
+- Strona zawsze dowiaduje się o wpisanym tekście, także w pustym edytorze.
+- **Załącznik wchodzi, gdy pracujesz w innej aplikacji.** Gdy okno wyboru pliku nie przyjmie go za pierwszym razem, Pirx ponawia.
+- **Pirx czyta więcej ze stron:** ceny po przecenie i oceny, które strona podaje tylko w nazwie grupy, oraz przyciski w głęboko zagnieżdżonych komentarzach. Gdy szukanego słowa nie ma w tekście, sprawdza obraz okna.
+- **„Zrobione” znaczy zrobione.** Gdy po kroku okno wygląda tak samo, Pirx to mówi. Długą pracę sprawdza przed zakończeniem.
+- Gdy w formularzu nie ma pola, o które prosisz („shipping city”), Pirx pyta zamiast wpisać tekst w podobne („Billing City”).
+- Przypadkowe kliknięcie podczas pracy w tle nie zatrzymuje jej na zawsze.
+- W trybie „działa bez pytania” ustawianie suwaków i zaznaczanie tekstu nie odsyła już do pytań o zgodę.
+- Aplikacja, której proces macOS zgubił, daje jasny komunikat. Wcześniej Pirx mógł zamiast niej czytać okno z przodu.
+
+**Bezpieczeństwo**
+- Przyciski okna zgody macOS („Pozwól”) nie pojawiają się już wśród przycisków aplikacji czytanej w tle, a kliknięcie ich jest zablokowane.
+
 ## 1.1.1 (27 grudnia 2026)
 
 - **Angielskie „No” i „Wait” nie psują polecenia.** „Open an account in this shop. No offers.” zostawało skrócone do „Open offers.”. Teraz Pirx bierze całe polecenie, a „Open Mail, no, Notes” nadal rozumie jako poprawkę.

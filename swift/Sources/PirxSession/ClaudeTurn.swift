@@ -26,6 +26,8 @@ final class ClaudeTurn: @unchecked Sendable {
     var fragment: Data?
     /// How the request was done before; set while it is done that way again.
     var recipe: Recipe?
+    /// The saved request this is, with what fills its gaps.
+    var form: SavedForm?
     private var addedInReplay: [String]?
     func beginReplay() { lock.withLock { addedInReplay = [] } }
     /// Nobody plans during a replay, so what the person adds is kept for the model.
@@ -510,6 +512,10 @@ extension RealSession {
     /// One step of a recipe, by the way it was done the first time.
     func doAgain(_ call: AgentCall, turn: ClaudeTurn, settings: AgentSettings) async -> AgentReply {
         switch call.tool {
+        case .open where call.file != nil: await openFile(await FileSearch.known(call.file ?? ""), turn: turn)
+        case .chooseFile:
+            await chooseFile({ var call = call; call.file = await FileSearch.known(call.file ?? ""); return call }(), turn: turn)
+        case .wait: await waitForText(call, turn: turn)
         case .click, .type, .press, .scroll, .open: await runStep(call, turn: turn, settings: settings, readsAfter: false)
         case .set: await setValue(call, turn: turn, settings: settings, readsAfter: false)
         case .select: selectText(call, turn: turn)
@@ -598,7 +604,9 @@ extension RealSession {
             (reply.picture, turn.fragment) = (turn.fragment, nil)
             return reply
         case .open where call.file != nil:
-            return await openFile(call.file ?? "", turn: turn)
+            let reply = await openFile(call.file ?? "", turn: turn)
+            if !reply.isError { noteForRecipe(call, on: nil, turn: turn) }
+            return reply
         case .files:
             return await FileSearch.reply(for: call.name ?? "")
         case .watch:
@@ -606,24 +614,33 @@ extension RealSession {
         case .open where call.url?.hasPrefix(Self.settingsScheme) == true:
             return await openPane(call, token: call.session ?? "", settings: settings)
         case .wait:
-            return await waitForText(call, turn: turn)
+            let reply = await waitForText(call, turn: turn)
+            if !reply.isError { noteForRecipe(call, on: nil, turn: turn) }
+            return reply
         case .handOver:
             return await handOver(call)
         case .chooseFile:
-            return await chooseFile(call, turn: turn)
+            let reply = await chooseFile(call, turn: turn)
+            if !reply.isError { noteForRecipe(call, on: nil, turn: turn) }
+            return reply
         case .begin:
             return ClaudeTurn.over
         case .accounts:
             return listAccounts()
+        // What these do is another thing each time.
         case .signIn:
+            turn.stopRecording()
             return await signIn(call)
         case .newAccount:
+            turn.stopRecording()
             return await newAccount(call)
         case .confirm:
+            turn.stopRecording()
             return await confirm(call)
         case .mail:
             return await readMail(call)
         case .done:
+            if let name = call.name, !name.isEmpty, guest != nil, let problem = await makeRequest(call, called: name, turn: turn) { return AgentReply(problem, isError: true) }
             if let count = turn.endsUnread(), guest != nil, call.text?.isEmpty == false {
                 return AgentReply("Not finished yet: this took \(count) steps, and nothing was read since the last one. `look` (best with `find`) whether all of it is as the person asked. Then, or if you have checked it another way, call `done` again.", isError: true)
             }
@@ -714,7 +731,9 @@ extension RealSession {
             case .click, .type, .press: reply = await runStep(step, turn: turn, settings: settings, readsAfter: isLast)
             case .set: reply = await setValue(step, turn: turn, settings: settings, readsAfter: isLast)
             case .select: reply = selectText(step, turn: turn)
-            case .wait: reply = await waitForText(step, turn: turn)
+            case .wait:
+                reply = await waitForText(step, turn: turn)
+                if !reply.isError { noteForRecipe(step, on: nil, turn: turn) }
             default: reply = AgentReply("Unknown step.", isError: true)
             }
             BrainTrace.note("  krok \(index + 1) \(step.tool.rawValue)", since: stepBegan)

@@ -3,7 +3,7 @@ import PirxCore
 
 /// Kiedy zapisane polecenie rusza samo.
 struct Schedule: Codable, Equatable {
-    enum Days: String, Codable, CaseIterable { case once, daily, workdays }
+    enum Days: String, Codable, CaseIterable { case once, daily, workdays, weekly, hourly }
     var days: Days
     /// Minuta dnia; przy `once` nieużywana.
     var minute: Int
@@ -11,6 +11,13 @@ struct Schedule: Codable, Equatable {
     var date: Date?
     /// Ostatnie uruchomienie albo chwila zapisania: wcześniejsze pory już się nie liczą.
     var after: Date
+    /// Przy `weekly`: dni tygodnia jak w `Calendar`, 1 to niedziela.
+    var weekdays: [Int]?
+    /// Przy `hourly`: co ile minut.
+    var every: Int?
+
+    /// Częściej nie: każde ruszenie to praca modelu.
+    static let leastEvery = 15
 
     /// Spóźnione o tyle jeszcze rusza (Mac spał), bardziej już nie.
     static let grace: TimeInterval = 2 * 3600
@@ -18,9 +25,15 @@ struct Schedule: Codable, Equatable {
     /// Pora, która minęła, a polecenie jeszcze nie ruszyło; nil, gdy żadna nie czeka.
     private func missed(_ now: Date, _ calendar: Calendar) -> Date? {
         if days == .once { return date.flatMap { $0 > after && $0 <= now ? $0 : nil } }
+        if days == .hourly {
+            // Po przespanym czasie raz, a nie za każdą opuszczoną godzinę.
+            let step = Double(max(every ?? 60, Self.leastEvery)) * 60, count = (now.timeIntervalSince(after) / step).rounded(.down)
+            return count >= 1 ? after.addingTimeInterval(count * step) : nil
+        }
         // Wczorajsza też: Mac mógł się obudzić po północy.
         for day in [0, -1] {
             guard let there = calendar.date(byAdding: .day, value: day, to: now), !(days == .workdays && calendar.isDateInWeekend(there)),
+                days != .weekly || (weekdays ?? []).contains(calendar.component(.weekday, from: there)),
                 let time = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: there)
             else { continue }
             if time > after, time <= now { return time }
@@ -41,12 +54,41 @@ struct Schedule: Codable, Equatable {
         switch days {
         case .daily: return L("codziennie o \(clock)")
         case .workdays: return L("w dni robocze o \(clock)")
+        case .weekly:
+            let days = (weekdays ?? []).sorted { ($0 + 5) % 7 < ($1 + 5) % 7 }.map(Self.everyDay).joined(separator: ", ")
+            return L("\(days) o \(clock)")
+        case .hourly:
+            let minutes = every ?? 60
+            return minutes == 60 ? L("co godzinę") : minutes % 60 == 0 ? L("co \(minutes / 60) godz.") : L("co \(minutes) min")
         case .once:
             guard let date else { return "" }
             let time = date.formatted(.dateTime.hour().minute().locale(AppLanguage.current.locale))
             let day = calendar.isDate(date, inSameDayAs: now) ? L("dziś") : date < now ? L("wczoraj") : L("jutro")
             return L("\(day) o \(time)")
         }
+    }
+
+    static func everyDay(_ weekday: Int) -> String {
+        [L("w każdą niedzielę"), L("w każdy poniedziałek"), L("w każdy wtorek"), L("w każdą środę"), L("w każdy czwartek"), L("w każdy piątek"), L("w każdą sobotę")][(weekday + 6) % 7]
+    }
+
+    /// „poniedziałki i środy”, „monday and thursday”; nil, gdy jest tam coś innego. `severalOnly`: „w poniedziałek” to najbliższy, „w poniedziałki” każdy.
+    private static func weekdays(_ text: Substring, severalOnly: Bool = false) -> [Int]? {
+        let stems = [["niedziel", "sunday"], ["poniedzial", "monday"], ["wtor", "tuesday"], ["srod", "wednesday"], ["czwart", "thursday"], ["piat", "friday"], ["sobot", "saturday"]]
+        let several: Set = ["niedziele", "poniedziałki", "poniedzialki", "wtorki", "środy", "srody", "czwartki", "piątki", "piatki", "soboty"]
+        var found: [Int] = []
+        for word in text.lowercased().split(whereSeparator: { $0.isWhitespace || $0 == "," }).map(String.init) where !["i", "oraz", "and"].contains(word) {
+            guard let plain = foldedWords(word).first, let day = stems.firstIndex(where: { $0.contains { plain.hasPrefix($0) } }), !severalOnly || several.contains(word) || word.hasSuffix("days") else { return nil }
+            if !found.contains(day + 1) { found.append(day + 1) }
+        }
+        return found.isEmpty ? nil : found
+    }
+
+    /// „Co 2 godziny …”; za rzadko albo za często to nil.
+    private static func hourly(_ count: Substring?, _ unit: Substring, _ request: String?, now: Date) -> (when: Schedule, request: String)? {
+        let minutes = (count.flatMap { Int($0) } ?? 1) * (unit.lowercased().hasPrefix("m") ? 1 : 60)
+        guard let request, (leastEvery...24 * 60).contains(minutes) else { return nil }
+        return (Schedule(days: .hourly, minute: 0, after: now, every: minutes), request)
     }
 
     /// „8”, „8:30”, „17.05” jako minuta dnia.
@@ -84,6 +126,13 @@ struct Schedule: Codable, Equatable {
             let minute = minute(String(match.output.2), match.output.3.map(String.init)), let request = rest(match.output.4) {
             return (Schedule(days: match.output.1.lowercased() == "codziennie" ? .daily : .workdays, minute: minute, after: now), request)
         }
+        if let match = text.wholeMatch(of: /(co|w każd\w+|w kazd\w+|w)\s+([\p{L}\s,]+?)\s+o\s+(?:godzinie\s+)?(\d{1,2}(?:[:.]\d{2})?)(?:\s+(rano|wieczorem|po południu|w nocy|w południe))?[\s,:]+(.+)/.ignoresCase().dotMatchesNewlines()),
+            let days = weekdays(match.output.2, severalOnly: match.output.1.lowercased() == "w"), let minute = minute(String(match.output.3), match.output.4.map(String.init)), let request = rest(match.output.5) {
+            return (Schedule(days: .weekly, minute: minute, after: now, weekdays: days), request)
+        }
+        if let match = text.wholeMatch(of: /co\s+(?:(\d{1,4})\s+)?(minut\w*|godzin\w*)[\s,:]+(?!temu)(.+)/.ignoresCase().dotMatchesNewlines()) {
+            return hourly(match.output.1, match.output.2, rest(match.output.3), now: now)
+        }
         if let match = text.wholeMatch(of: /za\s+(?:(\d{1,3})\s+)?(minut\w*|godzin\w*)[\s,:]+(.+)/.ignoresCase().dotMatchesNewlines()), let request = rest(match.output.3) {
             let count = match.output.1.flatMap { Int($0) } ?? 1
             let seconds = Double(count) * (match.output.2.lowercased().hasPrefix("m") ? 60 : 3600)
@@ -105,6 +154,13 @@ struct Schedule: Codable, Equatable {
         if let match = text.wholeMatch(of: /(every day|daily|on workdays|on weekdays|every weekday)\s+at\s+(\d{1,2}(?:[:.]\d{2})?)\s*(am|pm|in the evening|in the afternoon|at night|in the morning)?[\s,:]+(.+)/.ignoresCase().dotMatchesNewlines()),
             let minute = minute(String(match.output.2), match.output.3.map(String.init)), let request = rest(match.output.4) {
             return (Schedule(days: ["every day", "daily"].contains(match.output.1.lowercased()) ? .daily : .workdays, minute: minute, after: now), request)
+        }
+        if let match = text.wholeMatch(of: /(every|on)\s+([\p{L}\s,]+?)\s+at\s+(\d{1,2}(?:[:.]\d{2})?)\s*(am|pm|in the evening|in the afternoon|at night|in the morning)?[\s,:]+(.+)/.ignoresCase().dotMatchesNewlines()),
+            let days = weekdays(match.output.2, severalOnly: match.output.1.lowercased() == "on"), let minute = minute(String(match.output.3), match.output.4.map(String.init)), let request = rest(match.output.5) {
+            return (Schedule(days: .weekly, minute: minute, after: now, weekdays: days), request)
+        }
+        if let match = text.wholeMatch(of: /every\s+(?:(\d{1,4})\s+)?(minutes?|hours?)[\s,:]+(.+)/.ignoresCase().dotMatchesNewlines()) {
+            return hourly(match.output.1, match.output.2, rest(match.output.3), now: now)
         }
         if let match = text.wholeMatch(of: /in\s+(\d{1,3}|an?)\s+(minutes?|hours?)[\s,:]+(.+)/.ignoresCase().dotMatchesNewlines()), let request = rest(match.output.3) {
             let seconds = Double(Int(match.output.1) ?? 1) * (match.output.2.lowercased().hasPrefix("m") ? 60 : 3600)

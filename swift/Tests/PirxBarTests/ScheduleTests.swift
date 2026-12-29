@@ -45,6 +45,40 @@ import Testing
         #expect(Everyday.reminder("remind me about the tea") == .remind("the tea"))
     }
 
+    @Test("Co tydzień i co godzinę, po polsku i po angielsku")
+    func repeating() throws {
+        let now = at(25, 12)
+        func parse(_ text: String) -> (when: Schedule, request: String)? { Schedule.parse(text, now: now, calendar) }
+        for text in ["W każdy poniedziałek o 9 streść pocztę", "co poniedziałek o 9 streść pocztę", "w poniedziałki o 9: streść pocztę", "Every Monday at 9 streść pocztę", "on Mondays at 9 am streść pocztę"] {
+            let found = try #require(parse(text), "\(text)")
+            #expect(found.when.days == .weekly && found.when.weekdays == [2] && found.when.minute == 540 && found.request == "Streść pocztę", "\(text)")
+        }
+        #expect(try #require(parse("w środy i piątki o 17:30 zapisz raport")).when.weekdays == [4, 6])
+        #expect(try #require(parse("every tuesday and thursday at 5 pm save the report")).when.weekdays == [3, 5])
+        for (text, minutes) in [("Co godzinę sprawdź pocztę", 60), ("co 2 godziny sprawdź pocztę", 120), ("co 30 minut sprawdź pocztę", 30), ("Every hour check my mail", 60), ("every 45 minutes check my mail", 45)] {
+            let found = try #require(parse(text), "\(text)")
+            #expect(found.when.days == .hourly && found.when.every == minutes, "\(text)")
+        }
+        // Najbliższy poniedziałek to nie każdy, a co minutę to za często.
+        for text in ["W poniedziałek o 9 streść pocztę", "co minutę sprawdź pocztę", "Co godzinę temu pisał Marek", "w domu o 9 sprawdź pocztę", "every time at 9 check my mail", "Co środa o 9"] { #expect(parse(text) == nil, "\(text)") }
+    }
+
+    @Test("Co tydzień rusza tylko w swój dzień, a co godzinę po uśpieniu raz")
+    func repeatingDue() {
+        var weekly = Schedule(days: .weekly, minute: 540, after: at(25, 12), weekdays: [2])
+        // 28 grudnia 2026 to poniedziałek.
+        #expect(!weekly.isDue(at(27, 9), calendar) && weekly.isDue(at(28, 9), calendar) && weekly.isDue(at(28, 10, 30), calendar) && !weekly.isDue(at(29, 9), calendar))
+        weekly.after = at(28, 9)
+        #expect(!weekly.isDue(at(28, 9, 1), calendar))
+        #expect(weekly.words(at(25, 12), calendar) == "w każdy poniedziałek o 9:00")
+        var hourly = Schedule(days: .hourly, minute: 0, after: at(25, 12), every: 60)
+        #expect(!hourly.isDue(at(25, 12, 59), calendar) && hourly.isDue(at(25, 13), calendar) && hourly.isDue(at(25, 19, 20), calendar))
+        hourly.after = at(25, 19, 20)
+        #expect(!hourly.isDue(at(25, 19, 21), calendar) && hourly.isDue(at(25, 20, 20), calendar))
+        // Zapisane przez starszą wersję czyta się dalej.
+        #expect((try? JSONDecoder().decode(Schedule.self, from: Data(#"{"days":"daily","minute":480,"after":0}"#.utf8)))?.days == .daily)
+    }
+
     @Test("Pora dnia liczy się tak, jak ją mówimy", arguments: [
         ("Codziennie o 8 wieczorem streść pocztę", 1200), ("w dni robocze o 3:30 po południu otwórz kalendarz", 930), ("codziennie o 11 w nocy zapisz dokument", 1380),
         ("codziennie o 20 wieczorem streść pocztę", 1200), ("codziennie o 8 rano streść pocztę", 480),

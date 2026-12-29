@@ -595,6 +595,10 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     var recipes = Recipes.shared
     /// Whether the person saved this request, to say it again.
     public var isSaved: (@Sendable (String) -> Bool)?
+    /// The same with what fills the gaps of a saved request this time.
+    public var savedForm: (@Sendable (String) -> SavedForm?)?
+    /// A session has made a request of its work: name and text.
+    public var requestMade: (@Sendable (String, String) -> Void)?
     let watching = Watching()
     /// What was watched for has happened, or its time is over.
     public var onWatch: (@Sendable (WatchResult) -> Void)?
@@ -4602,6 +4606,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             if asked.text == active.info.text { turn.calibrates = asked.place }
         }
         if guest != nil {
+            // Its steps can become a request of the person when it is done.
+            turn.startRecording()
             // A session asks for the windows it needs. What the person has in front is none of its business.
             brain.ask("") { event in
                 if case .done(let text) = event { turn.put(.finished(text)) }
@@ -4635,8 +4641,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             return await nextClaudeStep(active, turn: turn)
         }
         // A saved request that goes the same way every time needs no model.
-        let isSaved = isSaved?(active.info.text) == true
-        if isSaved, let recipe = recipes.recipe(for: active.info.text), recipe.start == nil || recipe.start == turn.startPlace {
+        let form = savedForm?(active.info.text) ?? (isSaved?(active.info.text) == true ? SavedForm(template: active.info.text) : nil)
+        turn.form = form
+        if let form, let recipe = recipes.recipe(for: form.template)?.filled(with: form.values), recipe.start == nil || recipe.start == turn.startPlace {
             turn.recipe = recipe
             turn.beginReplay()
             // The loop below does the steps this asks for.
@@ -4646,8 +4653,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             }
             return await nextClaudeStep(active, turn: turn)
         }
-        if isSaved { turn.startRecording() }
-        await askBrain(active, turn: turn, target: target, window: window, brain: brain, more: isSaved ? Recipes.question : "")
+        if form != nil { turn.startRecording() }
+        await askBrain(active, turn: turn, target: target, window: window, brain: brain, more: form.map(Recipes.question) ?? "")
     }
 
     /// Give the request to the model, with what is on the screen now.
@@ -4759,7 +4766,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         case .finished(let said):
             var (text, isRepeatable) = Recipes.split(said)
             if turn.isRecording, isRepeatable, case let steps = turn.recipeSteps, (1...Recipes.maxSteps).contains(steps.count) {
-                recipes.keep(Recipe(request: active.info.text, start: turn.startPlace, steps: steps))
+                let form = turn.form ?? SavedForm(template: active.info.text)
+                if let recipe = Recipe(request: form.template, start: turn.startPlace, steps: steps).opened(for: form) { recipes.keep(recipe) }
             }
             if let place = turn.calibrates {
                 let lines = AppMaps.lines(in: said, of: place)

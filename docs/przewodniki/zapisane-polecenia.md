@@ -11,6 +11,26 @@ Polecenie, które powtarzasz, może mieć krótką nazwę, stałą porę i dzia�
 
 Od teraz wystarczy sama nazwa: `raport`. Wielkość liter i polskie znaki nie mają znaczenia.
 
+## Zostaw lukę na to, co się zmienia
+
+W Konfiguracji, w części **Polecenia**, wpisz w treści nazwę w klamrach:
+
+| Nazwa | Polecenie |
+|---|---|
+| Faktura | `Wystaw fakturę dla {klient} na {kwota} zł` |
+
+Potem wystarczy `Faktura Nowak, 1200` albo całe zdanie: `Wystaw fakturę dla Nowak na 1200 zł`. Gdy czegoś brakuje, Pirx powie, co dopisać. Nazwę w luce podawaj tak, jak ma być wpisana albo wybrana, bez odmiany.
+
+Za pierwszym razem drogę znajduje model. Jeśli te same kroki wystarczą dla innej wartości, Pirx je zapamięta razem z luką i następny klient albo plik idzie już bez modelu. Plik podaj samą nazwą: Pirx znajdzie go także w innym folderze.
+
+Polecenie z luką nie rusza samo o porze, bo nie wiadomo, co w nią wpisać.
+
+## Zapisz pracę Claude Code albo Codexa
+
+Gdy sesja zrobi coś, co będziesz powtarzać, powiedz jej: `zapisz to w Pirxie jako Faktura`. Sesja podaje nazwę, zdanie i to, co ma być luką, a Ty zatwierdzasz jednym kliknięciem. Polecenie działa potem bez niej.
+
+Nie da się tak zapisać pracy, w której było przeciąganie, klikanie w miejsce na obrazie, pole bez nazwy albo logowanie.
+
 ## Ustaw porę
 
 Powiedz to jednym zdaniem:
@@ -19,13 +39,15 @@ Powiedz to jednym zdaniem:
 |---|---|
 | `Codziennie o 8 streść moją pocztę` | rusza każdego dnia o 8:00 |
 | `W dni robocze o 8:30 otwórz kalendarz` | od poniedziałku do piątku |
+| `W każdy poniedziałek o 9 streść pocztę` | raz w tygodniu; kilka dni też działa: `W środy i piątki o 17…` |
+| `Co godzinę sprawdź, czy przyszła odpowiedź` | co godzinę od teraz; najczęściej `co 15 minut`. Po uśpieniu Maca raz, a nie za każdą opuszczoną godzinę |
 | `Za 10 minut przypomnij mi o herbacie` | raz, potem znika z listy; najdalej za 24 godziny |
 | `O 17:30 otwórz kalendarz` | raz; gdy pora już minęła, jutro |
 | `Jutro o 9 otwórz kalendarz` | raz, jutro |
 
 Po angielsku działa to samo: `Every day at 8 summarise my mail`, `On workdays at 8:30 open the calendar`, `In 10 minutes remind me about the tea`, `Save this as Report`.
 
-Porę dodasz też do zapisanego polecenia: **Ustaw porę**, potem **Codziennie** albo **W dni robocze** i godzina. **Usuń porę** ją wyłącza.
+Porę dodasz też do zapisanego polecenia: **Ustaw porę**, potem **Codziennie**, **W dni robocze**, **Co tydzień** albo **Co godzinę**. **Usuń porę** ją wyłącza.
 
 ![Zapisane polecenia w Konfiguracji: jedno w dni robocze o 8:30, jedno jednorazowe](../obrazy/polecenia.png)
 

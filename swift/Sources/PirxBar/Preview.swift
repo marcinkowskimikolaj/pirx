@@ -33,7 +33,7 @@ enum BarPreview {
         let shown = Prefs(defaults: UserDefaults(suiteName: "pirx.podglad")!)
         shown.saved = [
             SavedRequest(name: "Streść", text: "Streść to, co jest w oknie na wierzchu, w trzech krótkich zdaniach."),
-            SavedRequest(name: "Poczta", text: "Otwórz Mail i powiedz, co wymaga odpowiedzi.", when: Schedule(days: .workdays, minute: 510, after: Date())),
+            SavedRequest(name: "Poczta", text: "Otwórz Mail i powiedz, co wymaga odpowiedzi.", when: Schedule(days: .weekly, minute: 540, after: Date(), weekdays: [2])),
             SavedRequest(text: "Przypomnij mi o herbacie", when: Schedule(days: .once, minute: 0, date: Date().addingTimeInterval(600), after: Date())),
         ]
         for tab in SettingsTab.allCases {

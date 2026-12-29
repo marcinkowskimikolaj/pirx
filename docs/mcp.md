@@ -76,7 +76,7 @@ To serwer lokalny (stdio). Nie otwiera portu w sieci, nie potrzebuje klucza ani 
 | `choose_file` | wskazuje plik w oknie wyboru albo zapisuje pod podaną nazwą, także w tle |  |
 | `show` | zaznacza miejsce na ekranie i podpisuje je; niczego nie zmienia | tak |
 | `hand_over` | oddaje Ci krok, który możesz zrobić tylko Ty | tak |
-| `done` | kończy pracę i pokazuje wynik | tak |
+| `done` | kończy pracę, pokazuje wynik i zamyka strony, które sesja otworzyła. `keep_open` je zostawia, a `save_as` zapisuje pracę jako [polecenie](przewodniki/zapisane-polecenia.md) | tak |
 
 ## Jedno zadanie od środka
 

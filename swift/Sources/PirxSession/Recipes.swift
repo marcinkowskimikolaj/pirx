@@ -77,6 +77,18 @@ public final class Recipes: @unchecked Sendable {
         return (kept.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines), kept.count < lines.count)
     }
 
+    static func question(for form: SavedForm) -> String {
+        guard !form.values.isEmpty else { return question }
+        let now = form.values.map { "\($0.key) = „\($0.value)”" }.sorted().joined(separator: ", ")
+        return """
+
+
+            To zapisane polecenie z lukami („\(form.template)”); tym razem: \(now). Następnym razem w lukach będzie co innego. Te wartości wpisuj i wybieraj dokładnie tak, jak są podane. \
+            Jeśli wtedy wystarczą te same kroki z samymi podmienionymi wartościami, bez czytania czegokolwiek z ekranu i bez odpowiedzi do przekazania, \
+            dopisz na samym końcu osobny wiersz: \(marker). W każdym innym razie go nie pisz.
+            """
+    }
+
     static let question = """
 
 
@@ -101,7 +113,7 @@ extension RealSession {
         } else if call.x != nil || [.click, .type, .drag, .set, .select].contains(call.tool) {
             return turn.stopRecording()
         }
-        if ![.open, .script].contains(call.tool), let place = agentMemories.memory(of: call.session).place { step.app = bundleIdentifier(pid: place.pid) }
+        if ![.open, .script].contains(call.tool) || call.file != nil && call.tool != .open, let place = agentMemories.memory(of: call.session).place { step.app = bundleIdentifier(pid: place.pid) }
         turn.record(step)
     }
 

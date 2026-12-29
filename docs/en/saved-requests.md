@@ -11,6 +11,26 @@ A request you repeat can have a short name, a set time, and run without asking t
 
 From then on the name is enough: `report`. Capital letters do not matter.
 
+## Leave a gap for what changes
+
+Under Settings › **Requests** put a name in braces into the request:
+
+| Name | Request |
+|---|---|
+| Invoice | `Make an invoice for {client} for {amount}` |
+
+Then `Invoice Nowak, 1200` is enough, or the whole sentence. When something is missing, Pirx says what to add. Give a value the way it is to be typed or chosen.
+
+The first time the model finds the way. If the same steps will do for another value, Pirx keeps them with the gap, and the next client or file needs no model. For a file its name is enough: Pirx finds it in another folder too.
+
+A request with a gap does not run at a set time, because nobody would say what to fill in.
+
+## Keep the work of Claude Code or Codex
+
+When a session has done something you will repeat, tell it: `save this in Pirx as Invoice`. It gives the name, the sentence and the gaps, and you confirm with one click. The request then runs without the session.
+
+Work with dragging, clicks at a place in a picture, fields without a name or signing in cannot be kept.
+
 ## Set a time
 
 Say it in one sentence:
@@ -19,6 +39,8 @@ Say it in one sentence:
 |---|---|
 | `Every day at 8 summarise my mail` | runs every day at 8:00 |
 | `On workdays at 8:30 open the calendar` | Monday to Friday |
+| `Every Monday at 9 summarise my mail` | once a week; several days work too: `On Wednesdays and Fridays at 5 pm…` |
+| `Every hour check whether an answer has come` | every hour from now on; at most every 15 minutes. After the Mac was asleep it runs once, not for each hour missed |
 | `In 10 minutes remind me about the tea` | once, then it leaves the list |
 | `At 17:30 open the calendar` | once; tomorrow if that time has passed |
 | `Tomorrow at 9 open the calendar` | once |

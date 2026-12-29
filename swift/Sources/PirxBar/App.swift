@@ -265,7 +265,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if ![.ask, .always].contains(real.liveSettings.policy) { real.setActingPolicy(.ask) }
         marks.changed = { [weak self] in self.map { $0.panel.avoiding = $0.marks.places } }
         real.markShown = { [weak self] frame, note, ref in Task { @MainActor in self?.marks.show(frame, note, following: ref) } }
-        real.isSaved = { Prefs().isSaved($0) }
+        real.savedForm = { Prefs().form(of: $0) }
+        real.requestMade = { name, text in
+            Task { @MainActor in
+                let prefs = Prefs()
+                prefs.saved.removeAll { foldedWords($0.name) == foldedWords(name) }
+                prefs.saved.append(SavedRequest(name: name, text: text))
+            }
+        }
         guide.next = { [weak self] question in
             guard let self, model.state.takesText, !panel.isKeyWindow else { return }
             marks.clear()
@@ -315,6 +322,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 model.voiceHint = L("Obok pracują już dwa zadania")
             }
             return
+        }
+        if !model.isAdding, let missing = prefs.missing(in: text) {
+            // Zostaje w polu z miejscem na dopisanie: jedno zdanie zamiast osobnego okna.
+            model.text = text.trimmingCharacters(in: .whitespaces) + (missing.gaps.count < Gaps.names(in: prefs.expanded(missing.name)).count ? ", " : " ")
+            hiding?.cancel()
+            return model.state = .answer(request: missing.name, text: L("Dopisz: \(missing.gaps.joined(separator: ", "))"), isError: false, isFinal: true)
         }
         if !model.isAdding, let said = keepsForLater(text) {
             model.text = ""
@@ -397,7 +410,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private func startDue() {
         let now = Date()
         guard snapshot.request == nil || snapshot.response != nil, !panel.isKeyWindow, !guide.isOn,
-            let index = prefs.saved.firstIndex(where: { !$0.text.isEmpty && $0.when?.isDue(now) == true })
+            // Z luką nie wiadomo, co wpisać, gdy nikogo nie ma.
+            let index = prefs.saved.firstIndex(where: { !$0.text.isEmpty && Gaps.names(in: $0.text).isEmpty && $0.when?.isDue(now) == true })
         else { return tellLost(now) }
         var all = prefs.saved
         let request = all[index]
