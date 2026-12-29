@@ -26,6 +26,12 @@ final class ClaudeTurn: @unchecked Sendable {
     var fragment: Data?
     /// How the request was done before; set while it is done that way again.
     var recipe: Recipe?
+    /// The steps come from a recipe and no model is asked: Pirx reads the windows for itself.
+    var followsRecipe: Bool {
+        get { lock.withLock { followsValue } }
+        set { lock.withLock { followsValue = newValue } }
+    }
+    private var followsValue = false
     private var useValue = BrainUse(), modelSteps = 0, granted = 0, refusals = 0, stopsHere = false
     var use: BrainUse {
         get { lock.withLock { useValue } }
@@ -602,11 +608,11 @@ extension RealSession {
             return AgentReply("The person lets agents read the screen and nothing more. They can change that in Pirx: Add-ons (Dodatki) › Claude Code and Codex.", isError: true)
         }
         // A late call of the request before must not become a step of this one.
-        guard let turn = runningClaudeTurn, brainIsAsking else { return ClaudeTurn.over }
+        guard let turn = runningClaudeTurn, brainIsAsking || turn.followsRecipe else { return ClaudeTurn.over }
         if turn.calibrates != nil, let refusal = calibrationRefusal(call, turn: turn) { return refusal }
         turn.beginCall()
         defer { turn.endCall() }
-        if guest == nil, call.tool != .consent {
+        if guest == nil, call.tool != .consent, !turn.followsRecipe {
             if turn.isEnough {
                 // A model that does not hear it goes on at the person's cost.
                 if turn.countRefusal() > 3 { cancelCurrentRequest() }

@@ -23,6 +23,8 @@
 - **Claude Code i Codex zużywają mniej:** opisy narzędzi i odczyty okien po krokach są krótsze. Całe okno nadal daje `look`.
 - Gdy w formularzu nie ma pola, o które prosisz („shipping city”), Pirx pyta zamiast wpisać tekst w podobne („Billing City”).
 - Przypadkowe kliknięcie podczas pracy w tle nie zatrzymuje jej na zawsze.
+- **Mniej zbędnych pytań o zgodę.** Skrypt, który tylko czyta z programu (na przykład z Poczty albo Muzyki), nie pyta. Zamknięcie okna dokumentu też nie, bo o niezapisane zmiany pyta sam macOS. Kasowanie, wysyłanie i zmiany pytają jak dotąd.
+- **Zapisane polecenie przechodzi samo przez kilka programów i kolejne pliki**, na przykład: dopisz do dokumentu w TextEdit, zapisz i dodaj go w portalu.
 - W trybie „działa bez pytania” ustawianie suwaków i zaznaczanie tekstu nie odsyła już do pytań o zgodę.
 - Aplikacja, której proces macOS zgubił, daje jasny komunikat. Wcześniej Pirx mógł zamiast niej czytać okno z przodu.
 

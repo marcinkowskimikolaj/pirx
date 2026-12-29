@@ -122,6 +122,8 @@ public func agentStepNeedsConfirmation(
     case .drag(_, let element) where !fieldRoles.contains(element.role):
         // "Slide to pay". What is written in a drawing area is no name.
         return needsConfirmation(task: "", label: element.label) || givesPermission(element)
+    // Asked about above, where it could lose something.
+    case .press(let combo) where combo.keys == "cmd+w": return false
     case .press(let combo) where combo.modifiers.contains("command") || combo.modifiers.contains("control"):
         // ⇧⌘D sends in Mail. What a shortcut does no one says, so only well-known ones go through.
         return !harmlessShortcuts.contains(combo.key) || combo.modifiers.contains("control") && combo.key != "tab"

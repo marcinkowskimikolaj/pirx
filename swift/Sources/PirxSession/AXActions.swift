@@ -373,6 +373,13 @@ public enum AXActions {
         return PirxCore.workingWindowFrame(pid: pid)?.contains(center) ?? true
     }
 
+    /// A field without a name goes by its own words, which are others in the next document.
+    static func isNamedByContent(_ field: Element) -> Bool {
+        guard fieldRoles.contains(field.role), let ref = field.ref?.element, let value = string(ref, kAXValueAttribute as String), !value.isEmpty,
+            string(ref, kAXTitleAttribute as String)?.isEmpty != false, string(ref, kAXDescriptionAttribute as String)?.isEmpty != false else { return false }
+        return cleanLabel(value).hasPrefix(field.label.prefix(40)) || field.label.isEmpty
+    }
+
     /// What the field with the cursor says; nil for a password or when it does not tell.
     static func focusedText(or known: Element? = nil, pid: pid_t? = nil) -> String? {
         if let text = focusedField(pid: pid).flatMap({ readable($0) }) { return text }

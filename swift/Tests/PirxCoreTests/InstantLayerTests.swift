@@ -509,6 +509,9 @@ struct SafetyTests {
     @Test func destructiveShortcutsNeedConfirmation() {
         #expect(needsConfirmationPress(combo: KeyCombo(machine: "cmd+q")!, frontAppName: "Safari"))
         #expect(needsConfirmationPress(combo: KeyCombo(machine: "cmd+w")!, frontAppName: "Safari"))
+        // TextEdit asks about unsaved changes itself.
+        #expect(!needsConfirmationPress(combo: KeyCombo(machine: "cmd+w")!, frontAppName: "TextEdit"))
+        #expect(needsConfirmationPress(combo: KeyCombo(machine: "cmd+w")!, frontAppName: "Terminal"))
         #expect(needsConfirmationPress(combo: KeyCombo(machine: "cmd+delete")!, frontAppName: "Safari"))
         #expect(needsConfirmationPress(combo: KeyCombo(machine: "cmd+shift+delete")!, frontAppName: "Safari"))
         #expect(!needsConfirmationPress(combo: KeyCombo(machine: "cmd+t")!, frontAppName: "Safari"))

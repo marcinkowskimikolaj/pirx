@@ -126,7 +126,7 @@ public func elementIds() -> [String] {
 }
 
 /// Collapse whitespace and cap a label at `labelMaxChars` chars.
-func cleanLabel(_ label: String) -> String {
+public func cleanLabel(_ label: String) -> String {
     var out = ""
     var lastSpace = false
     for character in label {

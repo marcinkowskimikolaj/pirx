@@ -227,8 +227,8 @@ public func needsConfirmationPress(
     if hasCommand {
         if key == "q" { return true }
         if key == "w" {
-            if isTerminalApp(frontAppName, bundleId: bundleId) { return true }
-            return true
+            // Any other app asks about unsaved changes itself. A page can lose what was written in it, a terminal what runs in it.
+            return isTerminalApp(frontAppName, bundleId: bundleId) || frontAppName == nil || isBrowserApp(frontAppName)
         }
         if key == "delete" { return true }
         if key == "escape" && others.contains("option") { return true }

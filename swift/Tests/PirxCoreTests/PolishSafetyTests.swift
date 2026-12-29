@@ -87,7 +87,7 @@ struct PirxPolishSafetyTests {
 
     @Test("Only well-known shortcuts go without a question", arguments: [
         ("cmd+c", false), ("cmd+v", false), ("cmd+shift+z", false), ("cmd+down", false), ("cmd+s", false), ("cmd+t", false), ("down", false),
-        ("tab", false), ("escape", false), ("cmd+shift+d", true), ("cmd+d", true), ("cmd+q", true), ("cmd+w", true), ("cmd+delete", true),
+        ("tab", false), ("escape", false), ("cmd+shift+d", true), ("cmd+d", true), ("cmd+q", true), ("cmd+w", false), ("cmd+delete", true),
         ("cmd+shift+delete", true), ("cmd+return", true), ("ctrl+a", true),
     ])
     func shortcuts(keys: String, asks: Bool) {

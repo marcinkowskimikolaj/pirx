@@ -37,6 +37,8 @@ public struct Recipe: Codable, Sendable, Equatable {
         var showsNothing: Bool?
         /// A new file was made there: the next one is none to look for.
         var saves: Bool?
+        /// The field has no name and is called by what is in it, as the page of a document: the only one of its kind there.
+        var isOnly: Bool?
         /// Only the name of the file has changed: it may be in another folder.
         var mayMove: Bool?
     }
@@ -115,6 +117,7 @@ extension RealSession {
             // A place in a picture or a field without a name is not found again.
             guard element.role != PLACE_ROLE, !element.label.isEmpty, element.label != "unnamed", element.role != SECURE_TEXT_ROLE else { return turn.stopRecording() }
             (step.role, step.label, step.menu) = (element.role, element.label, element.menu)
+            if AXActions.isNamedByContent(element) { step.isOnly = true }
         } else if call.x != nil || [.click, .type, .drag, .set, .select].contains(call.tool) {
             return turn.stopRecording()
         }
@@ -124,8 +127,11 @@ extension RealSession {
 
     /// Do the steps of `recipe`. Returns how many worked; all of them: it is done.
     func replay(_ recipe: Recipe, turn: ClaudeTurn, settings: AgentSettings) async -> Int {
+        turn.followsRecipe = true
+        defer { turn.followsRecipe = false }
         let done = await follow(recipe, turn: turn, settings: settings)
         await returnFocus()
+        if done < recipe.steps.count { BrainTrace.note("ZNANA DROGA stanęła na kroku \(done + 1) z \(recipe.steps.count): \(recipe.steps[done].call.tool.rawValue) \(recipe.steps[done].label ?? "")", since: LiveClock.nowMs()) }
         return done
     }
 
@@ -137,7 +143,7 @@ extension RealSession {
             call.session = brainToken
             guard await isIn(step.app, memory: memory, turn: turn) else { return index }
             if let role = step.role, let label = step.label {
-                guard let id = await find(role: role, label: label, menu: step.menu, memory: memory, turn: turn) else { return index }
+                guard let id = await find(role: role, label: label, menu: step.menu, isOnly: step.isOnly == true, memory: memory, turn: turn) else { return index }
                 call.id = id
             }
             if step.mayMove == true, step.saves != true, let file = call.file {
@@ -149,6 +155,7 @@ extension RealSession {
             turn.isInBatch = index < recipe.steps.count - 1
             defer { turn.isInBatch = false }
             let reply = await doAgain(call, turn: turn, settings: settings)
+            if reply.isError { BrainTrace.note("  krok \(index + 1): \(reply.text.prefix(160))", since: LiveClock.nowMs()) }
             // "Done" is only said of what can be seen to have worked.
             guard !reply.isError, step.showsNothing == true || !reply.text.contains(NOTHING_CHANGED) else { return index }
         }
@@ -168,7 +175,7 @@ extension RealSession {
     }
 
     /// The one control that is called so now; nil when there is none or more than one.
-    private func find(role: String, label: String, menu: [String]?, memory: AgentMemory, turn: ClaudeTurn) async -> String? {
+    private func find(role: String, label: String, menu: [String]?, isOnly: Bool, memory: AgentMemory, turn: ClaudeTurn) async -> String? {
         let began = LiveClock.nowMs()
         repeat {
             guard let place = memory.place else { return nil }
@@ -179,7 +186,7 @@ extension RealSession {
                 let tree = await readWindow(TargetInfo(appName: place.app, pid: place.pid))?.reading.items.compactMap { item -> Element? in
                     if case .control(let element, _) = item { element } else { nil }
                 } ?? []
-                found = tree.filter { $0.role == role && $0.label == label && $0.menu == nil }
+                found = tree.filter { $0.role == role && (isOnly || $0.label == label) && $0.menu == nil }
             }
             if found.count == 1, found[0].enabled { return memory.id(of: found[0], in: place) }
             if found.count > 1 { return nil }
