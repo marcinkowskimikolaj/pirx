@@ -86,7 +86,7 @@ extension Recipe {
         guard !form.values.isEmpty else { return self }
         // Two gaps with the same words in them cannot be told apart.
         guard Set(form.values.values.map(foldPolish)).count == form.values.count else { return nil }
-        var used: Set<String> = [], recipe = self
+        var used: [String: Set<Int>] = [:], recipe = self
         // The longest first: "Nowak i Syn" before "Nowak".
         for (name, value) in form.values.sorted(by: { $0.value.count > $1.value.count }) {
             for index in recipe.steps.indices {
@@ -94,12 +94,14 @@ extension Recipe {
                 if recipe.steps[index].call.code?.range(of: value, options: .caseInsensitive) != nil { return nil }
                 recipe.steps[index].change { text, isAddress in
                     let new = Self.replace(value, in: text, with: "{\(name)}", isAddress: isAddress)
-                    if new != text { used.insert(name) }
+                    if new != text { used[name, default: []].insert(index) }
                     return new
                 }
             }
         }
-        return used.count == form.values.count ? recipe : nil
+        // "1" can be the amount in one field and a discount in the next: nobody can tell which of them changes.
+        let isClear = form.values.allSatisfy { name, value in value.count > 2 && value.contains(where: \.isLetter) || (used[name]?.count ?? 0) < 2 }
+        return used.count == form.values.count && isClear ? recipe : nil
     }
 
     /// Ready to be done with these values.
@@ -107,8 +109,12 @@ extension Recipe {
         guard !values.isEmpty else { return self }
         var recipe = self
         for index in recipe.steps.indices {
-            recipe.steps[index].change { text, isAddress in
-                Gaps.fill(text, with: isAddress ? values.mapValues { $0.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? $0 } : values)
+            let file = (recipe.steps[index].call.file ?? "") as NSString
+            recipe.steps[index].mayMove = !Gaps.names(in: file.lastPathComponent).isEmpty && Gaps.names(in: file.deletingLastPathComponent).isEmpty
+            recipe.steps[index].change { text, given in
+                // A gap can be the whole address.
+                let isAddress = given && Gaps.fill(text, with: values.mapValues { _ in "" }).contains("://")
+                return Gaps.fill(text, with: isAddress ? values.mapValues { $0.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? $0 } : values)
             }
         }
         return recipe
@@ -144,6 +150,7 @@ extension RealSession {
         let text = (call.request ?? "").trimmingCharacters(in: .whitespacesAndNewlines), values = call.values ?? [:]
         guard (2...60).contains(name.count), foldedWords(text).count > 1, text.count <= 400 else { return "Not kept: give `save_as`, a short name, and `request`, one sentence in the person's language that says what the work does." }
         guard Set(Gaps.names(in: text)) == Set(values.keys) else { return "Not kept: each gap in `request`, such as {client}, needs its value of this time in `values`, and nothing else belongs there." }
+        guard isTaken?(name, text) != true else { return "Not kept: the person has a request with that name or those words already. Take another name, or ask them to delete the old one in Pirx." }
         guard turn.isRecording else { return "Not kept: some of this cannot be done again by itself, such as a drag, a click at a place in a picture, a field without a name or a sign-in. Tell the person, and call `done` without `save_as`." }
         let steps = Array(turn.recipeSteps.suffix(call.amount.map { max(1, $0) } ?? Int.max))
         guard (1...Recipes.maxSteps).contains(steps.count) else { return "Not kept: there are \(steps.count) steps, and it takes 1 to \(Recipes.maxSteps). `last` says how many of the last ones are enough." }
@@ -185,11 +192,12 @@ extension Recipe.Step {
 }
 
 extension FileSearch {
-    /// Where the file is now. The way knows a folder; the next file of that name may be in another one.
-    static func known(_ path: String) async -> String {
+    /// Where the file is now: at its place, or the only one of that name elsewhere. nil: none, or several, and nobody guesses whose it is.
+    static func only(_ path: String) async -> String? {
         let full = (path as NSString).expandingTildeInPath, name = (full as NSString).lastPathComponent
         guard !FileManager.default.fileExists(atPath: full) else { return full }
         let found = await reply(for: name).text.split(separator: "\n").compactMap { line in line.split(separator: " ", maxSplits: 1).last.map { $0.trimmingCharacters(in: .whitespaces) } }
-        return found.first { ($0 as NSString).lastPathComponent.caseInsensitiveCompare(name) == .orderedSame } ?? full
+            .filter { $0.hasPrefix("/") && ($0 as NSString).lastPathComponent.caseInsensitiveCompare(name) == .orderedSame }
+        return found.count == 1 ? found[0] : nil
     }
 }

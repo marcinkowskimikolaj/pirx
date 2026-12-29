@@ -35,6 +35,10 @@ public struct Recipe: Codable, Sendable, Equatable {
         var app: String?
         /// The screen showed nothing of it the first time either.
         var showsNothing: Bool?
+        /// A new file was made there: the next one is none to look for.
+        var saves: Bool?
+        /// Only the name of the file has changed: it may be in another folder.
+        var mayMove: Bool?
     }
     public var request: String
     /// The app or site it starts in.
@@ -105,6 +109,7 @@ extension RealSession {
         guard call.tool != .drag else { return turn.stopRecording() }
         var step = Recipe.Step(call: call)
         if reply?.text.contains(NOTHING_CHANGED) == true { step.showsNothing = true }
+        if call.tool == .chooseFile, reply?.text.contains("is saved there") == true { step.saves = true }
         (step.call.id, step.call.session, step.call.name, step.call.steps) = (nil, nil, nil, nil)
         if let element {
             // A place in a picture or a field without a name is not found again.
@@ -119,6 +124,12 @@ extension RealSession {
 
     /// Do the steps of `recipe`. Returns how many worked; all of them: it is done.
     func replay(_ recipe: Recipe, turn: ClaudeTurn, settings: AgentSettings) async -> Int {
+        let done = await follow(recipe, turn: turn, settings: settings)
+        await returnFocus()
+        return done
+    }
+
+    private func follow(_ recipe: Recipe, turn: ClaudeTurn, settings: AgentSettings) async -> Int {
         let memory = agentMemories.memory(of: brainToken), additions = turn.additions
         for (index, step) in recipe.steps.enumerated() {
             guard !turn.ended, turn.additions == additions else { return index }
@@ -128,6 +139,10 @@ extension RealSession {
             if let role = step.role, let label = step.label {
                 guard let id = await find(role: role, label: label, menu: step.menu, memory: memory, turn: turn) else { return index }
                 call.id = id
+            }
+            if step.mayMove == true, step.saves != true, let file = call.file {
+                guard let found = await FileSearch.only(file) else { return index }
+                call.file = found
             }
             // Finding it takes a while, in which "nie wysyłaj" can come.
             guard !turn.ended, turn.additions == additions else { return index }

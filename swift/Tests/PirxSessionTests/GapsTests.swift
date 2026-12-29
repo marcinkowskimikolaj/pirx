@@ -45,6 +45,14 @@ import Testing
         let form = SavedForm(template: "Faktura dla {klient}", values: ["klient": "Nowak"])
         #expect(Recipe(request: "", start: nil, steps: [step(.type, label: "Klient") { $0.text = "Kowalski" }]).opened(for: form) == nil)
         #expect(Recipe(request: "", start: nil, steps: [step(.type, label: "Klient") { $0.text = "Nowak" }, step(.script) { $0.code = "say \"Nowak\"" }]).opened(for: form) == nil)
+        // "1" in two places: which of them is the amount?
+        let count = SavedForm(template: "Zamów {ile} sztuk", values: ["ile": "1"])
+        #expect(Recipe(request: "", start: nil, steps: [step(.type, label: "Ilość") { $0.text = "1" }, step(.type, label: "Rabat") { $0.text = "1%" }]).opened(for: count) == nil)
+        #expect(Recipe(request: "", start: nil, steps: [step(.type, label: "Ilość") { $0.text = "1" }]).opened(for: count) != nil)
+        // Only a file whose name is the gap may be looked for elsewhere; in the folder of a client it may not.
+        func file(_ path: String) -> Bool? { Recipe(request: "", start: nil, steps: [step(.chooseFile) { $0.file = path }]).filled(with: ["plik": "a.pdf", "klient": "Nowak"]).steps[0].mayMove }
+        #expect(file("/D/{plik}") == true && file("/D/{klient}/umowa.pdf") == false && file("/D/{klient}/{plik}") == false)
+        #expect(AXActions.isRemnant("complains if a part an 18", of: "complains if a part hung. It left an 18") && AXActions.isRemnant("\n\n", of: "abc") && !AXActions.isRemnant("Inne pole", of: "Tekst do wpisania"))
         #expect(Recipe(request: "", start: nil, steps: [step(.press) { $0.keys = "cmd+s" }]).opened(for: SavedForm(template: "Zapisz"))?.count == 1)
     }
 

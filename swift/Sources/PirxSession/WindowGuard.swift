@@ -102,6 +102,7 @@ extension RealSession {
     /// The person is in this browser right now: a new tab would take the place of what they look at.
     /// Its window comes up for a moment, and theirs is put back by `giveWindowBack`.
     func openOwnWindow(pid: Int32) async -> Bool {
+        await waitForPause(in: pid)
         guard let theirs = focusedWindow(of: pid), let combo = KeyCombo(machine: "cmd+n"), let command = PirxCore.menuCommand(for: combo, pid: pid), AXActions.choose(command) else { return false }
         for _ in 0..<30 {
             if let new = focusedWindow(of: pid), !new.isSame(as: theirs) {
@@ -118,11 +119,24 @@ extension RealSession {
     /// The next address goes into the window that was opened for the work before: all of a session is in one place.
     func useOwnWindow(pid: Int32) async -> Bool {
         guard let own = withLock({ openedWindow }), AXActions.exists(own), workWindow?.pid ?? pid == pid else { return false }
+        await waitForPause(in: pid)
         let theirs = focusedWindow(of: pid)
         guard await makeMain(own, pid: pid) else { return false }
         workWindow = WorkWindow(pid: pid, ref: own, tab: nil)
         withLock { (windowToGiveBack, justOpened, tabBefore) = (theirs.flatMap { $0.isSame(as: own) ? nil : $0 }, own, AXActions.shownTab(in: own)) }
         return true
+    }
+
+    /// The person has gone into the very window of the work: then it is theirs until they say so.
+    var isPersonInWork: Bool {
+        guard let work = workWindow, isInFront(work.pid) else { return false }
+        return focusedWindow(of: work.pid)?.isSame(as: work.ref) == true
+    }
+
+    /// They type in this browser: a new window takes their next letters. So it waits for a pause, but not forever.
+    private func waitForPause(in pid: Int32) async {
+        let began = LiveClock.nowMs()
+        while isInFront(pid), LiveClock.nowMs() - lastPersonInput < 1500, LiveClock.nowMs() - began < 15_000 { try? await Task.sleep(for: .milliseconds(100)) }
     }
 
     /// The window of the app that gets its keys from now on.
@@ -140,8 +154,9 @@ extension RealSession {
     /// False: it is not to be had now.
     func borrowFocus(pid: Int32) async -> Bool {
         guard let work = workWindow, work.pid == pid, AXActions.exists(work.ref), let theirs = focusedWindow(of: pid) else { return false }
-        if theirs.isSame(as: work.ref) { return true }
         let isFront = isInFront(pid)
+        // Still borrowed from the step before: the person may have come back to it since.
+        if theirs.isSame(as: work.ref) { return !(isFront && withLock { borrowedFrom } != nil && LiveClock.nowMs() - lastPersonInput < 1500) }
         if isFront, LiveClock.nowMs() - lastPersonInput < 4000 { return false }
         guard await makeMain(work.ref, pid: pid) else { return false }
         if isFront { AXUIElementPerformAction(work.ref.element, kAXRaiseAction as CFString) }
@@ -162,7 +177,15 @@ extension RealSession {
     /// The session is done: its window goes, with every tab it opened there. What the person has added to it stays.
     func closeOwnWindow() async {
         guard let own = withLock({ defer { openedWindow = nil }; return openedWindow }), AXActions.exists(own) else { return }
-        let ours = withLock { workTabs }, tabs = AXActions.tabs(in: own)
+        let ours = withLock { workTabs }
+        var tabs = AXActions.tabs(in: own), app: pid_t = 0
+        // A browser that is busy names no tab at first. Only Safari shows none when it has a single page.
+        for _ in 0..<5 where tabs.isEmpty {
+            try? await Task.sleep(for: .milliseconds(150))
+            tabs = AXActions.tabs(in: own)
+        }
+        AXUIElementGetPid(own.element, &app)
+        guard !tabs.isEmpty || bundleIdentifier(pid: app) == "com.apple.Safari" && pageHost(in: own) != nil else { return }
         if tabs.allSatisfy({ tab in ours.contains { $0.isSame(as: tab) } }) { AXActions.closeWindow(own) } else {
             for tab in tabs where ours.contains(where: { $0.isSame(as: tab) }) { AXActions.close(tab) }
         }

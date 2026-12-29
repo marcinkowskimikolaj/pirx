@@ -100,7 +100,7 @@ struct SavedRequest: Codable, Equatable, Identifiable {
 struct Prefs {
     static let changed = Notification.Name("pirx.prefsChanged")
     nonisolated(unsafe) var defaults: UserDefaults = Prefs.common
-    /// Próba z osobnym folderem danych nie rusza prawdziwych ustawień.
+    /// Próba z osobnym folderem danych ma własne polecenia i wybory z tego okna. Zgody na aplikacje są osobno, w `LiveSettings`.
     nonisolated(unsafe) static let common = ProcessInfo.processInfo.environment["PIRX_DANE"] == nil ? UserDefaults.standard : UserDefaults(suiteName: "pl.simplify.pirx.proba") ?? .standard
 
     private func text(_ key: String) -> String? { defaults.string(forKey: "pirx.\(key)") }

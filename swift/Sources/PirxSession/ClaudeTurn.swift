@@ -512,9 +512,8 @@ extension RealSession {
     /// One step of a recipe, by the way it was done the first time.
     func doAgain(_ call: AgentCall, turn: ClaudeTurn, settings: AgentSettings) async -> AgentReply {
         switch call.tool {
-        case .open where call.file != nil: await openFile(await FileSearch.known(call.file ?? ""), turn: turn)
-        case .chooseFile:
-            await chooseFile({ var call = call; call.file = await FileSearch.known(call.file ?? ""); return call }(), turn: turn)
+        case .open where call.file != nil: await openFile(call.file ?? "", turn: turn)
+        case .chooseFile: await chooseFile(call, turn: turn)
         case .wait: await waitForText(call, turn: turn)
         case .click, .type, .press, .scroll, .open: await runStep(call, turn: turn, settings: settings, readsAfter: false)
         case .set: await setValue(call, turn: turn, settings: settings, readsAfter: false)
@@ -621,7 +620,7 @@ extension RealSession {
             return await handOver(call)
         case .chooseFile:
             let reply = await chooseFile(call, turn: turn)
-            if !reply.isError { noteForRecipe(call, on: nil, turn: turn) }
+            if !reply.isError { noteForRecipe(call, on: nil, turn: turn, reply: reply) }
             return reply
         case .begin:
             return ClaudeTurn.over
@@ -640,12 +639,12 @@ extension RealSession {
         case .mail:
             return await readMail(call)
         case .done:
-            if let name = call.name, !name.isEmpty, guest != nil, let problem = await makeRequest(call, called: name, turn: turn) { return AgentReply(problem, isError: true) }
             if let count = turn.endsUnread(), guest != nil, call.text?.isEmpty == false {
                 return AgentReply("Not finished yet: this took \(count) steps, and nothing was read since the last one. `look` (best with `find`) whether all of it is as the person asked. Then, or if you have checked it another way, call `done` again.", isError: true)
             }
             if takesNotes, let learned = call.note, guest != nil, let app = agentMemories.memory(of: call.session).place.flatMap({ NSRunningApplication(processIdentifier: $0.pid) }),
                 let bundleId = app.bundleIdentifier, let name = app.localizedName, AppHints.mayLearn(from: bundleId) { AppHints.shared.add(learned, app: name, bundleId: bundleId) }
+            if let name = call.name, !name.isEmpty, guest != nil, let problem = await makeRequest(call, called: name, turn: turn) { return AgentReply(problem, isError: true) }
             // An interrupted call ends the copy as well, but not the work: then everything stays.
             if guest != nil, call.keepOpen != true { await closeOwnWindow() }
             guest?.finish(call.text ?? "")
@@ -705,6 +704,13 @@ extension RealSession {
 
     /// Several steps in one call: only the last one is waited out and looked at.
     private func runSteps(_ call: AgentCall, turn: ClaudeTurn, settings: AgentSettings) async -> AgentReply {
+        let reply = await doSteps(call, turn: turn, settings: settings)
+        // However it ended: the window of the person has its focus back.
+        await returnFocus()
+        return reply
+    }
+
+    private func doSteps(_ call: AgentCall, turn: ClaudeTurn, settings: AgentSettings) async -> AgentReply {
         guard let steps = call.steps, !steps.isEmpty else { return AgentReply("Give `steps`.", isError: true) }
         var told: [String] = []
         let additions = turn.additions
@@ -732,6 +738,7 @@ extension RealSession {
             case .set: reply = await setValue(step, turn: turn, settings: settings, readsAfter: isLast)
             case .select: reply = selectText(step, turn: turn)
             case .wait:
+                await returnFocus()
                 reply = await waitForText(step, turn: turn)
                 if !reply.isError { noteForRecipe(step, on: nil, turn: turn) }
             default: reply = AgentReply("Unknown step.", isError: true)

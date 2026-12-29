@@ -599,6 +599,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     public var savedForm: (@Sendable (String) -> SavedForm?)?
     /// A session has made a request of its work: name and text.
     public var requestMade: (@Sendable (String, String) -> Void)?
+    /// The person has a request with this name or text.
+    public var isTaken: (@Sendable (String, String) -> Bool)?
     let watching = Watching()
     /// What was watched for has happened, or its time is over.
     public var onWatch: (@Sendable (WatchResult) -> Void)?
@@ -2694,6 +2696,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             return true
         }
         guard didPause else { return }
+        Task { await returnFocus() }
         if let event { withLock { takeoverAnchor = event.location } }
         let released = liveInput().releaseAllHeld()
         let latency = max(0, LiveClock.nowMs() - (event?.timestampMs ?? startedMs))
@@ -2726,7 +2729,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                     active.withLock({ $0.paused && !$0.cancelled.isSet && $0.executionGeneration == generation })
                 else { return }
                 let idle = LiveClock.nowMs() - self.withLock { self.lastPersonInputMs }
-                if idle >= self.agentMouseIdleMs, self.opensBehind || self.liveFrontAppMatches(expectedName: name, expectedPid: pid) {
+                if idle >= self.agentMouseIdleMs, self.opensBehind && !self.isPersonInWork || self.liveFrontAppMatches(expectedName: name, expectedPid: pid) {
                     self.resumeLiveRequest()
                     return
                 }
@@ -3921,7 +3924,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                     guard request.plan.indices.contains(request.planIndex - 1), case .press(let combo) = request.plan[request.planIndex - 1] else { return false }
                     return combo.keys == "cmd+a"
                 }
-                if arrival != .whole, hadNothing, let into, goesOn(), Behind.moveCursor(selectingAll: true, in: into.ref, pid: behindApp?.pid ?? pid, seconds: 1) {
+                // Only in an editor: a field that goes on to the next one by itself, or makes a tag of an address, is empty for a reason.
+                if arrival != .whole, hadNothing, let into, into.role == "AXTextArea", let ref = into.ref, AXActions.isInFocus(ref.element),
+                    AXActions.isRemnant(AXActions.focusedText(or: into, pid: behindApp?.pid) ?? "", of: text), goesOn(), Behind.moveCursor(selectingAll: true, in: into.ref, pid: behindApp?.pid ?? pid, seconds: 1) {
                     input.press(KeyCombo(modifiers: [], key: "delete"))
                     try? await Task.sleep(for: .milliseconds(200))
                     var typed = ""
@@ -4598,7 +4603,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         turn.fragment = active.fragment
         turn.staysBehind = active.isUnattended || Self.asksForBehind(active.info.text)
         workWindow = nil
-        withLock { (workTabs, closedIn, stepStart, justOpened, openedWindow, windowToGiveBack, movedFrom) = ([], nil, nil, nil, nil, nil, nil) }
+        withLock { (workTabs, closedIn, stepStart, justOpened, openedWindow, windowToGiveBack, movedFrom, borrowedFrom) = ([], nil, nil, nil, nil, nil, nil, nil) }
         active.claude = turn
         send(.stepsUpdated([]))
         if let asked = nextCalibration {

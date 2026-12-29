@@ -423,6 +423,13 @@ public enum AXActions {
         return wanted.isEmpty || there.contains(wanted) ? .whole : there.contains(wanted.suffix(12)) ? .changed : .part
     }
 
+    /// Nothing, or what an editor made of `text`: its beginning is there, and no more than there was to type.
+    static func isRemnant(_ field: String, of text: String) -> Bool {
+        func plain(_ text: String) -> String { String(text.lowercased().filter { $0.isLetter || $0.isNumber }) }
+        let there = plain(field), wanted = plain(text)
+        return there.isEmpty || there.hasPrefix(wanted.prefix(12)) && there.count <= wanted.count
+    }
+
     /// Give a slider or stepper a number, and see that it took it.
     static func set(_ number: Double, in control: AXUIElement) -> Bool {
         AXUIElementSetMessagingTimeout(control, messagingTimeout)

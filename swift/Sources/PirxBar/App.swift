@@ -268,11 +268,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         real.savedForm = { Prefs().form(of: $0) }
         real.requestMade = { name, text in
             Task { @MainActor in
-                let prefs = Prefs()
-                prefs.saved.removeAll { foldedWords($0.name) == foldedWords(name) }
-                prefs.saved.append(SavedRequest(name: name, text: text))
+                Prefs().saved.append(SavedRequest(name: name, text: text))
             }
         }
+        real.isTaken = { name, text in Prefs().saved.contains { foldedWords($0.name) == foldedWords(name) || foldedWords($0.text) == foldedWords(text) } }
         guide.next = { [weak self] question in
             guard let self, model.state.takesText, !panel.isKeyWindow else { return }
             marks.clear()
@@ -402,7 +401,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             return L("Zapisane. Następnym razem powiedz albo wpisz samo „\(name)”.")
         }
         guard let (when, request) = Schedule.parse(text) else { return nil }
-        prefs.saved.append(SavedRequest(text: prefs.expanded(request), when: when))
+        let whole = prefs.expanded(request), gaps = Gaps.names(in: whole)
+        guard gaps.isEmpty else { return L("Nie zapisałem: o tej porze nikt nie powie, co wpisać (\(gaps.joined(separator: ", "))). Podaj to od razu, na przykład „\(request) Nowak”.") }
+        prefs.saved.append(SavedRequest(text: whole, when: when))
         return L("Zapisane: \(when.words()). Znajdziesz to w Konfiguracji, w części Polecenia.")
     }
 

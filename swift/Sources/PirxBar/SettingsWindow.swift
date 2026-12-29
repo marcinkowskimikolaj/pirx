@@ -1082,14 +1082,17 @@ private struct RequestsPage: View {
                         .buttonStyle(.pirx).accessibilityLabel(L("Usuń \(item.name)"))
                 }
                 .padding(.horizontal, 20).padding(.bottom, 8)
-                TimeLine(when: Binding(get: { model.prefs.saved.first { $0.id == item.id }?.when }, set: { new in
+                if !Gaps.names(in: item.text).isEmpty {
+                    Text(L("Z luką rusza tylko na życzenie: \(item.name) i to, co ma w niej być")).font(Look.sans(12)).foregroundStyle(Look.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.bottom, Recipes.shared.recipe(for: item.text) == nil ? 14 : 8)
+                } else { TimeLine(when: Binding(get: { model.prefs.saved.first { $0.id == item.id }?.when }, set: { new in
                     var all = model.prefs.saved
                     guard let index = all.firstIndex(where: { $0.id == item.id }) else { return }
                     all[index].when = new
                     model.prefs.saved = all
                     model.changed()
                 }))
-                .padding(.horizontal, 20).padding(.bottom, Recipes.shared.recipe(for: item.text) == nil ? 14 : 8)
+                .padding(.horizontal, 20).padding(.bottom, Recipes.shared.recipe(for: item.text) == nil ? 14 : 8) }
                 if let recipe = Recipes.shared.recipe(for: item.text) {
                     HStack(spacing: 8) {
                         Pill(text: L("Od ręki, \(recipe.count) \(polishCount(recipe.count, L("krok"), L("kroki"), L("kroków")))"), tone: .good)
