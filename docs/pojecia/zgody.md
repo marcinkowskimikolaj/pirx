@@ -27,7 +27,7 @@ Wszystko jest w Konfiguracji › **Zgody**:
 | Część | Co robi |
 |---|---|
 | **Nowa aplikacja** | **Pyta** przy pierwszym kroku w każdej nowej aplikacji albo **Działa bez pytania**. Przed wysłaniem, usunięciem i zakupem Pirx pyta tak czy inaczej |
-| **Dostęp do Maca** | dwie zgody macOS: Sterowanie (Dostępność) jest potrzebne zawsze, Obraz okna tylko do [obrazu ekranu](../przewodniki/fragment-ekranu.md#zgoda-na-obraz-ekranu). O Mikrofon macOS pyta dopiero, gdy pierwszy raz mówisz |
+| **Dostęp do Maca** | dwie zgody macOS: Sterowanie (Dostępność) jest potrzebne zawsze, Obraz okna tylko do [obrazu ekranu](../przewodniki/fragment-ekranu.md#zgoda-na-obraz-ekranu). O Mikrofon macOS pyta dopiero, gdy pierwszy raz mówisz. Może też raz zapytać, czy Pirx może sterować aplikacją przez skrypt albo otworzyć Dokumenty |
 | **Historia poleceń** | jak długo Pirx pamięta Twoje polecenia i kroki: **Nie zapisuj**, **30 dni** (na początek) albo **Zawsze**. Od razu usuwa je **Wyczyść** na stronie Start |
 | **Ze zgodą na stałe** | aplikacje i odczyty z odpowiedzią **Zawsze**; **Cofnij** ją usuwa |
 | **Zablokowane** | przez **Dodaj** wskazujesz aplikacje, w których Pirx ma nic nie robić. Dotyczy to też sesji Claude Code i Codexa |
