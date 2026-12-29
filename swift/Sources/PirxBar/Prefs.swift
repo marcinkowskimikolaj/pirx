@@ -137,7 +137,7 @@ struct Prefs {
     }
     /// Po tylu krokach modelu Pirx pyta, czy iść dalej; 0: nigdy.
     var stepLimit: Int {
-        get { defaults.object(forKey: "pirx.stepLimit") as? Int ?? 40 }
+        get { defaults.object(forKey: "pirx.stepLimit") == nil ? 40 : defaults.integer(forKey: "pirx.stepLimit") }
         nonmutating set { set(newValue, "stepLimit") }
     }
     /// Kto mógłby dokończyć, gdy ten model doszedł do limitu.

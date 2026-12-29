@@ -31,7 +31,7 @@ Przewodniki: [Pierwsze pięć minut](start.md), [Codzienne drobiazgi](przewodnik
 | **Zatrzymanie i wznowienie.** | Esc albo **Zatrzymaj**; po przejęciu myszy **Wznów** | Pirx odróżnia Twoje ruchy od swoich. Gdy ruszysz myszą albo zaczniesz pisać w jego aplikacji, robi przerwę. |
 | **Cofnięcie ostatniego kroku.** | **Cofnij** przy odpowiedzi | Pojawia się po wpisaniu tekstu, zamknięciu karty i przeniesieniu do Kosza. Pirx używa skrótu cofania tej aplikacji. |
 | **Poprzednie polecenia strzałką.** | strzałka w górę w polu | Pole pamięta polecenia od uruchomienia Pirxa. |
-| **Ostatnio zrobione.** Lista poleceń i pracy Claude Code oraz Codexa, z wynikiem i godziną. | **Start › Ostatnio zrobione**; strzałka pokazuje kroki, kliknięcie polecenia wstawia je do pola | Dziennik kroków leży w pliku na tym Macu, 30 dni. **Wyczyść** usuwa go od razu, a **Zgody › Historia poleceń** ustala, jak długo zostaje i czy w ogóle powstaje. |
+| **Ostatnio zrobione.** Lista poleceń i pracy Claude Code oraz Codexa, z wynikiem, godziną i zużyciem w tokenach. | **Start › Ostatnio zrobione**; strzałka pokazuje kroki, kliknięcie polecenia wstawia je do pola | Dziennik kroków leży w pliku na tym Macu, 30 dni. **Wyczyść** usuwa go od razu, a **Zgody › Historia poleceń** ustala, jak długo zostaje i czy w ogóle powstaje. |
 | **Rozmowa.** Kolejne polecenie może nawiązywać do poprzedniego. | wpisz odpowiedź pod wynikiem; od zera: menu ikony › **Nowa rozmowa** | Model pamięta poprzednie polecenia. Po 15 minutach przerwy zaczyna od nowa. |
 
 ## Praca w tle
@@ -78,6 +78,8 @@ Przewodnik: [Model na tym Macu i własny model](przewodniki/wlasny-model.md)
 | **OpenRouter i inne API.** | **Mózg › Własny model › Ustaw › OpenRouter** albo **Inny**, potem klucz | Adres musi być zgodny z API OpenAI i zaczynać się od `https://`. Klucz leży w pęku kluczy Pirxa. |
 | **Próbne pytanie.** Mówi, czy model odpowiada i po ilu sekundach. | **Mózg › Sprawdź** | Pirx zadaje jedno krótkie pytanie. |
 | **Wariant i internet.** Szybszy albo mocniejszy wariant, szukanie w sieci, szybka kolejka Codexa. | **Mózg › Model**, **Szuka w internecie**, **Szybka kolejka** | Zmiana działa od następnego polecenia. |
+| **Pytanie przy długim zadaniu.** Po 40 krokach Pirx pyta, czy iść dalej. | **Mózg › Długie zadania**: 20, 40, 100 albo nigdy | Każdy krok to pytanie do modelu. Bez zgody model mówi, co zrobił i co zostało. |
+| **Drugi model po limicie.** Kończy zadanie, gdy pierwszemu skończył się limit. | **Dokończ** pod komunikatem o limicie | Drugi model dostaje polecenie, zrobione kroki i treść okna. Następne polecenie wraca do wybranego modelu. |
 | **Cisza modelu.** Pole mówi „Nie ma internetu, czekam” albo „Model myśli dłużej niż zwykle”. | dzieje się samo | Gdy model milczy, Pirx sprawdza połączenie z siecią. |
 
 ## Konta i hasła
@@ -133,6 +135,8 @@ Przewodniki: [Zapisane polecenia](przewodniki/zapisane-polecenia.md), [Pilnowani
 
 | Funkcja | Jak użyć | Jak działa |
 |---|---|---|
+| **Polecenie z luką.** Jedno polecenie na wielu klientów i wiele plików. | w **Polecenia** wpisz `Wystaw fakturę dla {klient}`, potem powiedz „Faktura Nowak” | Zapamiętana droga ma tę samą lukę, więc następna wartość nie wymaga modelu. |
+| **Praca sesji jako polecenie.** | w Claude Code: „zapisz to w Pirxie jako Faktura” | Kroki sesji stają się Twoim poleceniem i działają bez niej. |
 | **Polecenie pod nazwą.** | „Zapisz to jako Raport”, potem samo „raport”; albo **Polecenia › Dodaj** | Pirx zamienia nazwę na całe polecenie. |
 | **Droga bez modelu.** Zapisane polecenie powtarza te same kroki. | dzieje się samo; znaczek **Od ręki** i **Zapomnij drogę** w zakładce **Polecenia** | Pirx szuka przycisków po nazwie. Gdy czegoś nie znajdzie, dalej prowadzi model. |
 | **Stała pora albo jeden raz.** | „Codziennie o 8 streść moją pocztę”, „o 17:30 otwórz kalendarz”; albo **Polecenia › Ustaw porę** | Polecenie rusza w tle. Gdy Mac spał, rusza do dwóch godzin później. |

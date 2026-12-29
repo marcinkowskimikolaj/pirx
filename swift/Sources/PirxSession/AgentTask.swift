@@ -481,7 +481,7 @@ extension RealSession {
     private func placeInFront(_ target: TargetInfo) -> String? {
         let bundleId = NSRunningApplication(processIdentifier: target.pid)?.bundleIdentifier
         guard target.pid > 0, !keepsSecrets(name: target.appName, bundleId: bundleId) else { return nil }
-        return (behindApp == nil ? "In front now: " : "You work behind the app the person is in, now in: ") + target.appName + (target.location.map { ", window \u{201C}\($0)\u{201D}" } ?? "") + "."
+        return (behindApp == nil ? "In front now: " : "Behind the person's app, in: ") + target.appName + (target.location.map { ", window \u{201C}\($0)\u{201D}" } ?? "") + "."
     }
 
     /// The app to read: the one called `name`, or the one in front.

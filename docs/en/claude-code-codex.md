@@ -113,6 +113,7 @@ Two things stay the same in every mode. Terminal and password managers are off l
 
 - Your AI reads the window and decides on the steps itself. There is no second model in between, and every step comes back with what has changed.
 - A bar in the corner of the screen shows who is asking and what is being done. Your own Pirx (⌥ Space) stays free.
+- Pages open in one browser window of the session and close when it is done. Your tabs and windows stay as they are. To keep a page, say "leave it open".
 - **Add more** in the bar adds to the work. Your AI gets it with the next answer.
 - **Stop**, or Esc twice, ends it. Your AI is told to ask you before it goes on.
 - Two pieces of work can run beside your own Pirx, counting sessions and [separate tasks](several-tasks.md) together.

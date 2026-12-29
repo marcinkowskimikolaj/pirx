@@ -34,7 +34,7 @@ Otwórz Terminal, wpisz `claude` albo `codex login` i zaloguj się. Potem Konfig
 
 ## **Limit Claude jest wyczerpany** albo **Limit Codexa jest wyczerpany**
 
-Limit należy do Twojego abonamentu. Poczekaj na odnowienie albo w zakładce Mózg wybierz inny model.
+Limit należy do Twojego abonamentu. Gdy masz też inny model, Pirx proponuje: **Dokończ**. Drugi model dostaje wtedy polecenie, listę zrobionych kroków i treść okna, tylko do tego zadania. Pirx sam nigdy go nie przełącza. Możesz też poczekać na odnowienie albo wybrać inny model w zakładce Mózg.
 
 ## **Model na tym Macu nie odpowiada**
 

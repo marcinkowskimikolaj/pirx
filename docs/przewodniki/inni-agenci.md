@@ -108,6 +108,7 @@ Zgody dane przez **Zawsze** są osobne od Twoich własnych. Cofniesz je w Konfig
 
 - Sesja sama czyta okno i sama decyduje o krokach. Drugiego modelu po drodze nie ma. Po każdym kroku dostaje informację, co się zmieniło.
 - W rogu ekranu widzisz pasek z nazwą sesji i tym, co robi. Główny Pirx (⌥ Spacja) jest w tym czasie wolny.
+- Strony sesja otwiera w jednym własnym oknie przeglądarki i zamyka je po skończeniu. Twoich kart i okien nie rusza. Gdy chcesz stronę zatrzymać, powiedz jej: „zostaw to otwarte”.
 - Naraz mogą pracować dwie sesje. Do tej liczby wlicza się też zadanie zlecone przez [„osobno”](kilka-zadan.md).
 - **Dopowiedz** w pasku dopisuje coś do pracy. Sesja dostanie to z następną odpowiedzią.
 - **Zatrzymaj** albo Esc dwa razy kończy pracę. Sesja ma wtedy zapytać Cię, co dalej.

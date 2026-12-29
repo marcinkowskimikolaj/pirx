@@ -602,6 +602,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         public var request: String
         /// The steps that were done, in words.
         public var done: [String]
+        public init(request: String, done: [String]) { (self.request, self.done) = (request, done) }
     }
     private var ranOutValue: Unfinished?
     /// Told once.

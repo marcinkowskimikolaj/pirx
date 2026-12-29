@@ -22,7 +22,7 @@ Open Terminal, type `claude` or `codex login` and sign in. Then Settings › **B
 
 ## The Claude limit is used up
 
-The limit belongs to your subscription. Wait until it renews, or choose another model under **Brain**.
+The limit belongs to your subscription. When you have another model too, Pirx offers **Finish**: that model gets the request, the steps already done and what the window says, for this task only. Pirx never switches by itself. Or wait until the limit renews, or choose another model under **Brain**.
 
 ## **Needs macOS 27**
 

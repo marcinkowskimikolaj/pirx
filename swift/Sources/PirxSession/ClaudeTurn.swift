@@ -288,7 +288,7 @@ final class ClaudeTurn: @unchecked Sendable {
             if !text.isEmpty { text += "\n" }
             text += (isOther ? "The window now:\n" : "New in the window:\n") + (isOther ? lines : new).joined(separator: "\n")
         }
-        return text.count > 6000 ? text.prefix(6000) + "\n[Cut. `look` with `find` has the rest.]" : text
+        return text.count > 4000 ? text.prefix(4000) + "\n[Cut. `look` with `find` has the rest.]" : text
     }
 
     /// A line without its id and state: "- [e12] check box “Anna” (on)" and "[e40] Anna" both say Anna.
@@ -607,7 +607,9 @@ extension RealSession {
             if turn.isEnough { return ClaudeTurn.enough }
             if let count = turn.countStep(limit: stepLimit), let askConsent {
                 let input = (try? JSONSerialization.data(withJSONObject: ["kroki": "\(count)"])).map { String(decoding: $0, as: UTF8.self) } ?? ""
-                if await askConsent(ToolUse(name: "mcp__pirx__dalej", input: input)) == .showOnly { turn.isEnough = true } else { turn.grantMore() }
+                let asked = LiveClock.nowMs(), goesOn = await askConsent(ToolUse(name: "mcp__pirx__dalej", input: input)) != .showOnly
+                BrainTrace.note("  pytanie po \(count) krokach: \(goesOn ? "dalej" : "dość")", since: asked)
+                if goesOn { turn.grantMore() } else { turn.isEnough = true }
                 if turn.ended { return ClaudeTurn.over }
                 if turn.isEnough { return ClaudeTurn.enough }
             }

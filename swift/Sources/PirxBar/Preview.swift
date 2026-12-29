@@ -27,6 +27,10 @@ enum BarPreview {
             ("10-mapa", .answer(request: "Poznaj: mail.google.com", text: "Szukanie: pole u góry, działa from: i category:promotions\nZaznaczanie wielu: pole „Wybierz” nad listą", isError: false, isFinal: true), {
                 $0.offer = .keep(AppMap(place: AppPlace(key: "mail.google.com", name: "mail.google.com", bundleId: "com.google.Chrome"), lines: [], made: Date()))
             }),
+            ("10-limit", .answer(request: "Umów wizytę na jutro", text: "Limit Claude jest wyczerpany.", isError: true, isFinal: true), {
+                $0.offer = .other(.codex, .init(request: "Umów wizytę na jutro", done: []))
+            }),
+            ("10-dalej", .consent(addOn: "pirx", action: "dalej", input: "kroki: 40", reads: false), { _ in }),
             ("9-claude", .input, { $0.voiceHint = "Przytrzymaj prawy ⌘ i mów" }),
         ]
         // Przykłady tylko do obrazka: nie dotykają ustawień.

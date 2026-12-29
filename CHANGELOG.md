@@ -7,6 +7,9 @@
 - **Praca Claude Code i Codexa jako Twoje polecenie.** Poproś sesję, żeby zapisała to, co zrobiła. Polecenie trafia na listę i działa bez niej.
 - **Więcej pór:** „w każdy poniedziałek o 9”, „w środy i piątki o 17”, „co godzinę”, „co 30 minut”, także po angielsku i w Konfiguracji.
 - **Data i godzina w jednym kroku** w formularzach stron i w aplikacjach.
+- **Zużycie przy każdym zadaniu** w Start › Ostatnio zrobione, w tokenach.
+- **Po 40 krokach Pirx pyta, czy iść dalej.** Liczbę zmienisz w Mózg › Długie zadania, możesz też wyłączyć pytanie.
+- **Gdy modelowi skończy się limit, zadanie może dokończyć drugi.** Pirx tylko proponuje, bo treść okna trafi wtedy do innej firmy.
 
 **Działa pewniej**
 - **Sesja Claude Code lub Codexa ma jedno własne okno przeglądarki** na wszystkie strony. Zamyka je po skończeniu, a Twoje karty i okna zostają nietknięte. Klika, pisze i przewija w nim także wtedy, gdy jesteś w innym oknie tej samej przeglądarki.
@@ -15,6 +18,7 @@
 - **Załącznik wchodzi, gdy pracujesz w innej aplikacji.** Gdy okno wyboru pliku nie przyjmie go za pierwszym razem, Pirx ponawia.
 - **Pirx czyta więcej ze stron:** ceny po przecenie i oceny, które strona podaje tylko w nazwie grupy, oraz przyciski w głęboko zagnieżdżonych komentarzach. Gdy szukanego słowa nie ma w tekście, sprawdza obraz okna.
 - **„Zrobione” znaczy zrobione.** Gdy po kroku okno wygląda tak samo, Pirx to mówi. Długą pracę sprawdza przed zakończeniem.
+- **Claude Code i Codex zużywają mniej:** opisy narzędzi i odczyty okien po krokach są krótsze. Całe okno nadal daje `look`.
 - Gdy w formularzu nie ma pola, o które prosisz („shipping city”), Pirx pyta zamiast wpisać tekst w podobne („Billing City”).
 - Przypadkowe kliknięcie podczas pracy w tle nie zatrzymuje jej na zawsze.
 - W trybie „działa bez pytania” ustawianie suwaków i zaznaczanie tekstu nie odsyła już do pytań o zgodę.
