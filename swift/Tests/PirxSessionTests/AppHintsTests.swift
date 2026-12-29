@@ -31,6 +31,10 @@ import Testing
     @Test func theEndOfTheTextMustBeInTheField() {
         #expect(!AXActions.holds("\nKupić kawę.", in: "Spotkanie w czwartek.\n\nZabrać umowę.\n\n\n"))
         #expect(AXActions.holds("\nKupić kawę.", in: "Zabrać umowę.\n\nKupić\u{a0}kawę."))
+        // A price that stays as it was has not been typed; an empty editor may keep its text elsewhere.
+        #expect(AXActions.unchanged(role: "AXTextField", before: "845") == .nothing && AXActions.unchanged(role: "AXTextArea", before: "Stare") == .nothing)
+        #expect(AXActions.unchanged(role: "AXTextField", before: "") == .nothing && AXActions.unchanged(role: "AXTextArea", before: "\n") == .whole)
+        #expect(!AXActions.isAll("845", of: "1845") && AXActions.isAll("845", of: "845 "))
         #expect(AXActions.holds("600100200", in: "600 100 200") && AXActions.holds("\"tak\"", in: "„Tak”") && AXActions.holds("…", in: ""))
     }
 }

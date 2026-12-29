@@ -571,6 +571,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     private var behindEscapeMs = -10_000.0
     /// What the model calls itself on the socket: its memory of windows is under it.
     var brainToken: String? { withLock { claudeBrain }?.token }
+    /// The app was in front for an instant and may have forgotten that its page has the keyboard.
+    func keyboardBehindIsStale() { (withLock { liveInputStorage }?.poster as? CGEventPoster)?.tellAgain() }
     func keyboardBehindEnds(unless front: Int32? = nil) { (withLock { liveInputStorage }?.poster as? CGEventPoster)?.rest(unless: front) }
     func withLoggedText() -> String { withLock { request?.loggedText } ?? "" }
     var brainHasUnread: Bool { withLock { claudeBrain }?.hasUnread == true }
@@ -3900,8 +3902,14 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 input.postText(text)
             }
             // "Typed" must not be said of words that are not there.
-            if let before, await !AXActions.arrived(text, in: into, before: before, pid: behindApp?.pid) {
-                return LivePostResult(ok: false, message: "only a part of the text arrived in the field: look before going on")
+            if let before {
+                switch await AXActions.arrived(text, in: into, before: before, pid: behindApp?.pid) {
+                case .whole: break
+                case .part: return LivePostResult(ok: false, message: "only a part of the text arrived in the field: look before going on")
+                case .nothing where !before.contains(where: { !$0.isWhitespace }):
+                    return LivePostResult(ok: false, message: "the field is still empty: look whether it made a tag or a list entry of the text, and type it again only if not")
+                case .nothing: return LivePostResult(ok: false, message: "the text did not arrive, the field says what it said before: look before going on")
+                }
             }
             return LivePostResult(ok: true, message: "typed")
         case .scroll(let direction, let amount, let at):
@@ -4083,6 +4091,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         do {
             let browser = try await NSWorkspace.shared.open([url], withApplicationAt: app, configuration: configuration)
             await giveWindowBack(pid: browser.processIdentifier)
+            // In front for an instant, it has forgotten that its page has the keyboard: the page would hear each key and
+            // write none. So it is told again before the next one.
+            keyboardBehindIsStale()
             return true
         } catch {
             return false

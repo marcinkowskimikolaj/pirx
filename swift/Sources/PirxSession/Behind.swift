@@ -240,6 +240,8 @@ extension RealSession {
     /// An app came to the front. When the person went there, the request goes
     /// on where it was; when they came back to it, it works in front again.
     public func appCameForward(_ pid: Int32) {
+        // To the front or back again: either way it may have forgotten.
+        if behindApp != nil { keyboardBehindIsStale() }
         // An app can answer the last step after the request is over.
         if let ended = withLock({ endedBehind }), ended.pid == pid, LiveClock.nowMs() - ended.atMs < 2000, LiveClock.nowMs() - lastSwitchByPersonMs > 1500,
             let theirs = ended.personApp, let app = NSRunningApplication(processIdentifier: theirs), !app.isTerminated {
