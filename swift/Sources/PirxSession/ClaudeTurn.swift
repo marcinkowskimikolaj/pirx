@@ -221,6 +221,13 @@ final class ClaudeTurn: @unchecked Sendable {
         return !before.0.isEmpty && before.0 == now.0 && (before.1.isEmpty || now.1.isEmpty || before.1 == now.1)
     }
 
+    /// Whether anything in it but the name of the window is new.
+    func hasNews(_ listing: String) -> Bool {
+        func told(_ lines: [Substring]) -> Set<Substring> { Set(lines.prefix { !$0.hasPrefix(PICTURE_WORDS) }) }
+        let known = told(lock.withLock { shown }), lines = told(listing.split(separator: "\n"))
+        return lines != known
+    }
+
     private var held = false
     private var heldStep: AgentTask?
 
@@ -696,8 +703,11 @@ extension RealSession {
         case .handOver:
             return await handOver(call)
         case .chooseFile:
-            let reply = await chooseFile(call, turn: turn)
-            if !reply.isError { noteForRecipe(call, on: nil, turn: turn, reply: reply) }
+            var reply = await chooseFile(call, turn: turn)
+            guard !reply.isError else { return reply }
+            noteForRecipe(call, on: nil, turn: turn, reply: reply)
+            let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)
+            if !window.isError { reply.text += "\n" + turn.news(in: window.text) }
             return reply
         case .begin:
             return ClaudeTurn.over
@@ -749,6 +759,8 @@ extension RealSession {
             return await runScript(call, turn: turn, settings: settings)
         case .consent:
             return await consent(to: ToolUse(name: call.toolName ?? "", input: call.input ?? "{}"), turn: turn)
+        case .scroll where call.text?.isEmpty == false && !turn.followsRecipe:
+            return await scroll(call, until: call.text ?? "", turn: turn, settings: settings)
         case .click, .type, .press, .scroll, .drag, .open:
             // Opening something behind is no click and no key: it neither answers the prompt nor takes the keyboard from it.
             guard call.tool == .open && opensBehind || !isSystemPromptShowing() else {
@@ -788,6 +800,34 @@ extension RealSession {
         }
     }
 
+    /// Down a list that loads more as one goes, until it says `text`. No model reads what passes by.
+    private func scroll(_ call: AgentCall, until text: String, turn: ClaudeTurn, settings: AgentSettings) async -> AgentReply {
+        if brainHasUnread { return ClaudeTurn.addedMeanwhile }
+        guard !isSystemPromptShowing() else { return AgentReply("macOS asks the person for a password or a permission. Tell them to answer it.", isError: true) }
+        let began = LiveClock.nowMs(), additions = turn.additions
+        var step = call, look = AgentCall(tool: .look, client: "", session: call.session), last = "", still = 0, rounds = 0
+        (step.text, step.amount) = (nil, call.amount ?? 3)
+        turn.stopRecording()
+        while !turn.ended, !Task.isCancelled, turn.additions == additions {
+            look.find = nil
+            let window = await lookAround(look, settings: settings)
+            guard !window.isError else { return window }
+            look.find = text
+            let found = await lookAround(look, settings: settings)
+            if !found.isError, !found.text.contains("Nothing in this window says") { return AgentReply("Scrolled \(rounds) times.\n" + found.text) }
+            // The end of a list that loads more shows nothing new for a moment.
+            still = window.text == last ? still + 1 : 0
+            last = window.text
+            guard still < 3 else { return AgentReply("That is the end: it scrolls no further, and nothing on the way said \u{201C}\(text.prefix(100))\u{201D}.", isError: true) }
+            guard LiveClock.nowMs() - began < 40_000 else { return AgentReply("After \(rounds) times of scrolling nothing has said \u{201C}\(text.prefix(100))\u{201D} yet, and the list goes on. Call it again to go on from here, or look for a search field.", isError: true) }
+            let reply = await runStep(step, turn: turn, settings: settings, readsAfter: false)
+            if reply.isError { return reply }
+            rounds += 1
+            try? await Task.sleep(for: .milliseconds(still > 0 ? 500 : 120))
+        }
+        return turn.ended ? ClaudeTurn.over : ClaudeTurn.addedMeanwhile
+    }
+
     /// Several steps in one call: only the last one is waited out and looked at.
     private func runSteps(_ call: AgentCall, turn: ClaudeTurn, settings: AgentSettings) async -> AgentReply {
         let reply = await doSteps(call, turn: turn, settings: settings)
@@ -823,6 +863,10 @@ extension RealSession {
             case .click, .type, .press: reply = await runStep(step, turn: turn, settings: settings, readsAfter: isLast)
             case .set: reply = await setValue(step, turn: turn, settings: settings, readsAfter: isLast)
             case .select: reply = selectText(step, turn: turn)
+            case .chooseFile:
+                step.session = call.session
+                reply = await chooseFile(step, turn: turn)
+                if !reply.isError { noteForRecipe(step, on: nil, turn: turn, reply: reply) }
             // One page after another, such as the same change on each of ten.
             case .open where step.url != nil:
                 step.session = call.session
@@ -844,7 +888,7 @@ extension RealSession {
             if isLast { told.append(reply.text) }
         }
         // What was waited for is what the next step is about: told now, it saves the model a look.
-        if steps.last?.tool == .wait, !turn.ended {
+        if let last = steps.last?.tool, [.wait, .chooseFile].contains(last), !turn.ended {
             let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)
             if !window.isError { told.append(turn.news(in: window.text)) }
         }
@@ -1136,6 +1180,10 @@ extension RealSession {
                 }
             }
             guard readsAfter, !turn.hasMore, !turn.ended else { return reply }
+            // Its lists name every folder of the person, and nobody has to read them to choose a file.
+            if case .click? = step.plan.last, !reply.isError, await asksForFile(pid: step.target.pid) {
+                return AgentReply(reply.text + "\n\(step.target.appName) asks for a file now: `choose_file` with its full path.")
+            }
             let looked = LiveClock.nowMs()
             let look = AgentCall(tool: .look, client: "", session: token)
             var window = await lookAround(look, settings: settings)
@@ -1147,7 +1195,7 @@ extension RealSession {
                 }
             }
             BrainTrace.note("  odczyt okna, \(window.text.count) znaków", since: looked)
-            if !window.isError, step.main.shouldShow, turn.isSame(window.text) {
+            if !window.isError, step.main.shouldShow, turn.isSame(window.text) || !turn.hasNews(window.text) {
                 // A page can take a moment to answer.
                 try? await Task.sleep(for: .milliseconds(700))
                 window = await lookAround(look, settings: settings)

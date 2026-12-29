@@ -42,6 +42,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
     }
 
+    /// Link „pirx://ask?text=…” ze skrótu macOS, strony albo notatki. Tylko wypełnia pole: otworzyć go może każda strona, więc Enter zostaje dla człowieka.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard Beside.slot == nil, let text = urls.lazy.compactMap(Self.request(in:)).first, !model.isAdding, !panel.isVisible || model.state.takesText else { return }
+        if !panel.isKeyWindow { toggle() }
+        model.text = text
+    }
+
+    static func request(in link: URL) -> String? {
+        guard link.scheme?.lowercased() == "pirx", link.host()?.lowercased() == "ask", let text = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "text" })?.value else { return nil }
+        let line = text.components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        return line.isEmpty ? nil : String(line.prefix(500))
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         brain?.reset()
         real.stopHelpers()

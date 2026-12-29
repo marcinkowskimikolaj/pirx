@@ -122,12 +122,20 @@ public func readWindow(
         if !secure, isField || role == "AXStaticText" {
             text = (cfToString(attrs["AXValue"]) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        var name = inside
+        var name = inside, date: String?
+        if ["AXDateField", "AXTimeField"].contains(role), index != nil {
+            // Day, month, year and a calendar button are one field, which `set` fills in one go.
+            let parts = dateParts(of: element)
+            date = parts.said
+            for part in parts.controls { byHash[CFHash(part)]?.filter { elements[$0].ref.map { CFEqual($0.element, part) } ?? false }.forEach { placed.insert($0) } }
+        }
         if let index, placed.insert(index).inserted {
             let control = elements[index]
             name = control.label
             // A field without a name is called by what is in it.
-            let value = isField && !text.isEmpty && cleanLabel(text) != control.label ? text : nil
+            // What a list of choices or a date says now is its value too, when it is not its name already.
+            let chosen = ["AXPopUpButton", "AXDateField", "AXTimeField", "AXDateTimeArea"].contains(role) ? cfToString(attrs["AXValue"]).flatMap { $0.isEmpty || control.label.contains(cleanLabel($0)) ? nil : $0 } : nil
+            let value = isField && !text.isEmpty && cleanLabel(text) != control.label ? text : date ?? chosen
             let isShort = value.map { $0.count <= maxInlineValue && !$0.contains(where: \.isNewline) } ?? true
             items.append(.control(control, value: isShort ? value : nil))
             if isShort { text = "" }
@@ -159,7 +167,7 @@ public func readWindow(
             items.append(.text(String(text.prefix(limit - length)), at: place))
             length += text.count + 1
         }
-        if secure || isField || role == "AXStaticText" { continue }
+        if secure || isField || date != nil || role == "AXStaticText" { continue }
         if index == nil, let own = cfToString(attrs["AXDescription"]).map(cleanLabel), own.count > 1, !inside.contains(own), namesItself(role, subrole: cfToString(attrs["AXSubrole"]), own) {
             named.append((pending.count, own, items.count, isAround != false))
         }
@@ -179,6 +187,27 @@ public func readWindow(
     var reading = WindowReading(items: items, isPartial: isPartial, rowStarts: rowStarts)
     if hasPage, isBrowserApp(NSRunningApplication(processIdentifier: pid)?.localizedName) { reading.aroundPage = aroundPage }
     return reading
+}
+
+/// What a date field of a page says now, "21.01.2027", from its parts; nil when it has none, or is empty as a whole.
+private func dateParts(of field: AXUIElement) -> (said: String?, controls: [AXUIElement]) {
+    var said = "", isFilled = false, controls: [AXUIElement] = [], pending = [field], reads = 0
+    while let element = pending.popLast(), reads < 40 {
+        reads += 1
+        let attrs = axCopyAttributes(element, ["AXRole", "AXValue", "AXValueDescription", "AXChildren"])
+        switch cfToString(attrs["AXRole"]) ?? "" {
+        case "AXIncrementor":
+            let part = cfToString(attrs["AXValueDescription"]) ?? ""
+            if part.isEmpty || part == "0" { said += "_" } else { (said, isFilled) = (said + part, true) }
+            controls.append(element)
+        case "AXStaticText": said += cfToString(attrs["AXValue"]) ?? ""
+        default:
+            if !CFEqual(element, field) { controls.append(element) }
+            pending += (attrs["AXChildren"].map(cfArrayElements)?.compactMap(axElement(of:)) ?? []).reversed()
+        }
+    }
+    guard controls.contains(where: { cfToString(axCopyAttribute($0, "AXRole").0) == "AXIncrementor" }) else { return (nil, []) }
+    return (isFilled ? said.trimmingCharacters(in: .whitespaces) : "", controls)
 }
 
 /// A group that has a name for what it shows. The parts of a page have names too, but those say only what the part is for; of
@@ -384,7 +413,7 @@ public func listingLines(
             if let line = heading, element.label == last { lines.remove(at: line) }
             heading = nil
             var line = "- \(tag(id(element)))\(roleWords(element.role)) \u{201C}\(element.label)\u{201D}"
-            if let value { line += ": \u{201C}\(value)\u{201D}" }
+            if let value { line += value.isEmpty ? " (empty)" : ": \u{201C}\(value)\u{201D}" }
             // An address cut short on the page: where it leads is what somebody wants of it.
             if element.role == "AXLink", element.label.hasSuffix("\u{2026}"), let target = linkTarget(element) { line += " \u{2192} \(target)" }
             else if element.role == "AXLink", links[element.label] ?? 0 > 2, let target = linkTarget(element).flatMap(shortTarget) { line += " \u{2192} \(target)" }

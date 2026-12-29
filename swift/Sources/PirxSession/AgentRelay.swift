@@ -326,10 +326,10 @@ public final class AgentRelay: @unchecked Sendable {
             "description": "Do several steps and hear once what came of it: in the window you have just read, or the same on several pages, with `open` before each and `name` instead of `id`. Much faster than one call for each. Stops at the first that fails.",
             "inputSchema": ["type": "object", "properties": ["steps": [
                 "type": "array", "minItems": 2, "maxItems": 40, "items": ["type": "object", "properties": [
-                    "do": ["type": "string", "enum": ["click", "type", "press", "set", "select", "wait", "open"], "description": "As the tools of the same name; open: a `url`. wait: until the window says `text`, or with value=gone no longer does."],
+                    "do": ["type": "string", "enum": ["click", "type", "press", "set", "select", "wait", "open", "choose_file"], "description": "As the tools of the same name; open: a `url`, choose_file: a `file`. wait: until the window says `text`, or with value=gone no longer does."],
                     "id": ["type": "string"], "name": ["type": "string", "description": "Instead of `id`: the exact name of a control that shows only after the steps before."],
                     "text": ["type": "string"], "at": ["type": "string", "enum": ["cursor", "end", "all"]],
-                    "submit": ["type": "boolean"], "keys": ["type": "string"], "value": ["type": "string"], "url": ["type": "string"], "risky": ["type": "boolean"],
+                    "submit": ["type": "boolean"], "keys": ["type": "string"], "value": ["type": "string"], "url": ["type": "string"], "file": ["type": "string"], "risky": ["type": "boolean"],
                 ], "required": ["do"], "additionalProperties": false],
             ]], "required": ["steps"], "additionalProperties": false],
             "annotations": ["readOnlyHint": false, "destructiveHint": true],
@@ -387,6 +387,12 @@ public final class AgentRelay: @unchecked Sendable {
             if tool["name"] as? String == "look", var schema = tool["inputSchema"] as? [String: Any], let properties = schema["properties"] as? [String: Any] {
                 schema["properties"] = properties.merging([
                     "all": ["type": "boolean", "description": "Also read rows scrolled out of view, to count or compare them."],
+                ]) { $1 }
+                return tool.merging(["inputSchema": schema]) { $1 }
+            }
+            if tool["name"] as? String == "scroll", var schema = tool["inputSchema"] as? [String: Any], let properties = schema["properties"] as? [String: Any] {
+                schema["properties"] = properties.merging([
+                    "text": ["type": "string", "description": "Go on until the window says this: for a long list, or one that loads more as it scrolls."],
                 ]) { $1 }
                 return tool.merging(["inputSchema": schema]) { $1 }
             }
@@ -548,7 +554,7 @@ public final class AgentRelay: @unchecked Sendable {
 
     /// Only steps that act on what is already known fit in a batch.
     private static func Tool(_ name: String?) -> AgentCall.Tool {
-        name.flatMap(AgentCall.Tool.init).flatMap { [.click, .type, .press, .set, .select, .wait, .open].contains($0) ? $0 : nil } ?? .stop
+        name.flatMap(AgentCall.Tool.init).flatMap { [.click, .type, .press, .set, .select, .wait, .open, .chooseFile].contains($0) ? $0 : nil } ?? .stop
     }
 
     private func call(_ id: Any, _ params: [String: Any]) {

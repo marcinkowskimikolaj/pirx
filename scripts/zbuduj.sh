@@ -44,6 +44,7 @@ cat > "$app/Contents/Info.plist" <<P
 <key>CFBundleDevelopmentRegion</key><string>pl</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>LSUIElement</key><true/>
+<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>$id</string><key>CFBundleURLSchemes</key><array><string>pirx</string></array></dict></array>
 <key>NSAppleEventsUsageDescription</key><string>$name wykonuje polecenia w tej aplikacji.</string>
 <key>NSMicrophoneUsageDescription</key><string>$name zamienia Twoją mowę na polecenia. Nagranie nie opuszcza tego Maca.</string>
 <key>NSDocumentsFolderUsageDescription</key><string>$name szuka tu plików po nazwie.</string>

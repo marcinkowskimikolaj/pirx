@@ -198,6 +198,13 @@ struct FilePanel: @unchecked Sendable {
 }
 
 extension RealSession {
+    /// Whether the step has opened a window that asks for a file.
+    func asksForFile(pid: Int32) async -> Bool {
+        guard liveScreenIsReal else { return false }
+        let work = workWindow.flatMap { $0.pid == pid ? [$0.ref, $0.under].compactMap { $0 } : nil } ?? []
+        return await Task.detached { FilePanel(of: pid, in: work) != nil }.value
+    }
+
     /// Choose a file in the window an app shows for that, or say where to save.
     func chooseFile(_ call: AgentCall, turn: ClaudeTurn) async -> AgentReply {
         guard let place = agentMemories.memory(of: call.session).place else { return AgentReply("`look` at the app that asks for the file first.", isError: true) }
@@ -250,6 +257,6 @@ extension RealSession {
         turn.forgetTries()
         // Its own window is gone, and what the app opens now comes from this step. Not while the person is in that app.
         if !isInFront(place.pid), let work = workWindow, work.under == nil, !AXActions.exists(work.ref) { workWindow = nil }
-        return AgentReply("Done: \u{201C}\(file.lastPathComponent)\u{201D} \(saves ? "is saved there" : "is chosen"). `look` to see what \(place.app) made of it.")
+        return AgentReply("Done: \u{201C}\(file.lastPathComponent)\u{201D} \(saves ? "is saved there" : "is chosen").")
     }
 }

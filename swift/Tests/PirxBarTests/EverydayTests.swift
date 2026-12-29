@@ -30,3 +30,10 @@ import Testing
         #expect(prefs.about == "Mam psa.\nWolę krótkie odpowiedzi")
     }
 }
+
+@MainActor @Suite struct LinkTests {
+    @Test("A link only gives the text for the field", arguments: [
+        ("pirx://ask?text=Otw%C3%B3rz%20Notatki", "Otwórz Notatki"), ("pirx://ask?text=a%0Ab", "a b"), ("pirx://run?text=x", nil), ("pirx://ask", nil), ("https://ask?text=x", nil),
+    ] as [(String, String?)])
+    func link(address: String, text: String?) { #expect(AppDelegate.request(in: URL(string: address)!) == text) }
+}
