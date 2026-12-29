@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 import Foundation
 import PirxCore
 import os
@@ -46,10 +47,28 @@ enum AppScript {
         "com.apple.finder", "com.apple.iWork.Numbers", "com.apple.iWork.Pages", "com.apple.iWork.Keynote", "com.apple.TextEdit",
         "com.microsoft.Excel", "com.microsoft.Word", "com.microsoft.Powerpoint",
     ]
+    /// The names of what the app has, such as "body" of a note, from its own scripting dictionary. nil: it cannot be read.
+    static func properties(of bundleId: String) -> Set<String>? {
+        if let known = read.withLock({ $0[bundleId] }) { return known }
+        var data: Unmanaged<CFData>?
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId),
+            OSACopyScriptingDefinitionFromURL(app as CFURL, 0, &data) == noErr, let data,
+            let found = properties(in: data.takeRetainedValue() as Data) else { return nil }
+        read.withLock { $0[bundleId] = found }
+        return found
+    }
+    private static let read = OSAllocatedUnfairLock(initialState: [String: Set<String>]())
+
+    static func properties(in xml: Data) -> Set<String>? {
+        guard let document = try? XMLDocument(data: xml, options: [.nodePreserveAll, .documentXInclude]),
+            let names = try? document.nodes(forXPath: "//property/@name | //class/@name | //class/@plural | //element/@type").compactMap(\.stringValue), !names.isEmpty else { return nil }
+        return Set(names.flatMap { $0.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init) })
+    }
+
     /// More than this nobody reads before saying yes.
     static let readable = 900
 
-    static func verdict(_ code: String, bundleId: String) -> Verdict {
+    static func verdict(_ code: String, bundleId: String, properties: @autoclosure () -> Set<String>? = []) -> Verdict {
         // Quotes and words are found here by plain ASCII, so that nothing looks
         // like one thing to this check and like another to AppleScript.
         var words: [String] = [], word = "", isQuoted = false, isEscaped = false, quoted = "", quotes: [String] = []
@@ -102,7 +121,14 @@ enum AppScript {
             if words[index] == "with", index > 0, words[index - 1] == "repeat" { own.insert(words[index + 1]) }
         }
         let isPlain = words.allSatisfy { known.contains($0) || own.contains($0) || $0.allSatisfy(\.isNumber) }
-        let setsSomething = words.indices.dropLast(2).contains { words[$0] == "set" && words[$0 + 2] != "to" }
+        // "set body to" inside of `tell` changes the app, however much it looks like a name of the script's own. When the
+        // app does not say what it has, every `set` may be one.
+        let names = words.contains("set") || words.contains("repeat") ? properties() : []
+        // A loop puts its values into the name after "with".
+        func isTheirs(_ name: String) -> Bool { known.contains(name) || names.map { $0.contains(name) } ?? true }
+        let setsSomething = words.indices.dropLast(2).contains { index in
+            words[index] == "set" && (words[index + 2] != "to" || isTheirs(words[index + 1])) || words[index] == "repeat" && words[index + 1] == "with" && isTheirs(words[index + 2])
+        }
         let isChange = setsSomething || words.contains(where: changes.contains)
         if !isPlain { BrainTrace.note("nieznane słowa skryptu: \(words.filter { !known.contains($0) && !own.contains($0) && !$0.allSatisfy(\.isNumber) })", since: LiveClock.nowMs()) }
         let toTrash = quotes.contains { ["trash", "kosz", "bin"].contains($0.lowercased()) || $0.lowercased().contains(".trash") }
@@ -186,7 +212,7 @@ extension RealSession {
         guard !isOffLimitsForAgents(name: app.name, bundleId: app.bundleId), !app.bundleId.lowercased().hasSuffix("events"),
             liveSettings.blockedApps[app.bundleId] == nil
         else { return AgentReply("\(app.name) is off limits.", isError: true) }
-        let verdict = AppScript.verdict(code, bundleId: app.bundleId)
+        let verdict = AppScript.verdict(code, bundleId: app.bundleId, properties: AppScript.properties(of: app.bundleId))
         if opensBehind, foldedWords(code).contains("activate") { return AgentReply("The app works without coming to the front: leave out `activate`.", isError: true) }
         if case .refused(let why) = verdict { return AgentReply(why, isError: true) }
         // For a script the front window is the person's, when they are in another one of the app.

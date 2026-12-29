@@ -39,6 +39,18 @@ import Testing
     ])
     func free(code: String, app: String) { #expect(verdict(code, app) == .free) }
 
+    @Test("A change inside of tell asks, whatever it looks like", arguments: [
+        "tell note 1\nset body to \"\"\nend tell", "tell reminder 1\nset completed to true\nend tell", "tell note 1\nset name to \"x\"\nend tell",
+        "tell note 1\nrepeat with body in {\"\"}\nend repeat\nend tell", "repeat with body in notes\ntell note 1\nset body to \"\"\nend tell\nend repeat",
+    ])
+    func changeInTell(code: String) {
+        let names = AppScript.properties(in: Data("<dictionary><suite name=\"N\"><class name=\"note\" plural=\"notes\"><property name=\"body\"/><property name=\"completed\"/></class></suite></dictionary>".utf8))
+        #expect(AppScript.verdict(code, bundleId: "com.example.notes", properties: names) == .asks && AppScript.verdict(code, bundleId: "com.example.notes", properties: nil) == .asks)
+        // Reading asks as little as before, and a name of the script's own is still one.
+        #expect(AppScript.verdict("set total to count of rows of table 1\nreturn total", bundleId: "com.example.notes", properties: names) == .free)
+        #expect(AppScript.verdict("set out to \"\"\nrepeat with i from 1 to 3\nset out to out & i\nend repeat\nreturn out", bundleId: "com.example.notes", properties: names) == .free)
+    }
+
     @Test("What programs keep for themselves is not carried to the desktop without a question", arguments: [
         "move file \"Cookies\" of folder \"Library\" of home to desktop", "make new alias file at desktop to file \"a.txt\" of home", "duplicate file \".zshrc\" of home to desktop",
     ])
