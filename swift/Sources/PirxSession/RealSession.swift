@@ -645,6 +645,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     var justOpened: AXRef?
     /// The tab that showed in it before the address came.
     var tabBefore: AXRef?
+    /// What the window just opened was called before it got an address.
+    var titleBefore: String?
     /// The window of the person that lost the focus of its app for a step.
     var borrowedFrom: (pid: Int32, theirs: AXRef)?
     /// The tabs the work has read or opened: after one is closed it may go on in another of them.
@@ -4199,20 +4201,29 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         guard let app = browser.map({ NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleId) }) ?? NSWorkspace.shared.urlForApplication(toOpen: url) else {
             return false
         }
+        // Chrome takes two seconds to describe its pages after it is asked: they pass while the window opens.
+        if runningClaudeTurn != nil, let running = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL == app }) { wakePage(pid: running.processIdentifier) }
         var keeper: Task<Void, Never>?
         if opensBehind, let running = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL == app }), guest != nil || isInFront(running.processIdentifier) || focusedWindow(of: running.processIdentifier).flatMap(windowNumber).map(Behind.isCovered) == true
             || workWindow?.pid == running.processIdentifier && followWindow(pid: running.processIdentifier) != nil {
             keeper = keepBehind(running.processIdentifier)
+            let began = LiveClock.nowMs()
             if await !useOwnWindow(pid: running.processIdentifier) { _ = await openOwnWindow(pid: running.processIdentifier) }
+            BrainTrace.note("  własne okno", since: began)
         }
         defer { keeper?.cancel() }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = !opensBehind
+        let title = withLock { justOpened }.map(windowTitle)
+        withLock { titleBefore = title?.isEmpty == false ? title : nil }
         do {
+            let began = LiveClock.nowMs()
             let browser = try await NSWorkspace.shared.open([url], withApplicationAt: app, configuration: configuration)
+            BrainTrace.note("  adres oddany przeglądarce", since: began)
             await giveWindowBack(pid: browser.processIdentifier)
             keyboardBehindIsStale(pid: browser.processIdentifier)
             ownWholeNewWindow()
+            BrainTrace.note("  adres i okno razem", since: began)
             return true
         } catch {
             return false

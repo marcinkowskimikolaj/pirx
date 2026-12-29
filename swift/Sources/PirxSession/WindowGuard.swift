@@ -224,8 +224,9 @@ extension RealSession {
     /// Once the address has reached the new window, and before anything else: what the person types meanwhile would land there.
     func giveWindowBack(pid: Int32) async {
         guard let theirs = withLock({ defer { windowToGiveBack = nil }; return windowToGiveBack }), let new = withLock({ justOpened }) else { return }
-        let before = withLock { tabBefore }
-        for _ in 0..<12 where pageHost(in: new) == nil || before.map({ before in AXActions.shownTab(in: new)?.isSame(as: before) ?? true }) == true { try? await Task.sleep(for: .milliseconds(80)) }
+        let before = withLock { tabBefore }, title = withLock { titleBefore }
+        // A Chrome that has just been asked for its pages does not name them yet, but the window is called something else already.
+        for _ in 0..<12 where (before != nil || title == nil || windowTitle(new) == title) && pageHost(in: new) == nil || before.map({ before in AXActions.shownTab(in: new)?.isSame(as: before) ?? true }) == true { try? await Task.sleep(for: .milliseconds(80)) }
         // In another app they would come up over what the person works in.
         if isInFront(pid) { AXUIElementPerformAction(theirs.element, kAXRaiseAction as CFString) }
         AXUIElementSetAttributeValue(theirs.element, kAXMainAttribute as CFString, kCFBooleanTrue)
