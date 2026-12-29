@@ -289,8 +289,10 @@ final class ClaudeTurn: @unchecked Sendable {
             if !text.isEmpty { text += "\n" }
             text += (isOther ? "The window now:\n" : "New in the window:\n") + (isOther ? lines : new).joined(separator: "\n")
         }
-        return text.count > 4000 ? text.prefix(4000) + "\n[Cut. `look` with `find` has the rest.]" : text
+        return Self.cut(text)
     }
+
+    static func cut(_ text: String) -> String { text.count > 4000 ? text.prefix(4000) + "\n[Cut. `look` with `find` has the rest.]" : text }
 
     /// A line without its id and state: "- [e12] check box “Anna” (on)" and "[e40] Anna" both say Anna.
     private static func said(_ line: Substring) -> String {
@@ -726,7 +728,10 @@ extension RealSession {
                 return AgentReply("Done: the tab is closed. What \(place.app) shows now is the person's: `open` an address to go on there.")
             }
             if call.tool == .open, let url = call.url, !reply.isError, let place = agentMemories.memory(of: call.session).place, await workIn(page: url, pid: place.pid) {
-                return AgentReply("Done: the page is open in a window of its own behind the one the person is in. `look` to read it." + AppHints.shared.words(for: nil, site: URL(string: url)?.host()?.lowercased()))
+                let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)
+                // The step has noted it as shown already, so what is new says nothing.
+                let news = window.isError ? "`look` to read it." : ClaudeTurn.cut(window.text)
+                return AgentReply("Done: the page is open in a window of your own.\n" + news + AppHints.shared.words(for: nil, site: URL(string: url)?.host()?.lowercased()))
             }
             return reply
         case .set:

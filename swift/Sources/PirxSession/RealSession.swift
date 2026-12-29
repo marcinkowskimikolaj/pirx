@@ -572,6 +572,12 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// What the model calls itself on the socket: its memory of windows is under it.
     var brainToken: String? { withLock { claudeBrain }?.token }
     func keyboardBehindEnds(unless front: Int32? = nil) { (withLock { liveInputStorage }?.poster as? CGEventPoster)?.rest(unless: front) }
+    /// An app that was in front for an instant, or had another window as its main one, has forgotten that its page has the
+    /// keyboard: it hears each key and writes none. So it is told again before the next one.
+    func keyboardBehindIsStale(pid: Int32, now: Bool = false) {
+        keyboardBehindEnds(unless: pid)
+        if now, behindApp?.pid == pid { (withLock { liveInputStorage }?.poster as? CGEventPoster)?.aim(at: pid) }
+    }
     func withLoggedText() -> String { withLock { request?.loggedText } ?? "" }
     var brainHasUnread: Bool { withLock { claudeBrain }?.hasUnread == true }
     var brain: (any Brain)? { withLock { claudeBrain } }
@@ -3943,6 +3949,17 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                     guard request.plan.indices.contains(request.planIndex - 1), case .press(let combo) = request.plan[request.planIndex - 1] else { return false }
                     return combo.keys == "cmd+a"
                 }
+                // A page that has just opened can let the first keys fall. The field still says the old text, so nothing can come twice.
+                for _ in 0..<2 where arrival == .nothing && hadNothing && !text.contains("\n") {
+                    BrainTrace.note("  pole bez zmian, piszę jeszcze raz", since: LiveClock.nowMs())
+                    keyboardBehindIsStale(pid: pid, now: true)
+                    guard let into, goesOn(), AXActions.isInView(into, pid: pid_t(pid)), await borrowMouse(active, while: goesOn), goesOn() else { break }
+                    let c = Self.center(into), point = CGPoint(x: c.x, y: c.y)
+                    guard coveredRefusal(point, pid: pid, element: into, agent: active.agent) == nil, input.click(at: point, atOnce: active.isGuided, while: goesOn),
+                        Behind.moveCursor(selectingAll: true, in: into.ref, pid: behindApp?.pid ?? pid, seconds: 1), goesOn() else { break }
+                    post(text)
+                    arrival = await AXActions.arrived(text, in: into, before: before, pid: behindApp?.pid)
+                }
                 // Only in an editor: a field that goes on to the next one by itself, or makes a tag of an address, is empty for a reason.
                 if arrival != .whole, hadNothing, !text.hasSuffix("\n"), let into, into.role == "AXTextArea", let ref = into.ref, AXActions.isInFocus(ref.element),
                     AXActions.isRemnant(AXActions.focusedText(or: into, pid: behindApp?.pid) ?? "", of: text), goesOn(), Behind.moveCursor(selectingAll: true, in: into.ref, pid: behindApp?.pid ?? pid, seconds: 1) {
@@ -3959,6 +3976,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 }
                 switch arrival {
                 case .whole: break
+                case .nothing where hadNothing || into?.role != "AXTextArea":
+                    return LivePostResult(ok: false, message: "the text did not arrive, the field says what it said before: look before going on")
+                case .nothing: runningClaudeTurn?.typedOtherwise = true
                 case .part: return LivePostResult(ok: false, message: "only a part of the text arrived in the field: look before going on")
                 // A mention or a list can be made of it, and that is no failure.
                 case .changed: runningClaudeTurn?.typedOtherwise = true
@@ -4146,6 +4166,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         do {
             let browser = try await NSWorkspace.shared.open([url], withApplicationAt: app, configuration: configuration)
             await giveWindowBack(pid: browser.processIdentifier)
+            keyboardBehindIsStale(pid: browser.processIdentifier)
             return true
         } catch {
             return false

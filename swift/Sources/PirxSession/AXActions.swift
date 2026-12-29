@@ -395,10 +395,10 @@ public enum AXActions {
         return (value as! AXUIElement)
     }
 
-    enum Arrival: Equatable { case whole, changed, part }
+    enum Arrival: Equatable { case whole, changed, part, nothing }
 
-    /// What became of `text` in the field: all of it in one piece, all but in another form or order, or only a part. A field
-    /// that did not change at all says nothing: some editors keep their text elsewhere.
+    /// What became of `text` in the field: all of it in one piece, all but in another form or order, only a part, or
+    /// nothing. An editor that is as empty as before says nothing: some keep their text elsewhere.
     static func arrived(_ text: String, in field: Element? = nil, before: String, pid: pid_t? = nil) async -> Arrival {
         var now = before, unchanged = 0
         // Typed over the same words, they stand there before the first letter has arrived.
@@ -413,7 +413,9 @@ public enum AXActions {
             if unchanged >= (now == before || stands(text, in: now) == .changed ? 40 : 100) { break }
             try? await Task.sleep(for: .milliseconds(25))
         }
-        return now == before ? .whole : stands(text, in: now)
+        guard now == before else { return stands(text, in: now) }
+        let tells = before.contains { !$0.isWhitespace } || ["AXTextField", "AXSearchField", "AXComboBox"].contains(field?.role)
+        return stoodThere || !tells ? .whole : .nothing
     }
 
     /// By letters and digits: a field may add spaces or curl the quotes.

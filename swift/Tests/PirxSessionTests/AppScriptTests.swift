@@ -39,6 +39,18 @@ import Testing
     ])
     func free(code: String, app: String) { #expect(verdict(code, app) == .free) }
 
+    @Test("What the app calls its own things is no reason to ask, its commands and changes are")
+    func dictionary() {
+        let xml = Data("""
+            <dictionary><suite name="Podcasts"><command name="play"/><command name="mark played"/><class name="episode" plural="episodes"><property name="publisher"/><property name="rating"/><property name="played"/></class></suite></dictionary>
+            """.utf8)
+        let words = AppScript.Dictionary(xml: xml)
+        #expect(words.nouns == ["episode", "episodes", "publisher", "rating"])
+        func said(_ code: String) -> AppScript.Verdict { AppScript.verdict(code, bundleId: "com.example.podcasts", dictionary: words) }
+        #expect(verdict("return publisher of every episode", "com.example.podcasts") == .asks && said("return publisher of every episode") == .free)
+        #expect(said("play episode 1") == .asks && said("set rating of episode 1 to 5") == .asks && said("tell episode 1\nset rating to 5\nend tell") == .asks && said("download episode 1") == .asks)
+    }
+
     @Test("What programs keep for themselves is not carried to the desktop without a question", arguments: [
         "move file \"Cookies\" of folder \"Library\" of home to desktop", "make new alias file at desktop to file \"a.txt\" of home", "duplicate file \".zshrc\" of home to desktop",
     ])

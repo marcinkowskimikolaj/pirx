@@ -13,6 +13,8 @@
 
 **Działa pewniej**
 - **Sesja Claude Code lub Codexa ma jedno własne okno przeglądarki** na wszystkie strony. Zamyka je po skończeniu, a Twoje karty i okna zostają nietknięte. Klika, pisze i przewija w nim także wtedy, gdy jesteś w innym oknie tej samej przeglądarki.
+- **Wpisana wartość naprawdę jest w polu.** Po otwarciu kolejnej strony w tym samym oknie przeglądarka potrafiła nie wpisać liter, a Pirx mówił „zrobione” i zapisywał formularz ze starą wartością. Teraz budzi stronę przed pisaniem, a gdy pole się nie zmieniło, mówi o tym i nie klika dalej.
+- **Przyciski niżej na stronie widać od razu**, bez przewijania, a otwarcie strony od razu oddaje jej treść. Zmiana cen w sześciu ogłoszeniach potrzebuje dzięki temu o połowę mniej kroków.
 - **Długi tekst wchodzi cały i we właściwej kolejności.** Gdy edytor strony cofnie kursor albo zgubi słowa, Pirx to widzi i wpisuje tekst jeszcze raz, kawałek po kawałku.
 - Strona zawsze dowiaduje się o wpisanym tekście, także w pustym edytorze.
 - **Załącznik wchodzi, gdy pracujesz w innej aplikacji.** Gdy okno wyboru pliku nie przyjmie go za pierwszym razem, Pirx ponawia.

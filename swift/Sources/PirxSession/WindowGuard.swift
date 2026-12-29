@@ -141,8 +141,11 @@ extension RealSession {
 
     /// The window of the app that gets its keys from now on.
     private func makeMain(_ window: AXRef, pid: Int32) async -> Bool {
-        for _ in 0..<12 {
-            if focusedWindow(of: pid)?.isSame(as: window) == true { return true }
+        for round in 0..<12 {
+            if focusedWindow(of: pid)?.isSame(as: window) == true {
+                if round > 0 { keyboardBehindIsStale(pid: pid, now: true) }
+                return true
+            }
             AXUIElementSetAttributeValue(window.element, kAXMainAttribute as CFString, kCFBooleanTrue)
             try? await Task.sleep(for: .milliseconds(40))
         }

@@ -114,7 +114,7 @@ public func readWindow(
         // A page can have toolbars and tabs too: those are its own.
         let isAround = wasAround ?? (["AXWebArea", "AXSheet", "AXPopover", "AXDialog"].contains(role) || cfToString(attrs["AXSubrole"]) == "AXDialog" ? false : nil), first = items.count
         defer { if isAround != false { aroundPage.formUnion(first..<items.count) } }
-        let isBelow = isOutside(attrs, of: frame) ?? wasBelow
+        let isBelow = isOutside(attrs, of: frame, inPage: hasPage) ?? wasBelow
         let secure = isSecureField(role: role, subrole: cfToString(attrs["AXSubrole"]))
         let index = byHash[CFHash(element)]?.first { elements[$0].ref.map { CFEqual($0.element, element) } ?? false }
         let isField = fieldRoles.contains(role)
@@ -233,10 +233,20 @@ private func unnamedField(_ ref: AXUIElement, role: String) -> Element? {
 
 /// Its place on the page is above or below what the window shows; nil when it
 /// has no height: Chrome gives none to what is in a row that is out of view.
-private func isOutside(_ attrs: [String: CFTypeRef], of frame: CGRect?) -> Bool? {
-    guard let frame, let position = axPoint(attrs["AXPosition"]), let size = axSize(attrs["AXSize"]), size.1 >= 4 else { return nil }
-    let middle = position.1 + size.1 / 2
-    return middle > frame.maxY || middle < frame.minY
+private func isOutside(_ attrs: [String: CFTypeRef], of frame: CGRect?, inPage: Bool) -> Bool? {
+    guard let frame, let position = axPoint(attrs["AXPosition"]), let size = axSize(attrs["AXSize"]) else { return nil }
+    // Chrome cuts what is below the view down to a line at its edge. A dot is a link for screen readers alone.
+    guard size.1 >= 4 else { return inPage && size.0 >= 4 ? true : nil }
+    let middle = CGPoint(x: position.0 + size.0 / 2, y: position.1 + size.1 / 2)
+    if middle.y > frame.maxY || middle.y < frame.minY { return true }
+    // The window of a session mostly hangs over the edge of the screen: what is in there is out of view as well.
+    return frame.contains(middle) && !displays().contains { $0.contains(middle) }
+}
+
+private func displays() -> [CGRect] {
+    var ids = [CGDirectDisplayID](repeating: 0, count: 16), count: UInt32 = 0
+    CGGetActiveDisplayList(16, &ids, &count)
+    return ids.prefix(Int(count)).map(CGDisplayBounds)
 }
 
 private let listedRoles: Set<String> = ["AXButton", "AXLink", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXMenuButton"]

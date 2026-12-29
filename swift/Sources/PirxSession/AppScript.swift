@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 import Foundation
 import PirxCore
 import os
@@ -46,10 +47,37 @@ enum AppScript {
         "com.apple.finder", "com.apple.iWork.Numbers", "com.apple.iWork.Pages", "com.apple.iWork.Keynote", "com.apple.TextEdit",
         "com.microsoft.Excel", "com.microsoft.Word", "com.microsoft.Powerpoint",
     ]
+    /// What the app itself says it understands, such as "attendee" or "podcast". `nouns` do nothing by themselves;
+    /// no word of a command is among them.
+    struct Dictionary: Sendable, Equatable {
+        var nouns: Set<String> = []
+        init(nouns: Set<String> = []) { self.nouns = nouns }
+
+        init(xml: Data) {
+            guard let document = try? XMLDocument(data: xml, options: .nodePreserveAll) else { return }
+            func words(_ path: String) -> Set<String> {
+                Set(((try? document.nodes(forXPath: path)) ?? []).compactMap(\.stringValue).flatMap { $0.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init) })
+            }
+            nouns = words("//class/@name | //class/@plural | //class-extension/property/@name | //class/property/@name | //enumerator/@name | //record-type/property/@name")
+                .subtracting(words("//command/@name | //event/@name"))
+        }
+
+        private static let read = OSAllocatedUnfairLock(initialState: [String: Dictionary]())
+        static func of(_ bundleId: String) -> Dictionary {
+            if let known = read.withLock({ $0[bundleId] }) { return known }
+            var data: Unmanaged<CFData>?
+            guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId),
+                OSACopyScriptingDefinitionFromURL(app as CFURL, 0, &data) == noErr, let data else { return Dictionary() }
+            let found = Dictionary(xml: data.takeRetainedValue() as Data)
+            read.withLock { $0[bundleId] = found }
+            return found
+        }
+    }
+
     /// More than this nobody reads before saying yes.
     static let readable = 900
 
-    static func verdict(_ code: String, bundleId: String) -> Verdict {
+    static func verdict(_ code: String, bundleId: String, dictionary: @autoclosure () -> Dictionary = Dictionary()) -> Verdict {
         // Quotes and words are found here by plain ASCII, so that nothing looks
         // like one thing to this check and like another to AppleScript.
         var words: [String] = [], word = "", isQuoted = false, isEscaped = false, quoted = "", quotes: [String] = []
@@ -101,10 +129,14 @@ enum AppScript {
             if words[index] == "set", words[index + 2] == "to" { own.insert(words[index + 1]) }
             if words[index] == "with", index > 0, words[index - 1] == "repeat" { own.insert(words[index + 1]) }
         }
-        let isPlain = words.allSatisfy { known.contains($0) || own.contains($0) || $0.allSatisfy(\.isNumber) }
-        let setsSomething = words.indices.dropLast(2).contains { words[$0] == "set" && words[$0 + 2] != "to" }
+        let unknown = words.filter { !known.contains($0) && !own.contains($0) && !$0.allSatisfy(\.isNumber) }
+        // Asked for only when it matters: reading it takes a moment.
+        let nouns = unknown.isEmpty ? [] : dictionary().nouns
+        let isPlain = unknown.allSatisfy(nouns.contains)
+        // "set rating to 5" inside of `tell` is no name of the script's own.
+        let setsSomething = words.indices.dropLast(2).contains { words[$0] == "set" && (words[$0 + 2] != "to" || nouns.contains(words[$0 + 1])) }
         let isChange = setsSomething || words.contains(where: changes.contains)
-        if !isPlain { BrainTrace.note("nieznane słowa skryptu: \(words.filter { !known.contains($0) && !own.contains($0) && !$0.allSatisfy(\.isNumber) })", since: LiveClock.nowMs()) }
+        if !isPlain { BrainTrace.note("nieznane słowa skryptu: \(unknown)", since: LiveClock.nowMs()) }
         let toTrash = quotes.contains { ["trash", "kosz", "bin"].contains($0.lowercased()) || $0.lowercased().contains(".trash") }
         // What programs keep for themselves is not brought to where a file can be chosen from.
         let reachesInside = words.contains("library") || quotes.contains { quote in quote.lowercased().split(whereSeparator: { "/:".contains($0) }).contains { $0 == "library" || $0.hasPrefix(".") } }
@@ -186,7 +218,7 @@ extension RealSession {
         guard !isOffLimitsForAgents(name: app.name, bundleId: app.bundleId), !app.bundleId.lowercased().hasSuffix("events"),
             liveSettings.blockedApps[app.bundleId] == nil
         else { return AgentReply("\(app.name) is off limits.", isError: true) }
-        let verdict = AppScript.verdict(code, bundleId: app.bundleId)
+        let verdict = AppScript.verdict(code, bundleId: app.bundleId, dictionary: .of(app.bundleId))
         if opensBehind, foldedWords(code).contains("activate") { return AgentReply("The app works without coming to the front: leave out `activate`.", isError: true) }
         if case .refused(let why) = verdict { return AgentReply(why, isError: true) }
         // For a script the front window is the person's, when they are in another one of the app.
