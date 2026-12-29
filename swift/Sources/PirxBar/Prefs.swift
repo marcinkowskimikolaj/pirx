@@ -94,6 +94,8 @@ struct SavedRequest: Codable, Equatable, Identifiable {
     var text = ""
     /// nil: tylko na życzenie.
     var when: Schedule?
+    /// Rusza przy każdym nowym pliku w tym folderze.
+    var folder: FolderWatch?
 }
 
 /// Wszystkie ustawienia w jednym miejscu; okno konfiguracji tylko je pokazuje.

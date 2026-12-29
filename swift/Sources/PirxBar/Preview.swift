@@ -42,6 +42,7 @@ enum BarPreview {
             SavedRequest(name: said("Streść", "Summary"), text: said("Streść to, co jest w oknie na wierzchu, w trzech krótkich zdaniach.", "Summarise the window in front in three short sentences.")),
             SavedRequest(name: said("Poczta", "Mail"), text: said("Otwórz Mail i powiedz, co wymaga odpowiedzi.", "Open Mail and tell me what needs an answer."), when: Schedule(days: .weekly, minute: 540, after: Date(), weekdays: [2])),
             SavedRequest(name: said("Faktura", "Invoice"), text: said("Wystaw fakturę dla {klient} na {kwota} zł", "Make an invoice for {client} for {amount}")),
+            SavedRequest(name: said("Dokument", "Document"), text: said("Dodaj {plik} w portalu dostawcy", "Add {file} to the supplier portal"), folder: FolderWatch(path: "~/Downloads", kind: .pdf)),
         ]
         func recent(_ request: String, _ app: String, minutesAgo: Double, use: BrainUse, sent: SentAway, steps: [String] = [], isSession: Bool = false) -> Recent {
             let date = Calendar.current.startOfDay(for: Date()).addingTimeInterval(11 * 3600 - minutesAgo * 60)

@@ -330,6 +330,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             hiding?.cancel()
             return model.state = .answer(request: missing.name, text: L("Dopisz: \(missing.gaps.joined(separator: ", "))"), isError: false, isFinal: true)
         }
+        if !model.isAdding, Numbers.asksToShow(text) { return showNumbers() }
         if !model.isAdding, let said = keepsForLater(text) {
             model.text = ""
             giveKeyboardBack()
@@ -351,6 +352,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             if real.steer(prefs.expanded(text)) { return model.state = .working(L("Myślę")) }
         }
         start(text, about: picture)
+    }
+
+    /// Potem wystarczy powiedzieć albo wpisać „7”.
+    private func showNumbers() {
+        model.text = ""
+        giveKeyboardBack()
+        Task {
+            let numbers = await real.numberControls()
+            marks.showNumbers(numbers)
+            guard !numbers.isEmpty else {
+                panel.show(typing: false)
+                model.state = .answer(request: L("Pokaż numery"), text: L("Ta aplikacja nie mówi, gdzie ma przyciski. Poproś o kliknięcie słowami."), isError: true, isFinal: true)
+                return
+            }
+            // Pole zostaje gotowe na numer.
+            toggle()
+            requestDone?()
+            requestDone = nil
+        }
     }
 
     private func start(_ text: String, about picture: Data? = nil, isDue: Bool = false, isHelp: Bool = false) {
@@ -406,6 +426,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             prefs.saved.append(SavedRequest(name: name, text: last))
             return L("Zapisane. Następnym razem powiedz albo wpisz samo „\(name)”.")
         }
+        switch FolderWatch.parse(text) {
+        case .noFolder(let name)?: return L("Nie znam folderu „\(name)”. Podaj całą ścieżkę, na przykład ~/Documents/Faktury.")
+        case .watch(let folder, let request)?:
+            // Pyta macOS o dostęp teraz, gdy człowiek patrzy, a nie przy pierwszym pliku.
+            guard (try? folder.next()) != nil else { return L("macOS nie daje mi zajrzeć do tego folderu. Włącz to w Ustawienia › Prywatność i ochrona › Pliki i foldery › Pirx.") }
+            let whole = prefs.expanded(request)
+            guard Gaps.names(in: whole).count < 2 else { return L("Nie zapisałem: z pliku wiem tylko, jak się nazywa, a to polecenie ma kilka luk.") }
+            prefs.saved.append(SavedRequest(text: whole, folder: folder))
+            return L("Zapisane. Ruszy, gdy zobaczę \(folder.words). Znajdziesz to w Konfiguracji, w części Polecenia.")
+        case nil: break
+        }
         guard let (when, request) = Schedule.parse(text) else { return nil }
         let whole = prefs.expanded(request), gaps = Gaps.names(in: whole)
         guard gaps.isEmpty else { return L("Nie zapisałem: o tej porze nikt nie powie, co wpisać (\(gaps.joined(separator: ", "))). Podaj to od razu, na przykład „\(request) Nowak”.") }
@@ -419,7 +450,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard snapshot.request == nil || snapshot.response != nil, !panel.isKeyWindow, !guide.isOn,
             // Z luką nie wiadomo, co wpisać, gdy nikogo nie ma.
             let index = prefs.saved.firstIndex(where: { !$0.text.isEmpty && Gaps.names(in: $0.text).isEmpty && $0.when?.isDue(now) == true })
-        else { return tellLost(now) }
+        else { return startForNewFile() ? () : tellLost(now) }
         var all = prefs.saved
         let request = all[index]
         if request.when?.days == .once { all.remove(at: index) } else { all[index].when?.after = now }
@@ -431,6 +462,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         staysOpen = true
     }
     private var staysOpen = false
+
+    /// Jeden nowy plik naraz; następny po skończeniu tego. Bez znanej drogi każdy to praca modelu, więc najwyżej tyle w godzinę.
+    private static let mostFilesPerHour = 10
+    private var filesByModel: [Date] = []
+    private func startForNewFile() -> Bool {
+        guard snapshot.request == nil || snapshot.response != nil, !panel.isKeyWindow, !guide.isOn else { return false }
+        filesByModel.removeAll { $0.timeIntervalSinceNow < -3600 }
+        var all = prefs.saved
+        for index in all.indices where !all[index].text.isEmpty && Gaps.names(in: all[index].text).count < 2 {
+            let recipe = Recipes.shared.recipe(for: all[index].text)
+            guard recipe != nil || filesByModel.count < Self.mostFilesPerHour, let file = try? all[index].folder?.next() else { continue }
+            all[index].folder?.took(file)
+            prefs.saved = all
+            if recipe == nil { filesByModel.append(Date()) }
+            marks.clear()
+            lostRequest = nil
+            start(FolderWatch.request(all[index].text, for: file.url, recipe: recipe), isDue: true)
+            staysOpen = true
+            return true
+        }
+        return false
+    }
 
     /// Jednorazowe polecenie, którego pora minęła bez Maca, nie znika po cichu.
     private func tellLost(_ now: Date) {

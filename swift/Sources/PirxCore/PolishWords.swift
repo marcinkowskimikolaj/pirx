@@ -217,7 +217,7 @@ private let polishApps: [String: String] = [
     "przypomnienia": "reminders", "zdjecia": "photos", "muzyke": "music", "muzyka": "music", "mapy": "maps",
     "kontakty": "contacts", "kalkulator": "calculator", "ustawienia": "system settings",
     "ustawienia systemowe": "system settings", "podglad": "preview", "skroty": "shortcuts", "hasla": "passwords",
-    "pogode": "weather", "pogoda": "weather", "zegar": "clock", "dyktafon": "voice memos", "przegladarke": "safari",
+    "pogode": "weather", "pogoda": "weather", "zegar": "clock", "dyktafon": "voice memos", "przegladarke": "browser",
     "monitor aktywnosci": "activity monitor", "narzedzie dyskowe": "disk utility", "terminal": "terminal",
     "chrome": "google chrome",
 ]

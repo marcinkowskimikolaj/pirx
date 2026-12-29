@@ -38,6 +38,18 @@ final class Marks {
         changed()
     }
 
+    private var numbers: [NSPanel] = []
+    /// Numer przy każdym przycisku, w jednym oknie na ekran: osobne okna dla stu numerów byłyby za ciężkie.
+    func showNumbers(_ all: [(number: Int, frame: CGRect)]) {
+        clear()
+        for screen in NSScreen.screens {
+            let here = all.map { ($0.number, Self.spot($0.frame).insetBy(dx: 5, dy: 5)) }.filter { screen.frame.contains(CGPoint(x: $0.1.midX, y: $0.1.midY)) }
+                .map { (number: $0.0, place: CGPoint(x: $0.1.minX - screen.frame.minX, y: screen.frame.maxY - $0.1.maxY)) }
+            if !here.isEmpty { numbers.append(Self.panel(NSHostingView(rootView: NumberTags(tags: here)), at: screen.frame)) }
+        }
+        monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .scrollWheel]) { [weak self] _ in MainActor.assumeIsolated { self?.clear() } }
+    }
+
     /// Przycisk się przesunął albo zniknął.
     private func follow() {
         var moved = false
@@ -66,6 +78,8 @@ final class Marks {
             mark.ring.orderOut(nil)
             mark.note?.orderOut(nil)
         }
+        numbers.forEach { $0.orderOut(nil) }
+        numbers = []
         marks = []
         following?.invalidate()
         following = nil
@@ -113,6 +127,22 @@ private struct MarkRing: View {
     var body: some View {
         RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.accentColor, lineWidth: 3)
             .accessibilityHidden(true)
+    }
+}
+
+struct NumberTags: View {
+    var tags: [(number: Int, place: CGPoint)]
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(tags, id: \.number) { tag in
+                Text("\(tag.number)").font(.system(size: 11, weight: .bold)).monospacedDigit().foregroundStyle(.white)
+                    .padding(.horizontal, 4).frame(minWidth: 17, minHeight: 16)
+                    .background(Color(red: 0.06, green: 0.09, blue: 0.16), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(.white.opacity(0.85), lineWidth: 1))
+                    .offset(x: max(0, tag.place.x - 7), y: max(0, tag.place.y - 6))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).accessibilityHidden(true)
     }
 }
 

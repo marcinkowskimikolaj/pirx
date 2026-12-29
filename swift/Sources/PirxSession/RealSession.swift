@@ -665,6 +665,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// Where the last request worked behind, and the app the person was in.
     var endedBehind: (pid: Int32, personApp: Int32?, atMs: Double)?
     private var nextFragment: Data?
+    var numbered: NumberedControls?
     /// The next request is about this part of the screen, which the person marked.
     public func askNext(about picture: Data) { withLock { nextFragment = picture } }
     private func takeNext() -> (isUnattended: Bool, fragment: Data?) {
@@ -1290,7 +1291,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         return closedMenuCommands(pid: pid)
     }
 
-    private func frontAppInfo(for target: TargetInfo) -> FrontAppInfo? {
+    func frontAppInfo(for target: TargetInfo) -> FrontAppInfo? {
         if let frontAppOverride { return frontAppOverride }
         guard target.pid > 0 else { return nil }
         return FrontAppInfo(
@@ -2251,7 +2252,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             ]))
 
             let frontApp = frontAppInfo(for: target)
-            if let brain = withLock({ claudeBrain }), !active.previewOnly {
+            if !active.previewOnly, !active.isUnattended, let chosen = decideNumbered(active, elements: elements, target: target, timings: timings) {
+                decision = chosen
+            } else if let brain = withLock({ claudeBrain }), !active.previewOnly {
                 guard nextCalibration?.text != active.info.text, !active.isUnattended, active.fragment == nil, let quick = quickDecision(active.info.text, elements: elements, frontApp: frontApp, pid: target.pid)
                 else {
                     await runClaude(active, target: target, brain: brain)

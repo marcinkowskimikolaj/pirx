@@ -1108,7 +1108,7 @@ private struct RequestsPage: View {
 
     var body: some View {
         let count = model.prefs.saved.count
-        PageTitle(title: L("Polecenia"), fact: L("\(count) \(polishCount(count, L("zapisane"), L("zapisane"), L("zapisanych"))). Wpisz albo powiedz samą nazwę, a z porą ruszą same"))
+        PageTitle(title: L("Polecenia"), fact: L("\(count) \(polishCount(count, L("zapisane"), L("zapisane"), L("zapisanych"))). Wpisz albo powiedz samą nazwę, a z porą lub folderem ruszą same"))
         Card(title: L("Zapisane"), trailing: {
             Button { model.prefs.saved.append(SavedRequest()); model.changed() } label: { ButtonText(text: L("Dodaj"), icon: "plus") }.buttonStyle(.pirx)
         }) {
@@ -1125,17 +1125,17 @@ private struct RequestsPage: View {
                         .buttonStyle(.pirx).accessibilityLabel(L("Usuń \(item.name)"))
                 }
                 .padding(.horizontal, 20).padding(.bottom, 8)
-                if !Gaps.names(in: item.text).isEmpty {
-                    Text(L("Z luką rusza tylko na życzenie: \(item.name) i to, co ma w niej być")).font(Look.sans(12)).foregroundStyle(Look.muted)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.bottom, Recipes.shared.recipe(for: item.text) == nil ? 14 : 8)
-                } else { TimeLine(when: Binding(get: { model.prefs.saved.first { $0.id == item.id }?.when }, set: { new in
-                    var all = model.prefs.saved
-                    guard let index = all.firstIndex(where: { $0.id == item.id }) else { return }
-                    all[index].when = new
-                    model.prefs.saved = all
-                    model.changed()
-                }))
-                .padding(.horizontal, 20).padding(.bottom, Recipes.shared.recipe(for: item.text) == nil ? 14 : 8) }
+                let gaps = Gaps.names(in: item.text), isKnown = Recipes.shared.recipe(for: item.text) != nil
+                VStack(alignment: .leading, spacing: 8) {
+                    if !gaps.isEmpty, item.folder == nil {
+                        Text(gaps.count == 1 ? L("Z luką rusza na życzenie („\(item.name)” i to, co ma w niej być) albo dla każdego nowego pliku") : L("Z luką rusza tylko na życzenie: \(item.name) i to, co ma w niej być")).font(Look.sans(12)).foregroundStyle(Look.muted)
+                    }
+                    HStack(spacing: 8) {
+                        if gaps.isEmpty, item.folder == nil { TimeLine(when: value(item, \.when)).fixedSize(horizontal: item.when == nil, vertical: false) }
+                        if gaps.count < 2, item.when == nil { FolderLine(folder: value(item, \.folder)) }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.bottom, isKnown ? 8 : 14)
                 if let recipe = Recipes.shared.recipe(for: item.text) {
                     HStack(spacing: 8) {
                         Pill(text: L("Od ręki, \(recipe.count) \(polishCount(recipe.count, L("krok"), L("kroki"), L("kroków")))"), tone: .good)
@@ -1149,12 +1149,51 @@ private struct RequestsPage: View {
         }
     }
 
+    private func value<T>(_ item: SavedRequest, _ path: WritableKeyPath<SavedRequest, T?>) -> Binding<T?> {
+        Binding(get: { model.prefs.saved.first { $0.id == item.id }?[keyPath: path] }, set: { new in
+            var all = model.prefs.saved
+            guard let index = all.firstIndex(where: { $0.id == item.id }) else { return }
+            all[index][keyPath: path] = new
+            model.prefs.saved = all
+            model.changed()
+        })
+    }
+
     private func field(_ item: SavedRequest, _ path: WritableKeyPath<SavedRequest, String>) -> Binding<String> {
         model.binding({ model.prefs.saved.first { $0.id == item.id }?[keyPath: path] ?? "" }) { value in
             var all = model.prefs.saved
             guard let index = all.firstIndex(where: { $0.id == item.id }) else { return }
             all[index][keyPath: path] = value
             model.prefs.saved = all
+        }
+    }
+}
+
+/// Folder, w którym nowy plik uruchamia polecenie.
+private struct FolderLine: View {
+    @Binding var folder: FolderWatch?
+
+    private func choose() {
+        let panel = NSOpenPanel()
+        (panel.canChooseDirectories, panel.canChooseFiles, panel.prompt) = (true, false, L("Wybierz"))
+        panel.directoryURL = folder?.folder ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        folder = FolderWatch(path: url.path, kind: folder?.kind ?? .any)
+    }
+
+    var body: some View {
+        if let now = folder {
+            Text(L("Przy każdym nowym pliku")).font(Look.sans(13)).foregroundStyle(Look.muted).fixedSize()
+            Menu(now.kind.words) {
+                ForEach(FolderWatch.Kind.allCases, id: \.self) { kind in Button(kind.words) { folder?.kind = kind } }
+            }.menuStyle(.button).buttonStyle(.pirx).fixedSize().accessibilityLabel(L("Rodzaj pliku"))
+            Button { choose() } label: { ButtonText(text: FileManager.default.displayName(atPath: now.folder.path), icon: "folder") }.buttonStyle(.pirx).accessibilityLabel(L("Folder"))
+            if (try? now.next()) == nil, (try? FileManager.default.contentsOfDirectory(atPath: now.folder.path)) == nil { Text(L("Pirx go nie widzi")).font(Look.sans(12)).foregroundStyle(Color(hex: 0xB42318)) }
+            Spacer()
+            Button(L("Usuń folder")) { folder = nil }.buttonStyle(.pirxQuiet)
+        } else {
+            Button(L("Nowy plik w folderze")) { choose() }.buttonStyle(.pirxQuiet).padding(.leading, -10)
+            Spacer()
         }
     }
 }

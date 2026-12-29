@@ -81,6 +81,9 @@ public enum Gaps {
 }
 
 extension Recipe {
+    /// A file in it stands in a folder the way knows, and only its name is the gap.
+    public func knowsFolder(of gap: String) -> Bool { steps.contains { $0.call.file?.hasSuffix("/{\(gap)}") == true } }
+
     /// The same way with gaps where the values stand; nil when one of them is in no step, so that the next one would change nothing.
     func opened(for form: SavedForm) -> Recipe? {
         guard !form.values.isEmpty else { return self }
