@@ -479,7 +479,10 @@ public enum AXActions {
             func limit(_ name: CFString) -> Int { (read(part, name as String) as? NSNumber)?.intValue ?? 0 }
             return limit(kAXMinValueAttribute as CFString)...max(limit(kAXMinValueAttribute as CFString), limit(kAXMaxValueAttribute as CFString))
         })
-        return zip(kinds, found).compactMap { kind, element in kind.map { ($0, element) } }
+        let hasLimits = found.allSatisfy { part in ((read(part, kAXMaxValueAttribute as String) as? NSNumber)?.doubleValue ?? 0) < 1e9 }
+        return zip(kinds, found).compactMap { kind, element in
+            (hasLimits ? kind : [kAXDescriptionAttribute, kAXTitleAttribute].lazy.compactMap { string(element, $0 as String) }.compactMap(DateParts.kind(named:)).first).map { ($0, element) }
+        }
     }
     static func number(in element: AXUIElement) -> Int? { (read(element, kAXValueAttribute as String) as? NSNumber)?.intValue ?? string(element, kAXValueAttribute as String).flatMap { Int($0) } }
     static func focusPart(_ element: AXUIElement) -> Bool { AXUIElementSetAttributeValue(element, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success }
@@ -488,6 +491,9 @@ public enum AXActions {
     static func setDate(_ date: DateParts, in control: AXUIElement) -> Bool? {
         AXUIElementSetMessagingTimeout(control, messagingTimeout)
         guard let now = read(control, kAXValueAttribute as String) as? Date else { return nil }
+        // Safari says the date and takes none.
+        var settable = DarwinBoolean(false)
+        guard AXUIElementIsAttributeSettable(control, kAXValueAttribute as CFString, &settable) == .success, settable.boolValue else { return nil }
         guard let wanted = date.date(basedOn: now) else { return false }
         AXUIElementSetAttributeValue(control, kAXValueAttribute as CFString, wanted as CFDate)
         for _ in 0..<5 {

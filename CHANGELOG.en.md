@@ -16,7 +16,6 @@
 
 **More reliable**
 - **A Claude Code or Codex session has one browser window of its own** for all its pages. It closes when the session is done, and your tabs and windows stay as they are. The session clicks, types and scrolls there even while you are in another window of the same browser.
-- **What was typed is really in the field.** When another page was opened in the same window, the browser could ignore the letters while Pirx said "done" and saved the form with the old value. Now Pirx wakes the page before it types. When the field has not changed, it says so and does not click on.
 - **Buttons further down a page are there at once**, without scrolling, and opening a page gives its contents right away. Work on many similar pages, such as changing the prices of your ads, takes clearly fewer steps.
 - **A long text arrives whole and in the right order.** When the editor of a page moves the cursor back or loses words, Pirx notices and types the text again, piece by piece.
 - A page always hears of the text typed into it, in an empty editor too.
@@ -26,13 +25,18 @@
 - **Claude Code and Codex use less:** the descriptions of the tools and what comes back after a step are shorter. `look` still gives the whole window.
 - When a form has no field of the name you asked for ("shipping city"), Pirx asks instead of filling in a similar one ("Billing City").
 - An accidental click during work in the background no longer stops it for good.
-- **Fewer needless questions.** A script that only reads from an app, such as Mail or Music, does not ask. Neither does closing the window of a document, because macOS itself asks about unsaved changes. Deleting, sending and changes in Mail, Notes or Calendar ask. **A script that changes the text of a note or a reminder now always asks**; before, some of these changes went through without a question.
+- **Fewer needless questions.** A script that only reads from an app, such as Mail or Music, does not ask. Neither does closing the window of a document, because macOS itself asks about unsaved changes. Deleting, sending and changes in Mail, Notes or Calendar ask.
 - **A saved request goes through several apps and one file after another by itself**, for example: add a line to a document in TextEdit, save it and add it in a portal.
 - With "works without asking", moving a slider or selecting text no longer sends you to the questions about permission.
 - An app whose process macOS has lost track of gives a clear message. Before, Pirx could read the window in front instead.
 
 **Security**
 - The buttons of a macOS permission window ("Allow") no longer appear among the buttons of an app read in the background, and clicking them is blocked.
+
+## 1.1.2 (30 December 2026)
+
+- **What was typed is really in the field.** When Pirx worked in the background and opened another page, the browser could ignore the letters. Pirx said "done" and saved the form with the old value, such as an old price. Now it wakes the page before it types, and when the field has not changed, it says so and does not click on.
+- **A script that changes a note or a reminder always asks first.** In an app where Pirx may already work, a script such as "in this note set the body" could go through without a question. Deleting and sending asked before as well. Changes in Finder and in documents (Numbers, Pages, Keynote, TextEdit, Excel, Word, PowerPoint) still do not ask, because they can be undone. Claude Code and Codex sessions set to "Don't ask" work without questions too.
 
 ## 1.1.1 (27 December 2026)
 

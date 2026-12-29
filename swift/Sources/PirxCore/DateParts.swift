@@ -48,6 +48,17 @@ public struct DateParts: Equatable, Sendable {
         return kinds
     }
 
+    /// Safari gives its parts no limits, only names in its own language. The beginning is enough: "minuty", "minutes".
+    public static func kind(named name: String) -> Part? {
+        let name = name.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+        let names: [(Part, [String])] = [
+            (.day, ["dzien", "day", "tag", "jour", "dia", "giorno", "dag"]), (.month, ["miesiac", "month", "monat", "mois", "mes", "maand"]),
+            (.year, ["rok", "year", "jahr", "annee", "ano", "anno", "jaar"]), (.minute, ["minut"]), (.second, ["sekund", "second", "segundo"]),
+            (.hour, ["godzin", "hour", "stunde", "heure", "hora", "ora", "uur"]), (.halfOfDay, ["am/pm", "am", "pm", "przed", "a. m."]),
+        ]
+        return names.first { $0.1.contains { name.hasPrefix($0) } }?.0
+    }
+
     /// The number for a part; `twelve`: the hours go to 12, with a half of the day after them.
     public func number(for part: Part, twelve: Bool = false) -> Int? {
         switch part {

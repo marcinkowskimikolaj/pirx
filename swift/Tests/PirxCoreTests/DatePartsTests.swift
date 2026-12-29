@@ -17,6 +17,7 @@ import Testing
         #expect(DateParts.kinds(of: [1...12, 1...31, 1...275760, 1...12, 0...59, 0...2]) == [.month, .day, .year, .hour, .minute, .halfOfDay])
         #expect(DateParts.kinds(of: [0...23, 0...59, 0...59]) == [.hour, .minute, .second])
         #expect(DateParts.kinds(of: [1...12, 1...275760]) == [.month, .year])
+        #expect(["dzień", "miesiąc", "rok", "godzina", "minuty", "Year", "hours", "x"].map(DateParts.kind(named:)) == [.day, .month, .year, .hour, .minute, .year, .hour, nil])
     }
 
     @Test("Twelve hours have no zero")

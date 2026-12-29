@@ -16,7 +16,6 @@
 
 **Działa pewniej**
 - **Sesja Claude Code lub Codexa ma jedno własne okno przeglądarki** na wszystkie strony. Zamyka je po skończeniu, a Twoje karty i okna zostają nietknięte. Klika, pisze i przewija w nim także wtedy, gdy jesteś w innym oknie tej samej przeglądarki.
-- **Wpisana wartość naprawdę jest w polu.** Po otwarciu kolejnej strony w tym samym oknie przeglądarka potrafiła nie wpisać liter, a Pirx mówił „zrobione” i zapisywał formularz ze starą wartością. Teraz budzi stronę przed pisaniem, a gdy pole się nie zmieniło, mówi o tym i nie klika dalej.
 - **Przyciski niżej na stronie widać od razu**, bez przewijania, a otwarcie strony od razu oddaje jej treść. Praca na wielu podobnych stronach, na przykład zmiana cen w ogłoszeniach, potrzebuje dzięki temu wyraźnie mniej kroków.
 - **Długi tekst wchodzi cały i we właściwej kolejności.** Gdy edytor strony cofnie kursor albo zgubi słowa, Pirx to widzi i wpisuje tekst jeszcze raz, kawałek po kawałku.
 - Strona zawsze dowiaduje się o wpisanym tekście, także w pustym edytorze.
@@ -26,13 +25,18 @@
 - **Claude Code i Codex zużywają mniej:** opisy narzędzi i odczyty okien po krokach są krótsze. Całe okno nadal daje `look`.
 - Gdy w formularzu nie ma pola, o które prosisz („shipping city”), Pirx pyta zamiast wpisać tekst w podobne („Billing City”).
 - Przypadkowe kliknięcie podczas pracy w tle nie zatrzymuje jej na zawsze.
-- **Mniej zbędnych pytań o zgodę.** Skrypt, który tylko czyta z programu (na przykład z Poczty albo Muzyki), nie pyta. Zamknięcie okna dokumentu też nie, bo o niezapisane zmiany pyta sam macOS. Kasowanie, wysyłanie i zmiany w Poczcie, Notatkach czy Kalendarzu pytają. **Skrypt, który zmienia treść notatki albo przypomnienia, pyta teraz zawsze**; wcześniej niektóre takie zmiany przechodziły bez pytania.
+- **Mniej zbędnych pytań o zgodę.** Skrypt, który tylko czyta z programu (na przykład z Poczty albo Muzyki), nie pyta. Zamknięcie okna dokumentu też nie, bo o niezapisane zmiany pyta sam macOS. Kasowanie, wysyłanie i zmiany w Poczcie, Notatkach czy Kalendarzu pytają.
 - **Zapisane polecenie przechodzi samo przez kilka programów i kolejne pliki**, na przykład: dopisz do dokumentu w TextEdit, zapisz i dodaj go w portalu.
 - W trybie „działa bez pytania” ustawianie suwaków i zaznaczanie tekstu nie odsyła już do pytań o zgodę.
 - Aplikacja, której proces macOS zgubił, daje jasny komunikat. Wcześniej Pirx mógł zamiast niej czytać okno z przodu.
 
 **Bezpieczeństwo**
 - Przyciski okna zgody macOS („Pozwól”) nie pojawiają się już wśród przycisków aplikacji czytanej w tle, a kliknięcie ich jest zablokowane.
+
+## 1.1.2 (30 grudnia 2026)
+
+- **Wpisana wartość naprawdę jest w polu.** Gdy Pirx pracował w tle i otwierał kolejną stronę, przeglądarka potrafiła nie wpisać liter. Pirx mówił „zrobione” i zapisywał formularz ze starą wartością, na przykład ze starą ceną. Teraz budzi stronę przed pisaniem, a gdy pole się nie zmieniło, mówi o tym i nie klika dalej.
+- **Skrypt, który zmienia notatkę albo przypomnienie, zawsze pyta o zgodę.** W aplikacji, w której Pirx może już działać, zapis typu „w tej notatce ustaw treść” mógł przejść bez pytania. Kasowanie i wysyłanie pytały także wcześniej. Zmiany w Finderze i w dokumentach (Numbers, Pages, Keynote, TextEdit, Excel, Word, PowerPoint) nadal nie pytają, bo da się je cofnąć. Bez pytania pracują też sesje Claude Code i Codexa, którym ustawisz „Działają same”.
 
 ## 1.1.1 (27 grudnia 2026)
 
