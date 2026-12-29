@@ -135,4 +135,4 @@ Claude Code i Codex mają też własne pytania o zgodę na narzędzia, niezależ
 - **Krok „still waits”.** W pasku Pirxa jest pytanie do Ciebie. Codex przerywa wywołanie po minucie, dlatego po 50 sekundach sesja dostaje taką odpowiedź i odbiera wynik osobno. Nic nie ginie.
 - **„Two other tasks work beside Pirx already”.** Pracują już dwie sesje albo zadania. Zakończ jedno z nich.
 
-Narzędzia: `look`, `open`, `steps`, `click`, `set`, `type`, `press`, `select`, `move`, `scroll`, `script`, `files`, `screenshot`, `show`, `draw`, `accounts`, `sign_in`, `new_account`, `confirm`, `mail`, `wait`, `hand_over`, `done`. Połączenie działa tylko na tym Macu i tylko dla Twojego konta.
+Narzędzia: `look`, `open`, `steps`, `click`, `set`, `type`, `press`, `select`, `move`, `scroll`, `script`, `files`, `choose_file`, `screenshot`, `show`, `draw`, `accounts`, `sign_in`, `new_account`, `confirm`, `mail`, `wait`, `hand_over`, `done`. Połączenie działa tylko na tym Macu i tylko dla Twojego konta.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pisze docs/spis.md z kodu i sprawdza odnośniki w dokumentacji.
+"""Pisze docs/spis.md i docs/en/reference.md z kodu i sprawdza odnośniki w dokumentacji.
 
     scripts/spis.py            zapisz spis
     scripts/spis.py --sprawdz  nic nie zapisuj; błąd, gdy spis jest nieaktualny albo odnośnik prowadzi donikąd
@@ -21,6 +21,8 @@ missing = [command for command, _ in rows if command not in names]
 if missing: sys.exit(f"Dopisz opis w scripts/spis.py: {', '.join(missing)}")
 
 text = f"""# Spis poleceń i plików
+
+[In English](en/reference.md)
 
 <!-- Plik tworzy scripts/spis.py. Nie zmieniaj go ręcznie. -->
 
@@ -72,15 +74,85 @@ Wszystko w `~/Library/Application Support/Pirx/`:
 | `mapy.json` | mapy poznanych miejsc |
 | `wskazowki.json` | Twoje zasady dla miejsc i wskazówki, które Pirx zapisał po zadaniach |
 | `sejf.pirx` | konta, hasła i klucz własnego modelu, zaszyfrowane |
+| `glos.json` | programy do dyktowania dodane w zakładce Głos |
+| `custom-words.txt` | słowa, które dyktowanie słyszy źle |
 | `mowa/` | modele mowy |
+| `models/` | model Pirxa, gdy go pobierzesz |
 
-Ustawienia: `defaults read pl.simplify.pirx`. Klucz własnego modelu i konta: zaszyfrowany plik `sejf.pirx`, a klucz do niego w Pęku kluczy, pozycja `pl.simplify.pirx.sejf`.
+Ustawienia: `defaults read pl.simplify.pirx`. Klucz własnego modelu i konta: zaszyfrowany plik `sejf.pirx`, a klucz do niego w Pęku kluczy, pozycja `pl.simplify.pirx.sejf`. Jak usunąć wszystko: [Aktualizacja i odinstalowanie](przewodniki/odinstalowanie.md).
 """
-page = root / "docs/spis.md"
-if "--sprawdz" not in sys.argv:
-    page.write_text(text)
-    print("zapisane: docs/spis.md")
-problems = [] if page.exists() and page.read_text() == text else ["docs/spis.md jest nieaktualny: uruchom scripts/spis.py"]
+english = {
+    "close tab": "closes the tab", "new tab": "opens a tab", "close window": "closes the window", "new window": "opens a window", "reload": "reloads the page",
+    "go back": "goes back", "go forward": "goes forward", "scroll down": "scrolls down", "scroll up": "scrolls up", "again": "repeats the last step", "next tab": "next tab",
+    "previous tab": "previous tab", "zoom in": "zooms in", "zoom out": "zooms out", "actual size": "the usual size", "undo": "undoes", "redo": "redoes", "copy": "copies",
+    "paste": "pastes", "cut": "cuts", "select all": "selects all", "save": "saves", "print": "prints",
+}
+text_en = """# Reference: requests and files
+
+[Po polsku](../spis.md)
+
+<!-- Written by scripts/spis.py. Do not change it by hand. -->
+
+## Shortcuts
+
+| Shortcut | What it does |
+|---|---|
+| ⌥ Space, a tap | opens the field; while Pirx works: add something |
+| ⌥ Space, held | listens as long as you hold it |
+| ⇧⌥ Space | asks about a part of the screen you draw around |
+| Esc | stops the work or closes the answer |
+| Esc twice within a second | stops work in the background |
+
+Instead of ⌥ Space you can choose ⌃ Space or ⇧⌘ Space: Settings › Start.
+
+## Instant requests
+
+These work at once, without asking the model. Capital letters do not matter; "please" and "now" may be added.
+
+| Say or type | What it does |
+|---|---|
+""" + "\n".join(f"| {command} | {english[command]} |" for command, _ in rows if command in english) + """
+| open, launch or start and the name of an app | opens it |
+| press and the keys, such as "press cmd+t" | presses them |
+| type "text in quotes" | types it where the cursor is |
+
+Sound, windows, screenshots and notes about you: [Everyday things](everyday.md).
+
+## Requests about requests
+
+| Say or type | What it does |
+|---|---|
+| separately: *request* | a second task beside the current one |
+| save this as *name* | gives the last request a name |
+| every day at 8 *request*, on workdays at 8:30 *request* | runs by itself at that time |
+| in 10 minutes *request*, at 17:30 *request*, tomorrow at 9 *request* | runs once |
+| stop watching | ends keeping watch |
+
+## Files
+
+All in `~/Library/Application Support/Pirx/`:
+
+| File | What is in it |
+|---|---|
+| `action-log.jsonl` | the log of steps |
+| `przepisy.json` | remembered ways of saved requests |
+| `mapy.json` | maps of places Pirx has learned |
+| `wskazowki.json` | your rules for places and hints Pirx noted after tasks |
+| `sejf.pirx` | accounts, passwords and the key of your own model, encrypted |
+| `glos.json` | dictation apps added under Voice |
+| `custom-words.txt` | words that dictation hears wrong |
+| `mowa/` | speech models |
+| `models/` | Pirx's model, once you download it |
+
+Settings: `defaults read pl.simplify.pirx`. The key to `sejf.pirx` is in the keychain, item `pl.simplify.pirx.sejf`. How to delete everything: [Updating and uninstalling](uninstall.md).
+"""
+problems = []
+for name, wanted in (("docs/spis.md", text), ("docs/en/reference.md", text_en)):
+    page = root / name
+    if "--sprawdz" not in sys.argv:
+        page.write_text(wanted)
+        print("zapisane:", name)
+    if not page.exists() or page.read_text() != wanted: problems.append(f"{name} jest nieaktualny: uruchom scripts/spis.py")
 
 def anchors(path):
     return {re.sub(r"[^\w\- ]", "", line.lstrip("#").strip().lower()).replace(" ", "-") for line in path.read_text().splitlines() if line.startswith("#")}

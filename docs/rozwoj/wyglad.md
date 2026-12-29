@@ -1,5 +1,7 @@
 # Wygląd
 
+[In English](../en/development/look.md)
+
 Zasady dla okna Konfiguracji, pierwszego uruchomienia i kart. Podstawą są wytyczne Apple (Human Interface Guidelines), a tam, gdzie nie podają liczb, wspólna część Material 3, Fluent 2, Carbon, Atlassian i Ant Design. Kod: [`Look.swift`](../../swift/Sources/PirxBar/Look.swift).
 
 ## Charakter

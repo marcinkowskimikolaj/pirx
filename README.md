@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/ikona/pirx.png" width="104" alt="Pirx icon"></p>
 <h1 align="center">Pirx</h1>
 <p align="center"><strong>AI that works your Mac for you.<br>Plug it into Claude Code or Codex, and it works straight from your conversation.</strong></p>
-<p align="center"><a href="https://github.com/marcinkowskimikolaj/pirx/releases/latest"><b>Download</b></a> · <a href="docs/en/start.md">First five minutes</a> · <a href="docs/en/mcp.md">Plug it into your AI</a> · <a href="docs/en/README.md">All guides</a> · <a href="CHANGELOG.md">Changes (Polish)</a> · <a href="README.pl.md">Po polsku</a></p>
+<p align="center"><a href="https://github.com/marcinkowskimikolaj/pirx/releases/latest"><b>Download</b></a> · <a href="docs/en/start.md">First five minutes</a> · <a href="docs/en/mcp.md">Plug it into your AI</a> · <a href="docs/en/README.md">All guides</a> · <a href="CHANGELOG.en.md">What's new</a> · <a href="README.pl.md">Po polsku</a></p>
 <p align="center">
   <a href="docs/en/mcp.md"><img alt="MCP server built in" src="https://img.shields.io/badge/MCP%20server-built%20in-B5532A"></a>
   <img alt="macOS 15+" src="https://img.shields.io/badge/macOS-15%2B-1D1D1F">
@@ -106,7 +106,7 @@ The first run takes it from there. macOS asks for one permission, Accessibility.
 
 Pirx asks to see the screen only when you first need it, and shows [what to drag where](docs/en/part-of-the-screen.md#the-first-time).
 
-You need a Mac with Apple silicon and macOS 15 or later. To build it yourself, see [Building and testing](docs/rozwoj/budowanie.md) (Polish).
+You need a Mac with Apple silicon and macOS 15 or later. To build it yourself, see [Building and testing](docs/en/development/building.md). To update or remove Pirx, see [Updating and uninstalling](docs/en/uninstall.md).
 
 ## You choose the brain
 

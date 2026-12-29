@@ -1,5 +1,7 @@
 # Spis poleceń i plików
 
+[In English](en/reference.md)
+
 <!-- Plik tworzy scripts/spis.py. Nie zmieniaj go ręcznie. -->
 
 ## Skróty
@@ -76,6 +78,9 @@ Wszystko w `~/Library/Application Support/Pirx/`:
 | `mapy.json` | mapy poznanych miejsc |
 | `wskazowki.json` | Twoje zasady dla miejsc i wskazówki, które Pirx zapisał po zadaniach |
 | `sejf.pirx` | konta, hasła i klucz własnego modelu, zaszyfrowane |
+| `glos.json` | programy do dyktowania dodane w zakładce Głos |
+| `custom-words.txt` | słowa, które dyktowanie słyszy źle |
 | `mowa/` | modele mowy |
+| `models/` | model Pirxa, gdy go pobierzesz |
 
-Ustawienia: `defaults read pl.simplify.pirx`. Klucz własnego modelu i konta: zaszyfrowany plik `sejf.pirx`, a klucz do niego w Pęku kluczy, pozycja `pl.simplify.pirx.sejf`.
+Ustawienia: `defaults read pl.simplify.pirx`. Klucz własnego modelu i konta: zaszyfrowany plik `sejf.pirx`, a klucz do niego w Pęku kluczy, pozycja `pl.simplify.pirx.sejf`. Jak usunąć wszystko: [Aktualizacja i odinstalowanie](przewodniki/odinstalowanie.md).

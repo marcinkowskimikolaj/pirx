@@ -1,12 +1,14 @@
 # Decyzje
 
+[In English](../en/development/decisions.md)
+
 Po jednym akapicie: co wybraliśmy, dlaczego i z czego rezygnujemy.
 
 **Abonament zamiast klucza.** Pirx uruchamia program Claude albo Codexa zalogowany przez człowieka. Nie ma rachunku za każde pytanie. Ceną jest zależność od cudzego programu i jego limitu. Od grudnia 2026 można też podać własny adres modelu.
 
 **Tekst zamiast zrzutów.** Drzewo okna jest szybsze, tańsze i trafia w konkretny przycisk. Ceną są aplikacje, które nie opisują swoich okien. Dla nich jest zrzut i rozpoznawanie tekstu.
 
-**Zgoda tylko prawdziwym kliknięciem.** Odrzuciliśmy zgodę po odliczaniu i tryb „nigdy nie pytaj", choć mają je podobne projekty. Wysłanego maila nikt nie cofnie.
+**Zgoda tylko prawdziwym kliknięciem.** Odrzuciliśmy zgodę po odliczaniu i tryb, w którym polecenie z pola nie pyta o nic, nawet o wysłanie, choć mają je podobne projekty. Wysłanego maila nikt nie cofnie.
 
 **Zapamiętane drogi tylko za zgodą modelu i tylko dla zapisanych poleceń.** Mechaniczne powtarzanie każdego zadania psułoby te, które zależą od treści ekranu.
 

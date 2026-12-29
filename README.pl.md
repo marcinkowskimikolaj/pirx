@@ -104,7 +104,7 @@ Dalej prowadzi pierwsze uruchomienie: dostęp do Maca, model, głos, zgody i pie
 1. [Pobierz plik DMG](https://github.com/marcinkowskimikolaj/pirx/releases/latest), otwórz go i przeciągnij Pirxa na folder Aplikacje.
 2. Otwórz Pirxa. macOS zatrzyma go, bo Pirx nie ma płatnego certyfikatu Apple. Wejdź w **Ustawienia systemowe › Prywatność i ochrona**, zjedź na dół i kliknij **Otwórz mimo to**. Robisz to raz.
 
-Potrzebujesz Maca z Apple silicon i macOS 15 albo nowszego. Wolisz zbudować sam? [Budowanie i testy](docs/rozwoj/budowanie.md).
+Potrzebujesz Maca z Apple silicon i macOS 15 albo nowszego. Wolisz zbudować sam? [Budowanie i testy](docs/rozwoj/budowanie.md). Aktualizacja i usuwanie: [Aktualizacja i odinstalowanie](docs/przewodniki/odinstalowanie.md).
 
 ## Ty wybierasz mózg
 

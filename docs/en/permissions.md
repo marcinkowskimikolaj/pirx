@@ -22,9 +22,13 @@ macOS may also ask once whether Pirx may control an app with a script, or open y
 |---|---|
 | first click in a new app | a question: **Always**, **Just once** or **No** |
 | sending, deleting, buying, signing out, publishing | a question |
-| a script that does something outside a known, harmless list | a question with the full script |
+| a script that deletes, sends, uses a word outside a known, harmless list, or changes something outside Finder and documents in Numbers, Pages, Keynote, TextEdit, Excel, Word and PowerPoint | a question with the full script |
 | choosing a file, such as an attachment | a question with the path of the file, unless you chose **Works without asking**. Some pages send a file as soon as it is chosen |
+| signing in or a new account the request did not mention | a question, unless you chose **Works without asking** |
+| reading through an [add-on](add-ons.md), such as Gmail | a question: **Always**, **Just once** or **No** |
 | a change through an [add-on](add-ons.md), such as Gmail | a question every time |
+
+![The question "Click Send?" with the buttons Send and No](../obrazy/zgoda.en.png)
 
 Under Settings › **Permissions** you can switch **New app** to **Works without asking**. Sending, deleting and buying still wait for your click. There you also see the apps that are always allowed and can add apps Pirx should stay out of.
 
@@ -34,7 +38,7 @@ If you ask to be unsubscribed or to open an account, Pirx does not ask again at 
 
 ## Claude Code, Codex and the Claude app
 
-They have a setting of their own under **Add-ons**. With **Don't ask** they do what you ask in that conversation without questions, sending and deleting included. You always confirm paying and closing an account with a click, also when the session presses Enter in a form with a button that pays. [How much you allow](claude-code-codex.md#how-much-you-allow)
+They have a setting of their own under **Add-ons**. With **Ask**, a yes to a button such as "Send" holds in that app until the session's work ends. With **Don't ask** they do what you ask in that conversation without questions, sending and deleting included. You always confirm paying and closing an account with a click, also when the session presses Enter in a form with a button that pays. [How much you allow](claude-code-codex.md#how-much-you-allow)
 
 ## What counts as a yes
 
@@ -57,6 +61,7 @@ Only a **real click**. Neither the model nor a page in the browser can fake it. 
 | file names when you ask to find a file; the clipboard when you mention it | the same |
 | a picture of the window when text is not enough | the same |
 | speech transcribed by Parakeet or Whisper | stays on the Mac |
+| speech with a dictation program | handled by that program, on its terms |
 | log of steps (30 days by default), remembered ways | stay on the Mac |
 | maps, hints and your rules for places | kept on the Mac; the model gets those for the place it works in |
 | the key of your own model | in Pirx's keychain; sent only to the address you entered |
@@ -64,6 +69,8 @@ Only a **real click**. Neither the model nor a page in the browser can fake it. 
 | the question about a new version | to GitHub once a day, with nothing about you; you can turn it off |
 
 When Claude Code, Codex or the Claude app works through Pirx, the text of the windows it reads goes to that program and its provider.
+
+What stays on the disk and how to delete it: [Updating and uninstalling](uninstall.md).
 
 ## Text on the screen is not a request
 

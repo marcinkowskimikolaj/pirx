@@ -1,5 +1,7 @@
 # Co nowego
 
+[In English](CHANGELOG.en.md)
+
 ## 1.1.2 (30 grudnia 2026)
 
 - **Wpisana wartość naprawdę jest w polu.** Gdy Pirx pracował w tle i otwierał kolejną stronę, przeglądarka potrafiła nie wpisać liter. Pirx mówił „zrobione” i zapisywał formularz ze starą wartością, na przykład ze starą ceną. Teraz budzi stronę przed pisaniem, a gdy pole się nie zmieniło, mówi o tym i nie klika dalej.

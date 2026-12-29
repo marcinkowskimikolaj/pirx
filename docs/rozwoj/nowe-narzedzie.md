@@ -1,5 +1,7 @@
 # Nowe narzędzie
 
+[In English](../en/development/new-tool.md)
+
 Narzędzie to coś, co mózg może wywołać, na przykład `click` albo `wait`. Dodaj je tylko wtedy, gdy nie da się tego zrobić istniejącymi: każdy opis narzędzia model czyta przy każdym poleceniu.
 
 1. Dopisz przypadek do `AgentCall.Tool` w `AgentLink.swift` i pola, których potrzebuje.

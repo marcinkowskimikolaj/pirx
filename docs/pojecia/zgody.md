@@ -10,7 +10,7 @@ Pirx działa sam przy krokach, które da się cofnąć, a przed resztą pyta. To
 |---|---|
 | pierwszy krok w nowej aplikacji | pytanie: **Zawsze**, **Tylko teraz** albo **Nie** |
 | wysłanie, usunięcie, zakup, wylogowanie, publikacja | pytanie za każdym razem |
-| skrypt, który robi coś poza znaną, nieszkodliwą listą | pytanie z pełną treścią skryptu |
+| skrypt, który kasuje, wysyła, używa słowa spoza znanej, nieszkodliwej listy albo zmienia coś poza Finderem i dokumentami w Numbers, Pages, Keynote, TextEdit, Excelu, Wordzie i PowerPoincie | pytanie z pełną treścią skryptu |
 | odczyt przez [dodatek](../przewodniki/dodatki.md) (np. Gmail) | pytanie: **Zawsze**, **Tylko teraz** albo **Nie** |
 | zmiana przez dodatek | pytanie za każdym razem |
 | wskazanie pliku, na przykład załącznika | pytanie ze ścieżką pliku, chyba że wybierzesz **Działa bez pytania**. Uwaga: niektóre strony wysyłają plik od razu po wskazaniu |
@@ -27,7 +27,7 @@ Wszystko jest w Konfiguracji › **Zgody**:
 | Część | Co robi |
 |---|---|
 | **Nowa aplikacja** | **Pyta** przy pierwszym kroku w każdej nowej aplikacji albo **Działa bez pytania**. Przed wysłaniem, usunięciem i zakupem Pirx pyta tak czy inaczej |
-| **Dostęp do Maca** | dwie zgody macOS: Sterowanie (Dostępność) jest potrzebne zawsze, Obraz okna tylko do [obrazu ekranu](../przewodniki/fragment-ekranu.md#zgoda-na-obraz-ekranu) |
+| **Dostęp do Maca** | dwie zgody macOS: Sterowanie (Dostępność) jest potrzebne zawsze, Obraz okna tylko do [obrazu ekranu](../przewodniki/fragment-ekranu.md#zgoda-na-obraz-ekranu). O Mikrofon macOS pyta dopiero, gdy pierwszy raz mówisz |
 | **Historia poleceń** | jak długo Pirx pamięta Twoje polecenia i kroki: **Nie zapisuj**, **30 dni** (na początek) albo **Zawsze**. Od razu usuwa je **Wyczyść** na stronie Start |
 | **Ze zgodą na stałe** | aplikacje i odczyty z odpowiedzią **Zawsze**; **Cofnij** ją usuwa |
 | **Zablokowane** | przez **Dodaj** wskazujesz aplikacje, w których Pirx ma nic nie robić. Dotyczy to też sesji Claude Code i Codexa |
@@ -64,6 +64,8 @@ Zgodą jest tylko **prawdziwe kliknięcie**. Model ani strona w przeglądarce ni
 | klucz własnego modelu | w pęku kluczy Pirxa; wysyłany tylko pod podany adres |
 | hasła i sekrety 2FA z sejfu | w pęku kluczy Pirxa; trafiają tylko na stronę, do której należy konto |
 | pytanie o nową wersję | raz na dobę do GitHuba, bez danych o Tobie; można wyłączyć |
+
+Co zostaje na dysku i jak to usunąć: [Aktualizacja i odinstalowanie](../przewodniki/odinstalowanie.md).
 
 ## Tekst na ekranie to nie polecenie
 

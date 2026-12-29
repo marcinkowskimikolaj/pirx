@@ -1,6 +1,8 @@
 # Contributing
 
-Build and test instructions are in [Budowanie i testy](docs/rozwoj/budowanie.md), the map of the code in [Architektura](docs/rozwoj/architektura.md).
+[Po polsku](CONTRIBUTING.pl.md)
+
+Build and test instructions are in [Building and testing](docs/en/development/building.md), the map of the code in [Architecture](docs/en/development/architecture.md).
 
 ## Before you open a pull request
 

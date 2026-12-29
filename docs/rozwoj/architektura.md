@@ -1,5 +1,7 @@
 # Architektura
 
+[In English](../en/development/architecture.md)
+
 Pirx to cienka aplikacja (`PirxBar`) na silniku (`PirxSession`, `PirxCore`). Silnik nic nie wie o polu, ustawieniach ani języku interfejsu.
 
 ```mermaid
@@ -13,7 +15,7 @@ flowchart TD
 
 | Moduł | Odpowiada za | Zacznij od |
 |---|---|---|
-| `PirxBar` | wszystko, co widać i słychać, po polsku | `App.swift` |
+| `PirxBar` | wszystko, co widać i słychać, po polsku i angielsku | `App.swift` |
 | `PirxSession` | jedno zadanie od polecenia do odpowiedzi | `ClaudeTurn.swift`, `RealSession.swift` |
 | `PirxCore` | czyste funkcje: okno jako tekst, reguły zgód, szybkie polecenia | `WindowText.swift`, `PolishWords.swift` |
 
