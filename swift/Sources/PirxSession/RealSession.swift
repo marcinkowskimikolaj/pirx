@@ -640,6 +640,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     var borrowedFrom: (pid: Int32, theirs: AXRef)?
     /// The tabs the work has read or opened: after one is closed it may go on in another of them.
     var workTabs: [AXRef] = []
+    /// The sites the session has opened itself.
+    var openedHosts: Set<String> = []
     /// The app whose window of the work is gone.
     var closedIn: Int32?
     /// When the person last clicked or used a shortcut in each app.
@@ -2746,7 +2748,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                     active.withLock({ $0.paused && !$0.cancelled.isSet && $0.executionGeneration == generation })
                 else { return }
                 let idle = LiveClock.nowMs() - self.withLock { self.lastPersonInputMs }
-                if idle >= self.agentMouseIdleMs, self.opensBehind && !self.isPersonInWork || self.liveFrontAppMatches(expectedName: name, expectedPid: pid) {
+                if idle >= self.agentMouseIdleMs, self.opensBehind ? !self.isPersonInWork : self.liveFrontAppMatches(expectedName: name, expectedPid: pid) {
                     self.resumeLiveRequest()
                     return
                 }
@@ -3942,7 +3944,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                     return combo.keys == "cmd+a"
                 }
                 // Only in an editor: a field that goes on to the next one by itself, or makes a tag of an address, is empty for a reason.
-                if arrival != .whole, hadNothing, let into, into.role == "AXTextArea", let ref = into.ref, AXActions.isInFocus(ref.element),
+                if arrival != .whole, hadNothing, !text.hasSuffix("\n"), let into, into.role == "AXTextArea", let ref = into.ref, AXActions.isInFocus(ref.element),
                     AXActions.isRemnant(AXActions.focusedText(or: into, pid: behindApp?.pid) ?? "", of: text), goesOn(), Behind.moveCursor(selectingAll: true, in: into.ref, pid: behindApp?.pid ?? pid, seconds: 1) {
                     input.press(KeyCombo(modifiers: [], key: "delete"))
                     try? await Task.sleep(for: .milliseconds(200))
@@ -4127,6 +4129,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// named none. A named browser that fails is not replaced by the default
     /// one: the person asked for, and allowed, that very app.
     func openAddress(_ url: URL, in browser: AppRef?) async -> Bool {
+        if let host = url.host()?.lowercased() { withLock { _ = openedHosts.insert(host.hasPrefix("www.") ? String(host.dropFirst(4)) : host) } }
         if browser == nil, !opensBehind { return NSWorkspace.shared.open(url) }
         guard let app = browser.map({ NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleId) }) ?? NSWorkspace.shared.urlForApplication(toOpen: url) else {
             return false
@@ -4620,7 +4623,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         turn.fragment = active.fragment
         turn.staysBehind = active.isUnattended || Self.asksForBehind(active.info.text)
         workWindow = nil
-        withLock { (workTabs, closedIn, stepStart, justOpened, openedWindow, windowToGiveBack, movedFrom, borrowedFrom) = ([], nil, nil, nil, nil, nil, nil, nil) }
+        withLock { openedHosts = []; (workTabs, closedIn, stepStart, justOpened, openedWindow, windowToGiveBack, movedFrom, borrowedFrom) = ([], nil, nil, nil, nil, nil, nil, nil) }
         active.claude = turn
         send(.stepsUpdated([]))
         if let asked = nextCalibration {

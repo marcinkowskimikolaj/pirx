@@ -26,7 +26,7 @@ final class ClaudeTurn: @unchecked Sendable {
     var fragment: Data?
     /// How the request was done before; set while it is done that way again.
     var recipe: Recipe?
-    private var useValue = BrainUse(), modelSteps = 0, granted = 0, stopsHere = false
+    private var useValue = BrainUse(), modelSteps = 0, granted = 0, refusals = 0, stopsHere = false
     var use: BrainUse {
         get { lock.withLock { useValue } }
         set { lock.withLock { useValue = newValue } }
@@ -38,6 +38,7 @@ final class ClaudeTurn: @unchecked Sendable {
             return limit > 0 && modelSteps > limit * (granted + 1) ? modelSteps - 1 : nil
         }
     }
+    func countRefusal() -> Int { lock.withLock { refusals += 1; return refusals } }
     func grantMore() { lock.withLock { granted += 1 } }
     /// The person has said that this is enough.
     var isEnough: Bool {
@@ -604,8 +605,13 @@ extension RealSession {
         turn.beginCall()
         defer { turn.endCall() }
         if guest == nil, call.tool != .consent {
-            if turn.isEnough { return ClaudeTurn.enough }
-            if let count = turn.countStep(limit: stepLimit), let askConsent {
+            if turn.isEnough {
+                // A model that does not hear it goes on at the person's cost.
+                if turn.countRefusal() > 3 { cancelCurrentRequest() }
+                return ClaudeTurn.enough
+            }
+            // Nobody is there to answer for a request at a set time.
+            if !withLock({ request?.isUnattended ?? false }), let count = turn.countStep(limit: stepLimit), let askConsent {
                 let input = (try? JSONSerialization.data(withJSONObject: ["kroki": "\(count)"])).map { String(decoding: $0, as: UTF8.self) } ?? ""
                 let asked = LiveClock.nowMs(), goesOn = await askConsent(ToolUse(name: "mcp__pirx__dalej", input: input)) != .showOnly
                 BrainTrace.note("  pytanie po \(count) krokach: \(goesOn ? "dalej" : "dość")", since: asked)
@@ -882,7 +888,9 @@ extension RealSession {
             guard let ref = element.ref else { return AgentReply("Look again.", isError: true) }
             guard let date = DateParts(value) else { return AgentReply("Give the date or the time as \(DateParts.formats).", isError: true) }
             if let refusal = directRefusal(control.place, turn: turn) { return refusal }
-            if let problem = await setDate(date, in: ref.element, place: control.place, turn: turn) { return AgentReply(problem, isError: true) }
+            let problem = await setDate(date, in: ref.element, place: control.place, turn: turn)
+            if !turn.isInBatch { await returnFocus() }
+            if let problem { return AgentReply(problem, isError: true) }
             return await valueIsSet(element, to: value, place: control.place, call: call, turn: turn, settings: settings, readsAfter: readsAfter)
         default:
             guard let number = Double(value.replacingOccurrences(of: ",", with: ".")), let ref = element.ref else {
@@ -916,7 +924,9 @@ extension RealSession {
         let missing = parts.filter { ![.second, .halfOfDay].contains($0.part) && date.number(for: $0.part) == nil }
         guard missing.isEmpty else { return "This field wants more than that. Give it as \(DateParts.formats)." }
         for (part, element) in parts {
-            guard !turn.ended, !turn.isHeld, directRefusal(place, turn: turn) == nil, followWindow(pid: place.pid) == nil else { return "Stopped before all of it was typed: look again." }
+            guard !turn.ended, !turn.isHeld, directRefusal(place, turn: turn) == nil else { return "Stopped before all of it was typed: look again." }
+            // The digits go to the window with the focus: another one of this browser gives it up for a moment.
+            if followWindow(pid: place.pid) != nil, await !borrowFocus(pid: place.pid) { return "Stopped before all of it was typed: look again." }
             guard AXActions.focusPart(element) else { return "The field did not take the cursor." }
             try? await Task.sleep(for: .milliseconds(40))
             if part == .halfOfDay {
@@ -941,7 +951,10 @@ extension RealSession {
         turn.isInBatch = true
         let opened = await runStep(open, turn: turn, settings: settings, readsAfter: false)
         turn.isInBatch = wasInBatch
-        guard !opened.isError, let place = agentMemories.memory(of: call.session).place else { return opened }
+        guard !opened.isError, let place = agentMemories.memory(of: call.session).place else {
+            if !wasInBatch { await returnFocus() }
+            return opened
+        }
         let memory = agentMemories.memory(of: call.session), started = LiveClock.nowMs()
         var options: [Element] = []
         while LiveClock.nowMs() - started < 1200, !turn.ended {

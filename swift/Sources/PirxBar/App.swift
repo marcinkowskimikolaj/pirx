@@ -355,6 +355,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private func start(_ text: String, about picture: Data? = nil, isDue: Bool = false, isHelp: Bool = false) {
         // Pożyczony mózg miał zgodę tylko na tamto zadanie.
         if !isHelp { returnToOwnBrain() }
+        // An offer is about the task before.
+        model.offer = nil
         if let command = Everyday.parse(text) ?? (isDue ? Everyday.reminder(text) : nil) { return run(command, text) }
         model.state = .working(L("Czytam okno"))
         giveKeyboardBack()
@@ -494,8 +496,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             let started = Date()
             await withCheckedContinuation { done in
                 requestDone = { done.resume() }
-                returnToOwnBrain()
-            real.calibrate(place)
+                real.calibrate(place)
             }
             try? await Task.sleep(for: .milliseconds(200))
             print(String(format: "%.1f s | %@", Date().timeIntervalSince(started), place.name))
@@ -711,6 +712,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             model.state = .working(L("Poznaję: \(place.name)"))
             giveKeyboardBack()
             panel.show(typing: false)
+            returnToOwnBrain()
             real.calibrate(place)
         case .learn(let place): AppMaps.shared.decline(place)
         case .other(let kind, let work):

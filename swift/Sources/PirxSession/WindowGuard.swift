@@ -185,7 +185,7 @@ extension RealSession {
             tabs = AXActions.tabs(in: own)
         }
         AXUIElementGetPid(own.element, &app)
-        guard !tabs.isEmpty || bundleIdentifier(pid: app) == "com.apple.Safari" && pageHost(in: own) != nil else { return }
+        guard !tabs.isEmpty || bundleIdentifier(pid: app) == "com.apple.Safari" && pageHost(in: own).map({ host in withLock { openedHosts.contains(host) } }) == true else { return }
         if tabs.allSatisfy({ tab in ours.contains { $0.isSame(as: tab) } }) { AXActions.closeWindow(own) } else {
             for tab in tabs where ours.contains(where: { $0.isSame(as: tab) }) { AXActions.close(tab) }
         }

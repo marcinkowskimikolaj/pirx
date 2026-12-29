@@ -196,7 +196,10 @@ extension FileSearch {
     static func only(_ path: String) async -> String? {
         let full = (path as NSString).expandingTildeInPath, name = (full as NSString).lastPathComponent
         guard !FileManager.default.fileExists(atPath: full) else { return full }
-        let found = await reply(for: name).text.split(separator: "\n").compactMap { line in line.split(separator: " ", maxSplits: 1).last.map { $0.trimmingCharacters(in: .whitespaces) } }
+        let answer = await reply(for: name).text
+        // Cut short or not looked through everywhere: there may be another.
+        guard !answer.contains("\n[") else { return nil }
+        let found = answer.split(separator: "\n").compactMap { line in line.split(separator: " ", maxSplits: 1).last.map { $0.trimmingCharacters(in: .whitespaces) } }
             .filter { $0.hasPrefix("/") && ($0 as NSString).lastPathComponent.caseInsensitiveCompare(name) == .orderedSame }
         return found.count == 1 ? found[0] : nil
     }
