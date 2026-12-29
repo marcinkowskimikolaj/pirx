@@ -11,7 +11,7 @@
 curl -fsSL https://raw.githubusercontent.com/marcinkowskimikolaj/pirx/main/install.sh | bash
 ```
 
-macOS permissions, accounts, saved requests and settings stay. Running Claude Code and Codex sessions go on working: their link starts anew with the next session.
+macOS permissions, accounts, saved requests and settings stay. A Claude Code or Codex session that is using Pirx right then has that work cut off, so update when nothing is running.
 
 ## Before you remove Pirx
 

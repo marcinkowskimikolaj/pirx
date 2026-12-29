@@ -19,10 +19,10 @@ Polecenie, tekst okna na wierzchu, zaznaczony tekst i, gdy tekst nie wystarcza, 
 | Plik jest załączany tylko z własnych folderów człowieka: bez ukrytych plików, bez `Library`, bez całego folderu, a zapisywanie nigdy nie zastępuje pliku. Pirx pyta z pełną ścieżką, chyba że człowiek wybrał pracę bez pytań; niektóre strony wysyłają plik, gdy tylko zostanie wybrany | `PirxSession/FilePanel.swift`, `FileSearch.swift` |
 | Praca w tle zostaje we własnym oknie i karcie | `WindowGuard.swift` |
 | Aktualizacja musi mieć podpis zainstalowanej aplikacji i wersję, którą podaje jej wydanie | `PirxBar/Updater.swift` |
-| Skrypty: jedna aplikacja, bez powłoki, bez innych aplikacji, bez JavaScriptu; nieznane słowa najpierw pytają, chyba że sama aplikacja ma je na liście nazw rzeczy, a nie poleceń | `PirxSession/AppScript.swift` |
+| Skrypty: jedna aplikacja, bez powłoki, bez innych aplikacji, bez JavaScriptu; nieznane słowa najpierw pytają, chyba że sama aplikacja ma je na liście nazw rzeczy, a nie poleceń; każda zmiana poza Finderem i dokumentami też pyta | `PirxSession/AppScript.swift` |
 | Narzędzia przychodzą przez gniazdo, które może otworzyć tylko ten użytkownik, z żetonem działającego mózgu | `PirxSession/AgentLink.swift` |
 | Własny model: tylko HTTPS albo ten Mac, bez przekierowań, klucz w tym samym sejfie | `PirxSession/ApiBrain.swift` |
-| Inni agenci są domyślnie wyłączeni, tylko czytają albo pytają przy każdej aplikacji | `PirxSession/AgentTask.swift` |
+| Inni agenci są domyślnie wyłączeni; człowiek wybiera, czy tylko czytają, pytają, czy działają same | `PirxSession/AgentTask.swift` |
 
 ## Czego nie obiecuje
 

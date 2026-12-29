@@ -80,7 +80,8 @@ Wszystko w `~/Library/Application Support/Pirx/`:
 | `mapy.json` | mapy poznanych miejsc |
 | `wskazowki.json` | Twoje zasady dla miejsc i wskazówki, które Pirx zapisał po zadaniach |
 | `sejf.pirx` | konta, hasła i klucz własnego modelu, zaszyfrowane |
-| `glos.json` | program albo model mowy, który wybierzesz w zakładce Głos |
+| `glos.json` | programy do dyktowania dodane w zakładce Głos |
+| `custom-words.txt` | słowa, które dyktowanie słyszy źle |
 | `mowa/` | modele mowy |
 | `models/` | model Pirxa, gdy go pobierzesz |
 

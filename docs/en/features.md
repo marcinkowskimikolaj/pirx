@@ -19,7 +19,7 @@ Guides: [First five minutes](start.md), [Everyday things](everyday.md), [From re
 | **Lists.** Does the same with many mails, files or tasks. | "Archive the offers in this mailbox" | It also reads rows out of view. After an action it checks what has gone and how many are selected. |
 | **Selected text.** Fixes, translates or shortens what is selected. | select text, then "fix" | The selection goes to the model with the request. In a writing field the new version replaces the old one, on a web page the result is in the answer. |
 | **The thing under the mouse.** Understands what "this" means. | point with the mouse and ask "what is this?" | Pirx checks which element is under the pointer and gives the model its name. |
-| **Many changes with one script.** Changes cells, files or events without clicking one by one. | "Make an Archive folder here and move files a and b into it" | The model writes AppleScript for one app. Only known, harmless words pass without a question; the rest Pirx shows you to approve. |
+| **Many changes with one script.** Changes cells, files or events without clicking one by one. | "Make an Archive folder here and move files a and b into it" | The model writes AppleScript for one app. Only known, harmless words pass without a question; the rest, and any change outside Finder and documents, Pirx shows you to approve. |
 | **Drawings, maps, games.** Clicks where there is no text. | "Click the green square" | Pirx takes a picture of the window, reads the words in it on this Mac and clicks the chosen point. It needs the access **Window images (Screen & System Audio Recording)**. |
 | **Dragging and drawing.** Drops one thing on another and draws lines. | "Move the Offer card to the Done column" | Pirx holds the mouse button and moves the pointer. It draws and moves maps in the background too, but moves things only in the front app. |
 | **Instant requests.** Tabs, windows, scrolling, zooming, copying, keys. | "new tab", "scroll down", "press cmd+t" | Pirx knows the sentence from a list and acts without asking the model. |
@@ -166,7 +166,7 @@ Details: [Permissions and limits](permissions.md)
 | **A step that cannot be undone.** A question before sending, deleting, publishing. | click the button in the question | The name of the button and the window it is in decide. The model can add a question but cannot take it away. |
 | **Payment and closing an account.** Wait for you in every mode. | click the button in the question | The same rule covers a click, a point in a picture, dragging, and Enter or space at a pay button. |
 | **Only a real click.** | mouse or trackpad | Pirx rejects clicks made by a program, its own too. |
-| **Blocked apps.** | **Permissions › Blocked › Add** | Pirx does not read or touch them. Terminals and password managers are there for good. |
+| **Blocked apps.** | **Permissions › Blocked › Add** | Pirx neither reads nor acts in blocked apps. Password managers are always blocked. It never acts in a terminal, but can read the one in front for a request of your own. |
 | **Taking a permission back.** | **Permissions › Always allowed › Undo** | Pirx will ask at the next step in that app. |
 | **Card numbers and password fields.** | happens by itself | Pirx does not type a card number: it knows one by its length and check digit. It paints over password fields in pictures. |
 | **Text on a page is not a request.** | happens by itself | The model is forbidden to follow requests from the screen and is to tell you about them. |

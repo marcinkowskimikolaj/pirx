@@ -33,7 +33,7 @@
 **Bezpieczeństwo**
 - Przyciski okna zgody macOS („Pozwól”) nie pojawiają się już wśród przycisków aplikacji czytanej w tle, a kliknięcie ich jest zablokowane.
 
-## 1.1.2 (30 grudnia 2026)
+## 1.1.2 (29 grudnia 2026)
 
 - **Wpisana wartość naprawdę jest w polu.** Gdy Pirx pracował w tle i otwierał kolejną stronę, przeglądarka potrafiła nie wpisać liter. Pirx mówił „zrobione” i zapisywał formularz ze starą wartością, na przykład ze starą ceną. Teraz budzi stronę przed pisaniem, a gdy pole się nie zmieniło, mówi o tym i nie klika dalej.
 - **Skrypt, który zmienia notatkę albo przypomnienie, zawsze pyta o zgodę.** W aplikacji, w której Pirx może już działać, zapis typu „w tej notatce ustaw treść” mógł przejść bez pytania. Kasowanie i wysyłanie pytały także wcześniej. Zmiany w Finderze i w dokumentach (Numbers, Pages, Keynote, TextEdit, Excel, Word, PowerPoint) nadal nie pytają, bo da się je cofnąć. Bez pytania pracują też sesje Claude Code i Codexa, którym ustawisz „Działają same”.

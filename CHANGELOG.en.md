@@ -33,7 +33,7 @@
 **Security**
 - The buttons of a macOS permission window ("Allow") no longer appear among the buttons of an app read in the background, and clicking them is blocked.
 
-## 1.1.2 (30 December 2026)
+## 1.1.2 (29 December 2026)
 
 - **What was typed is really in the field.** When Pirx worked in the background and opened another page, the browser could ignore the letters. Pirx said "done" and saved the form with the old value, such as an old price. Now it wakes the page before it types, and when the field has not changed, it says so and does not click on.
 - **A script that changes a note or a reminder always asks first.** In an app where Pirx may already work, a script such as "in this note set the body" could go through without a question. Deleting and sending asked before as well. Changes in Finder and in documents (Numbers, Pages, Keynote, TextEdit, Excel, Word, PowerPoint) still do not ask, because they can be undone. Claude Code and Codex sessions set to "Don't ask" work without questions too.

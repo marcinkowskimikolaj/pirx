@@ -74,7 +74,8 @@ All in `~/Library/Application Support/Pirx/`:
 | `mapy.json` | maps of places Pirx has learned |
 | `wskazowki.json` | your rules for places and hints Pirx noted after tasks |
 | `sejf.pirx` | accounts, passwords and the key of your own model, encrypted |
-| `glos.json` | the dictation program or speech model you chose under Voice |
+| `glos.json` | dictation apps added under Voice |
+| `custom-words.txt` | words that dictation hears wrong |
 | `mowa/` | speech models |
 | `models/` | Pirx's model, once you download it |
 

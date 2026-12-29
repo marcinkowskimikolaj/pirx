@@ -11,7 +11,7 @@
 curl -fsSL https://raw.githubusercontent.com/marcinkowskimikolaj/pirx/main/install.sh | bash
 ```
 
-Zgody macOS, konta, zapisane polecenia i ustawienia zostają. Trwające sesje Claude Code i Codexa działają dalej: ich łącze uruchomi się na nowo przy następnej sesji.
+Zgody macOS, konta, zapisane polecenia i ustawienia zostają. Sesja Claude Code albo Codexa, która akurat używa Pirxa, przerwie tę pracę. Zaktualizuj więc, gdy nic nie robi.
 
 ## Zanim usuniesz Pirxa
 

@@ -15,7 +15,7 @@ flowchart TD
 
 | Module | Responsible for | Start at |
 |---|---|---|
-| `PirxBar` | everything you see and hear, in Polish | `App.swift` |
+| `PirxBar` | everything you see and hear, in Polish and English | `App.swift` |
 | `PirxSession` | one task from request to answer | `ClaudeTurn.swift`, `RealSession.swift` |
 | `PirxCore` | pure functions: window as text, permission rules, quick requests | `WindowText.swift`, `PolishWords.swift` |
 

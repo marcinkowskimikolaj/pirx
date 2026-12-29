@@ -19,7 +19,7 @@ The request, the text of the window in front, selected text and, when text is no
 | A file is attached only from the person's own folders: no hidden files, no `Library`, no whole folder, and saving never replaces a file. Pirx asks with the full path, unless the person chose to work without questions; some pages send a file as soon as it is chosen | `PirxSession/FilePanel.swift`, `FileSearch.swift` |
 | Work in the background stays in its own window and tab | `WindowGuard.swift` |
 | An update has to carry the signature of the installed app and the version its release names | `PirxBar/Updater.swift` |
-| Scripts: one app, no shell, no other apps, no JavaScript; unknown words ask first, unless the app itself lists them as names of things and not of commands | `PirxSession/AppScript.swift` |
+| Scripts: one app, no shell, no other apps, no JavaScript; unknown words ask first, unless the app itself lists them as names of things and not of commands; any change outside Finder and documents asks too | `PirxSession/AppScript.swift` |
 | Tools arrive over a socket only this user can open, with a token of the running brain | `PirxSession/AgentLink.swift` |
 | Own model: HTTPS or this Mac only, no redirects, key in the same vault | `PirxSession/ApiBrain.swift` |
 | Other agents are off by default; the person chooses Read only, Ask or Don't ask | `PirxSession/AgentTask.swift` |
