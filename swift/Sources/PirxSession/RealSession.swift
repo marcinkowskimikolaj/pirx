@@ -3638,7 +3638,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         default: return nil
         }
         let live = screenProbeOverride == nil && treeFileOverride == nil
-        if isSystemPromptShowing() {
+        if isSystemPromptShowing() || live && action.targetElement?.ref.map({ SystemPrompts.owns($0.element) }) == true {
             return "macOS is asking for a password or a permission. Answer that yourself, then ask again."
         }
         // A password field that says so is handled where it is recognized.

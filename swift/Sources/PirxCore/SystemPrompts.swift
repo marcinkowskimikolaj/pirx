@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import Carbon.HIToolbox
 import Foundation
 
@@ -31,6 +32,18 @@ public enum SystemPrompts {
     public static func owns(bundleId: String?, name: String?) -> Bool {
         bundleId.map { owners.contains($0.lowercased()) } == true
             || name.map { names.contains($0.lowercased()) } == true
+    }
+
+    /// True for a part of such a prompt. While one is open, macOS names it as the window with the focus of any app that
+    /// is asked, so its buttons would come up as controls of that app.
+    public static func owns(_ element: AXUIElement) -> Bool {
+        var pid: pid_t = 0
+        guard AXUIElementGetPid(element, &pid) == .success else { return false }
+        let app = NSRunningApplication(processIdentifier: pid)
+        if let id = app?.bundleIdentifier { return owns(bundleId: id, name: nil) }
+        // One that runs as another user is no running application here.
+        var name = [CChar](repeating: 0, count: 256)
+        return owns(bundleId: nil, name: app?.localizedName ?? (proc_name(pid, &name, UInt32(name.count)) > 0 ? String(cString: name) : nil))
     }
 
     /// True while a password or permission prompt of macOS is on screen.

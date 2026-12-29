@@ -9,7 +9,8 @@ public func pageHost(pid: pid_t) -> String? { workingWindow(of: pid).flatMap(pag
 public func focusedWindow(of pid: pid_t) -> AXRef? {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, axMessagingTimeout)
-    return (axCopyAttribute(app, "AXFocusedWindow").0.flatMap(axElement(of:)) ?? axCopyAttribute(app, "AXMainWindow").0.flatMap(axElement(of:))).map { AXRef($0) }
+    let named = ["AXFocusedWindow", "AXMainWindow"].lazy.compactMap { axCopyAttribute(app, $0).0.flatMap(axElement(of:)) }.first { !SystemPrompts.owns($0) }
+    return named.map { AXRef($0) }
 }
 
 private let kept = NSLock()
@@ -55,7 +56,7 @@ public func theirWindowCovers(_ point: CGPoint, pid: pid_t) -> Bool {
 public func windows(of pid: pid_t) -> [AXRef] {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, axMessagingTimeout)
-    return axCopyAttribute(app, "AXWindows").0.map(cfArrayElements)?.compactMap(axElement(of:)).map { AXRef($0) } ?? []
+    return axCopyAttribute(app, "AXWindows").0.map(cfArrayElements)?.compactMap(axElement(of:)).filter { !SystemPrompts.owns($0) }.map { AXRef($0) } ?? []
 }
 
 public func windowTitle(_ window: AXRef) -> String { cfToString(axCopyAttribute(window.element, "AXTitle").0) ?? "" }

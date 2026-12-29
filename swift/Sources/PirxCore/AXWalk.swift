@@ -371,7 +371,7 @@ public func openDialogText(pid: pid_t? = nil) -> String? {
     let isElsewhere = mine.map { mine in focusedWindow(of: pid).map { !$0.isSame(as: mine) } ?? false } ?? false
     var next = isElsewhere ? mine?.element : axCopyAttribute(app, "AXFocusedUIElement").0.flatMap(axElement(of:)) ?? mine?.element
     for _ in 0..<40 {
-        guard let element = next else { return nil }
+        guard let element = next, !SystemPrompts.owns(element) else { return nil }
         let role = cfToString(axCopyAttribute(element, "AXRole").0) ?? ""
         if dialogRoles.contains(role), let text = dialogText(element, role: role) { return text }
         if role == "AXWindow" {
@@ -592,14 +592,14 @@ public func liveTree(excludePid: Int32? = nil, frontPid: pid_t? = nil) throws ->
     var pidOfApp: pid_t = 0
     if AXUIElementGetPid(appRef, &pidOfApp) == .success { window = workingWindow(of: pidOfApp)?.element }
     let (windowValue, windowCode) = axCopyAttribute(appRef, "AXFocusedWindow")
-    if window == nil, windowCode == 0, let windowValue, let windowElement = axElement(of: windowValue) {
+    if window == nil, windowCode == 0, let windowValue, let windowElement = axElement(of: windowValue), !SystemPrompts.owns(windowElement) {
         window = windowElement
     }
     if window == nil {
         let (windowsValue, windowsCode) = axCopyAttribute(appRef, "AXWindows")
         if windowsCode == 0, let windowsValue {
             for child in cfArrayElements(windowsValue) {
-                if let el = axElement(of: child) { window = el; break }
+                if let el = axElement(of: child), !SystemPrompts.owns(el) { window = el; break }
             }
         }
     }
