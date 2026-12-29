@@ -247,6 +247,7 @@ extension RealSession {
         turn.steps.append(Step(title: title, status: .completed))
         if turn.ended { return ClaudeTurn.over }
         if let problem { return turn.additions == additions ? AgentReply(problem, isError: true) : ClaudeTurn.addedMeanwhile }
+        turn.forgetTries()
         // Its own window is gone, and what the app opens now comes from this step. Not while the person is in that app.
         if !isInFront(place.pid), let work = workWindow, work.under == nil, !AXActions.exists(work.ref) { workWindow = nil }
         return AgentReply("Done: \u{201C}\(file.lastPathComponent)\u{201D} \(saves ? "is saved there" : "is chosen"). `look` to see what \(place.app) made of it.")

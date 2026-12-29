@@ -161,6 +161,32 @@ final class ClaudeTurn: @unchecked Sendable {
         }
     }
 
+    /// Something came of it after all: the same button may be meant again, as for the next file.
+    func forgetTries() { lock.withLock { tried = [:] } }
+
+    private var acted = 0, unread = false
+    /// A step has changed something; `false`: the result was looked at.
+    func noteActed(_ hasActed: Bool = true) { lock.withLock { (acted, unread) = (acted + (hasActed ? 1 : 0), hasActed) } }
+    /// After long work nobody has looked at how it ended. Said once.
+    func endsUnread() -> Int? {
+        lock.withLock {
+            defer { unread = false }
+            return unread && acted >= Self.longWork ? acted : nil
+        }
+    }
+    static let longWork = 10
+
+    /// Whether the window says what it said when it was read last.
+    func isSame(_ listing: String) -> Bool {
+        // The words of the picture are read only now and then, and not the same each time.
+        func parts(_ lines: [Substring]) -> (ArraySlice<Substring>, ArraySlice<Substring>) {
+            let end = lines.firstIndex { $0.hasPrefix(PICTURE_WORDS) } ?? lines.endIndex
+            return (lines[..<end], lines[end...])
+        }
+        let (before, now) = (parts(lock.withLock { shown }), parts(listing.split(separator: "\n")))
+        return !before.0.isEmpty && before.0 == now.0 && (before.1.isEmpty || now.1.isEmpty || before.1 == now.1)
+    }
+
     private var held = false
     private var heldStep: AgentTask?
 
@@ -443,6 +469,13 @@ extension RealSession {
     func lookAround(_ call: AgentCall, settings: AgentSettings) async -> AgentReply {
         agentMemories.memory(of: call.session).namesTexts = true
         var reply = await answer(call, settings: settings)
+        // Not in the text of the window, but perhaps to be seen in it.
+        if !reply.isError, let find = call.find, reply.text.contains("Nothing in this window says"), let place = agentMemories.memory(of: call.session).place,
+            let words = await pictureText(pid: place.pid, app: place.app, memory: agentMemories.memory(of: call.session)) {
+            let wanted = plainBlanks(find).split(separator: " ").map(String.init)
+            let hits = words.split(separator: "\n").dropFirst().filter { line in wanted.allSatisfy { line.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil } }
+            if !hits.isEmpty { reply.text += "\nBut its picture does (click by id):\n" + hits.joined(separator: "\n") }
+        }
         let lines = reply.text.split(separator: "\n")
         let content = lines.drop { !$0.hasPrefix("Content (") }.dropFirst()
         guard !reply.isError, call.find == nil, call.all != true, content.count < 20 else { return reply }
@@ -591,6 +624,9 @@ extension RealSession {
         case .mail:
             return await readMail(call)
         case .done:
+            if let count = turn.endsUnread(), guest != nil, call.text?.isEmpty == false {
+                return AgentReply("Not finished yet: this took \(count) steps, and nothing was read since the last one. `look` (best with `find`) whether all of it is as the person asked. Then, or if you have checked it another way, call `done` again.", isError: true)
+            }
             if takesNotes, let learned = call.note, guest != nil, let app = agentMemories.memory(of: call.session).place.flatMap({ NSRunningApplication(processIdentifier: $0.pid) }),
                 let bundleId = app.bundleIdentifier, let name = app.localizedName, AppHints.mayLearn(from: bundleId) { AppHints.shared.add(learned, app: name, bundleId: bundleId) }
             // An interrupted call ends the copy as well, but not the work: then everything stays.
@@ -602,6 +638,7 @@ extension RealSession {
             // What was read is the window of the work from now on, before the person can turn to another one.
             if !reply.isError, let place = agentMemories.memory(of: call.session).place { followWindow(pid: place.pid) }
             if call.tool == .look, call.find == nil, !reply.isError { turn.noteShown(reply.text) }
+            if !reply.isError { turn.noteActed(false) }
             // Asked to work behind the front app: what it reads is where it works, and there is nothing to open.
             if turn.staysBehind, !reply.isError, liveScreenIsReal, let place = agentMemories.memory(of: call.session).place, call.app != nil {
                 turn.behind = isInFront(place.pid) ? nil : .init(pid: place.pid, name: place.app)
@@ -706,7 +743,10 @@ extension RealSession {
             if let screen = await readWindow(target) {
                 let listing = agentListing(app: place.app, window: nil, reading: screen.reading, find: nil, isLoading: false, notes: [], menuCommands: [], frame: nil, id: { _ in "" }, isWhole: true)
                 let isThere = plainBlanks(listing).range(of: plainBlanks(text), options: [.caseInsensitive, .diacriticInsensitive]) != nil
-                if isThere != wantsGone { return AgentReply("It is \(wantsGone ? "gone" : "there").") }
+                if isThere != wantsGone {
+                    turn.noteActed(false)
+                    return AgentReply("It is \(wantsGone ? "gone" : "there").")
+                }
                 if first == nil { first = listing }
                 if listing != last { (last, changedAt) = (listing, LiveClock.nowMs()) }
                 // Something else came instead, and nothing more happens.
@@ -947,6 +987,7 @@ extension RealSession {
             var reply = await withPlace(step.reply(), of: step)
             if turn.typedOtherwise { reply.text += "\nThe field does not say it exactly as you gave it: words may be missing or in another order. Compare before you go on." }
             if reply.isError { turn.failedAtMs = LiveClock.nowMs() } else {
+                turn.noteActed()
                 noteForRecipe(call, on: call.id.flatMap { memory.control($0.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")))?.element }, turn: turn, reply: reply)
             }
             if !reply.isError {
@@ -967,6 +1008,15 @@ extension RealSession {
                 }
             }
             BrainTrace.note("  odczyt okna, \(window.text.count) znaków", since: looked)
+            if !window.isError, step.main.shouldShow, turn.isSame(window.text) {
+                // A page can take a moment to answer.
+                try? await Task.sleep(for: .milliseconds(700))
+                window = await lookAround(look, settings: settings)
+                if !window.isError, turn.isSame(window.text) {
+                    if !reply.text.contains(NOTHING_CHANGED) { reply.text += "\n" + SAME_AS_BEFORE }
+                    return reply
+                }
+            }
             if !window.isError {
                 let news = turn.news(in: window.text, afterScroll: call.tool == .scroll)
                 if !news.isEmpty { reply.text += "\n" + news }
@@ -1057,6 +1107,21 @@ extension RealSession {
 extension AgentSocket {
     public static func ownURL() -> URL {
         copyFolder.appendingPathComponent("own.sock")
+    }
+}
+
+/// "Done" alone would say more than is known.
+let SAME_AS_BEFORE = "But the window says the same as before. Either the step did nothing, or what it does shows elsewhere or later: `wait` for it, or look at the place it is about, before you count on it."
+
+extension PlannedAction {
+    /// Whether something in the window should be different after it. The cursor, a copy and a selection do not show in its text.
+    var shouldShow: Bool {
+        switch self {
+        case .click(let element, _, _): !fieldRoles.contains(element.role)
+        case .clickPoint, .scroll, .type: true
+        case .press(let combo): ["return", "enter", "space", "escape", "delete"].contains(combo.key) || combo.modifiers.contains("command") && !["a", "c"].contains(combo.key) && combo.key.count == 1
+        default: false
+        }
     }
 }
 

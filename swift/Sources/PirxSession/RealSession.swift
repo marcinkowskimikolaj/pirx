@@ -2610,6 +2610,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         if event.type == .leftMouseDown { noteUserClick(at: event.location, active: active) }
         if event.type == .mouseMoved, !isDeliberateMovement(event) { return }
         pause(active, reason: "you took over", event: event)
+        // Work in the background comes to the front only by accident, as with a new window. Then nobody has taken over: it goes on by itself.
+        if opensBehind { goOnWhenIdle(active) }
     }
 
     /// Remember what the user clicks while they have control: the plan goes on
@@ -2720,7 +2722,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                     active.withLock({ $0.paused && !$0.cancelled.isSet && $0.executionGeneration == generation })
                 else { return }
                 let idle = LiveClock.nowMs() - self.withLock { self.lastPersonInputMs }
-                if idle >= self.agentMouseIdleMs, self.liveFrontAppMatches(expectedName: name, expectedPid: pid) {
+                if idle >= self.agentMouseIdleMs, self.opensBehind || self.liveFrontAppMatches(expectedName: name, expectedPid: pid) {
                     self.resumeLiveRequest()
                     return
                 }

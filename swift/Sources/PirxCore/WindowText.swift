@@ -78,15 +78,36 @@ public func readWindow(
     }
     let deadline = DispatchTime.now().uptimeNanoseconds + UInt64(budgetMs * 1_000_000)
     var length = 0
+    var aroundPage: Set<Int> = []
     /// With each element, the name of the control it is in.
     var pending: [(element: AXUIElement, inside: String, isBelow: Bool, isAround: Bool?)] = window.map { [($0, "", false, nil)] } ?? []
-    var aroundPage: Set<Int> = [], hasPage = false
+    /// Groups with a name of their own: how many parts are still to be read when all in them has been, and where they began.
+    var named: [(left: Int, name: String, first: Int, isAround: Bool)] = []
+    /// "Was 643 zł, now 578 zł" can stand in the name of a group alone, while the page hides the numbers it draws from every reader.
+    func endGroups() {
+        while let group = named.last, pending.count <= group.left {
+            named.removeLast()
+            let said = Set(items[group.first...].flatMap { item in
+                switch item {
+                case .text(let text, _): words(text)
+                case .control(let element, let value): words(element.label) + words(value ?? "")
+                }
+            })
+            guard !Set(words(group.name)).isSubset(of: said) else { continue }
+            if group.isAround { aroundPage.insert(items.count) }
+            items.append(.text(group.name))
+            length += group.name.count + 1
+        }
+    }
+    var hasPage = false
     while let (element, inside, wasBelow, wasAround) = pending.popLast() {
         guard length < limit, DispatchTime.now().uptimeNanoseconds < deadline else {
             isPartial = true
             break
         }
-        let attrs = axCopyAttributes(element, ["AXRole", "AXSubrole", "AXValue", "AXVisibleRows", "AXChildren", "AXPosition", "AXSize"])
+        // Itself taken out already: a group is over when no more than what was there before it is left.
+        defer { endGroups() }
+        let attrs = axCopyAttributes(element, ["AXRole", "AXSubrole", "AXValue", "AXVisibleRows", "AXChildren", "AXPosition", "AXSize", "AXDescription"])
         let role = cfToString(attrs["AXRole"]) ?? ""
         if role == "AXRow" { rowStarts.insert(items.count) }
         if role == "AXWebArea" { hasPage = true }
@@ -139,6 +160,9 @@ public func readWindow(
             length += text.count + 1
         }
         if secure || isField || role == "AXStaticText" { continue }
+        if index == nil, let own = cfToString(attrs["AXDescription"]).map(cleanLabel), own.count > 1, !inside.contains(own), namesItself(role, subrole: cfToString(attrs["AXSubrole"]), own) {
+            named.append((pending.count, own, items.count, isAround != false))
+        }
         // Of a long list only what shows, and that there is more.
         var children = attrs["AXVisibleRows"].map(cfArrayElements).flatMap { $0.isEmpty ? nil : $0 }
             ?? attrs["AXChildren"].map(cfArrayElements) ?? []
@@ -155,6 +179,16 @@ public func readWindow(
     var reading = WindowReading(items: items, isPartial: isPartial, rowStarts: rowStarts)
     if hasPage, isBrowserApp(NSRunningApplication(processIdentifier: pid)?.localizedName) { reading.aroundPage = aroundPage }
     return reading
+}
+
+/// A group that has a name for what it shows. The parts of a page have names too, but those say only what the part is for; of
+/// pictures those with a number: a rating, a price.
+private func namesItself(_ role: String, subrole: String?, _ name: String) -> Bool {
+    switch role {
+    case "AXGroup": subrole == "AXApplicationGroup" || subrole == nil && name.contains(where: \.isNumber)
+    case "AXImage": name.count <= 80 && name.contains(where: \.isNumber) && !name.contains { "./_".contains($0) && name.hasSuffix("g") }
+    default: false
+    }
 }
 
 /// The window `readWindow` reads. The first one in the window list can be a

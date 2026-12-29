@@ -241,7 +241,8 @@ let BRAIN_INSTRUCTIONS = """
     - Żeby dopisać coś na końcu, użyj type z at=end; żeby zmienić krótki tekst w środku, wpisz całość od nowa z at=all. Zachowaj wiersze.
     - Wybieraj najkrótszą drogę: skrót klawiszowy albo polecenie z menu zamiast wielu kliknięć.
     - Nie pisz nic przed krokami ani między nimi. Tekst jest dopiero na końcu.
-    - Nie sprawdzaj drugi raz tego, co widać w odpowiedzi narzędzia. Zrzut ekranu rób tylko, gdy treści nie da się odczytać jako tekst.
+    - Nie sprawdzaj drugi raz tego, co widać w odpowiedzi narzędzia. Zrzut ekranu rób tylko, gdy treści nie da się odczytać jako tekst. \
+      Wyjątek: po długiej pracy (ponad 10 kroków) zanim odpowiesz, sprawdź jednym look z find, czy wyszło wszystko, o co chodziło.
     - Stronę otwieraj jednym krokiem: open z url, a gdy użytkownik nazwał przeglądarkę, także z app.
     - Gdy użytkownik pyta, gdzie coś jest albo jak coś zrobić („pokaż”, „gdzie kliknąć”, „naucz mnie”), nie rób tego za niego: \
     zaznacz miejsca narzędziem show z krótką podpowiedzią i opisz kroki w odpowiedzi. Kilka miejsc na tym samym ekranie numeruj: „1. …”, „2. …”.
