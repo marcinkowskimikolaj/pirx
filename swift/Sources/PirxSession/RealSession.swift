@@ -616,6 +616,10 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     var movedFrom: CGPoint?
     /// The same, until the address is in it.
     var justOpened: AXRef?
+    /// The tab that showed in it before the address came.
+    var tabBefore: AXRef?
+    /// The window of the person that lost the focus of its app for a step.
+    var borrowedFrom: (pid: Int32, theirs: AXRef)?
     /// The tabs the work has read or opened: after one is closed it may go on in another of them.
     var workTabs: [AXRef] = []
     /// The app whose window of the work is gone.
@@ -3696,6 +3700,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         if let settings { await waitForPage(after: settings) }
         poster?.aim(at: nil)
         await returnMouse(active)
+        if active.claude?.isInBatch != true { await returnFocus() }
         return result
     }
 
@@ -3793,6 +3798,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             }
             guard await borrowMouse(active, while: goesOn) else { return .interrupted }
             if active.isGuided, liveAX, !AXActions.isInView(element, pid: pid_t(pid)) { return Self.outOfView }
+            if theirs != nil { _ = await borrowFocus(pid: pid) }
             if let refusal = coveredRefusal(point, pid: pid, element: element, agent: active.agent) { return refusal }
             guard input.click(at: point, atOnce: active.isGuided, while: goesOn) else { return .interrupted }
             return LivePostResult(ok: true, message: "clicked")
@@ -3815,6 +3821,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 }
             }
             guard await borrowMouse(active, while: goesOn) else { return .interrupted }
+            if theirs != nil { _ = await borrowFocus(pid: pid) }
             if let refusal = coveredRefusal(point, pid: pid, element: nil, agent: active.agent) { return refusal }
             guard input.click(at: point, atOnce: active.isGuided, while: goesOn) else { return .interrupted }
             return LivePostResult(ok: true, message: "clicked")
@@ -3846,7 +3853,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 }
                 return LivePostResult(ok: closed, message: closed ? "closed the tab" : "the tab is still there: it may ask whether to leave the page, `look`")
             }
-            if let theirs { return LivePostResult(ok: false, message: theirs.refusal) }
+            if let theirs, await !borrowFocus(pid: pid) { return LivePostResult(ok: false, message: theirs.refusal) }
             if let behind = behindApp, liveAX {
                 if let command = PirxCore.menuCommand(for: combo, pid: behind.pid), AXActions.choose(command) {
                     return LivePostResult(ok: true, message: "pressed")
@@ -3869,7 +3876,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             /// The Return after it goes to the field that has the focus.
             let submits = forAgent && active.withLock { $0.planIndex + 1 < $0.plan.count }
             if inserted, !submits { return LivePostResult(ok: true, message: "typed") }
-            if let theirs { return LivePostResult(ok: false, message: theirs.refusal) }
+            if let theirs, await !borrowFocus(pid: pid) { return LivePostResult(ok: false, message: theirs.refusal) }
             // A click would undo what `select` has just marked in a line of a document.
             // Selected text in the field stays selected without a click, and
             // typing replaces it.
@@ -3887,21 +3894,45 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             }
             if inserted { return LivePostResult(ok: true, message: "typed") }
             guard goesOn() else { return .interrupted }
-            let lines = text.components(separatedBy: "\n")
             let before = active.isGuided && liveAX ? AXActions.focusedText(or: into, pid: behindApp?.pid) : nil
-            if active.isGuided, lines.count > 1, liveAX,
-                PirxCore.breaksLinesSoftly(appName: active.withLock { $0.expectedAppName }, focused: focusedForSteps) {
-                for (index, line) in lines.enumerated() {
-                    guard goesOn() else { return .interrupted }
+            let isSoft = active.isGuided && text.contains("\n") && liveAX
+                && PirxCore.breaksLinesSoftly(appName: active.withLock { $0.expectedAppName }, focused: focusedForSteps)
+            func post(_ text: String) {
+                for (index, line) in (isSoft ? text.components(separatedBy: "\n") : [text]).enumerated() {
+                    guard goesOn() else { return }
                     if index > 0 { input.press(KeyCombo(modifiers: ["shift"], key: "return")) }
                     input.postText(line)
                 }
-            } else {
-                input.postText(text)
             }
+            post(text)
+            guard goesOn() else { return .interrupted }
             // "Typed" must not be said of words that are not there.
-            if let before, await !AXActions.arrived(text, in: into, before: before, pid: behindApp?.pid) {
-                return LivePostResult(ok: false, message: "only a part of the text arrived in the field: look before going on")
+            if let before {
+                var arrival = await AXActions.arrived(text, in: into, before: before, pid: behindApp?.pid)
+                // Some editors put the cursor back where it was a moment ago, or are not awake yet and drop words. With
+                // nothing else in the field it is typed once more, each piece after the one before has arrived.
+                let hadNothing = !before.contains { !$0.isWhitespace } || active.withLock { request in
+                    guard request.plan.indices.contains(request.planIndex - 1), case .press(let combo) = request.plan[request.planIndex - 1] else { return false }
+                    return combo.keys == "cmd+a"
+                }
+                if arrival != .whole, hadNothing, let into, goesOn(), Behind.moveCursor(selectingAll: true, in: into.ref, pid: behindApp?.pid ?? pid, seconds: 1) {
+                    input.press(KeyCombo(modifiers: [], key: "delete"))
+                    try? await Task.sleep(for: .milliseconds(200))
+                    var typed = ""
+                    for piece in text.chunkedForUnicodeEvents() {
+                        guard goesOn() else { return .interrupted }
+                        post(piece)
+                        typed += piece
+                        for _ in 0..<60 where AXActions.focusedText(or: into, pid: behindApp?.pid).map({ AXActions.stands(typed, in: $0) }) == .some(.part) { try? await Task.sleep(for: .milliseconds(25)) }
+                    }
+                    arrival = await AXActions.arrived(text, in: into, before: "", pid: behindApp?.pid)
+                }
+                switch arrival {
+                case .whole: break
+                case .part: return LivePostResult(ok: false, message: "only a part of the text arrived in the field: look before going on")
+                // A mention or a list can be made of it, and that is no failure.
+                case .changed: runningClaudeTurn?.typedOtherwise = true
+                }
             }
             return LivePostResult(ok: true, message: "typed")
         case .scroll(let direction, let amount, let at):
@@ -3922,6 +3953,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 }
             }
             // Without a point the scroll goes to where the mouse is.
+            if theirs != nil { _ = await borrowFocus(pid: pid) }
             if active.isGuided, let place = point ?? CGEvent(source: nil)?.location,
                 let refusal = coveredRefusal(place, pid: pid, element: at, agent: active.agent, to: "scroll") {
                 return refusal
@@ -4072,10 +4104,10 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             return false
         }
         var keeper: Task<Void, Never>?
-        if opensBehind, let running = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL == app }), isInFront(running.processIdentifier) || focusedWindow(of: running.processIdentifier).flatMap(windowNumber).map(Behind.isCovered) == true
+        if opensBehind, let running = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL == app }), guest != nil || isInFront(running.processIdentifier) || focusedWindow(of: running.processIdentifier).flatMap(windowNumber).map(Behind.isCovered) == true
             || workWindow?.pid == running.processIdentifier && followWindow(pid: running.processIdentifier) != nil {
             keeper = keepBehind(running.processIdentifier)
-            _ = await openOwnWindow(pid: running.processIdentifier)
+            if await !useOwnWindow(pid: running.processIdentifier) { _ = await openOwnWindow(pid: running.processIdentifier) }
         }
         defer { keeper?.cancel() }
         let configuration = NSWorkspace.OpenConfiguration()

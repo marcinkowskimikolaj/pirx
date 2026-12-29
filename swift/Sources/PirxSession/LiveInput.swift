@@ -322,7 +322,7 @@ public final class CGEventPoster: InputPosting, @unchecked Sendable {
 extension String {
     /// UTF-16-safe chunks (one grapheme per chunk; CGEvents carry up to 20
     /// UTF-16 units and chunking keeps the unicode payload valid).
-    fileprivate func chunkedForUnicodeEvents() -> [String] {
+    func chunkedForUnicodeEvents() -> [String] {
         var chunks: [String] = []
         var current = ""
         var units = 0

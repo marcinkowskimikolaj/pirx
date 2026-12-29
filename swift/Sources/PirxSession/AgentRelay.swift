@@ -201,7 +201,7 @@ public final class AgentRelay: @unchecked Sendable {
         How to work:
         - `open` an app or a url, or `look` with `app` at one that runs. Every reply says what changed; look again only when you need more, best with `find`.
         - Two or more steps you already know go in one `steps` call. Switches, lists, sliders and fields: `set`.
-        - Web pages: each `open` with a `url` is a new tab. Close the ones you opened with `press` "cmd+w" as soon as you have what you need. For an \
+        - Web pages: each `open` with a `url` is a new tab in a window of your own. `done` closes them all; with many, close one with `press` "cmd+w" as soon as you have what you need. For an \
         address use `open`, not the address bar.
         - A pane of System Settings: `open` with `url` "x-apple.systempreferences:com.apple.Trackpad-Settings.extension"; each pane has such an id. Or \
         click it in the sidebar, which shows more rows when scrolled with the `id` of one.
@@ -258,8 +258,9 @@ public final class AgentRelay: @unchecked Sendable {
             ],
             [
                 "name": "done", "title": "Finish with Pirx",
-                "description": "Call it when this piece of work is finished. The person sees `text` in Pirx for a moment.",
+                "description": "Call it when this piece of work is finished. The person sees `text` in Pirx for a moment. Closes the web pages you opened.",
                 "inputSchema": ["type": "object", "properties": ["text": ["type": "string", "description": "One short sentence in the person's language: what is different now."],
+                    "keep_open": ["type": "boolean", "description": "True when the person still needs a page you opened: they asked to see it, or it holds a draft."],
                     "note": ["type": "string", "description": "Only after a detour: one sentence, up to 200 characters, on how to do it faster in this app next time, such as a menu command, a shortcut or a way that works. No names, addresses or contents."]], "additionalProperties": false],
                 "annotations": reads,
             ],
@@ -531,6 +532,7 @@ public final class AgentRelay: @unchecked Sendable {
         if call.to?.isEmpty == true { call.to = nil }
         call.name = arguments["name"] as? String
         call.goesOn = arguments["goes_on"] as? Bool
+        call.keepOpen = arguments["keep_open"] as? Bool
         call.file = (arguments["file"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         call.value = arguments["value"] as? String ?? (arguments["value"] as? NSNumber)?.stringValue
         guard let parts = arguments["steps"] as? [[String: Any]] else { return }
@@ -645,7 +647,7 @@ public final class AgentRelay: @unchecked Sendable {
         // Cancelled by the session. A look leaves everything as it was; a step that is broken off ends the work of its
         // copy, and the next call gets a new one.
         if connection.isCancelled {
-            if ![.look, .screenshot, .files, .wait].contains(call.tool) { leave() }
+            if ![.look, .screenshot, .files, .wait].contains(call.tool) { leave(isCancelled: true) }
             return nil
         }
         // Its place can be taken by the copy of another session, which knows only its own.
@@ -714,10 +716,12 @@ public final class AgentRelay: @unchecked Sendable {
     }
 
     /// The session in the terminal has ended.
-    private func leave() {
+    private func leave(isCancelled: Bool = false) {
         guard let host else { return }
         forgetCopy()
-        _ = AgentConnection().send(AgentCall(tool: .done, client: client, session: session), to: host)
+        var done = AgentCall(tool: .done, client: client, session: session)
+        done.keepOpen = isCancelled
+        _ = AgentConnection().send(done, to: host)
     }
 
     /// A cancelled request gets no answer.

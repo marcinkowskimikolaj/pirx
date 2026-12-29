@@ -135,7 +135,11 @@ enum Behind {
         if set(CFRange(location: selectingAll ? 0 : length, length: selectingAll ? length : 0), in: field) { return true }
         // Chrome counts the line breaks of an editor its own way: what is marked says whether that is all, and where the end is.
         let words = text.filter { !$0.isWhitespace }, breaks = max(1, text.count { $0.isNewline })
-        guard !words.isEmpty else { return false }
+        // Only line breaks: no old text can get mixed up with the new one, and an editor of a page often marks none of them.
+        guard !words.isEmpty else {
+            _ = mark(CFRange(location: 0, length: length), in: field)
+            return true
+        }
         for extra in [0, breaks, -breaks] {
             guard let got = mark(CFRange(location: 0, length: length + extra), in: field) else { continue }
             var marked: CFTypeRef?

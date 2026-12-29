@@ -171,6 +171,8 @@ extension RealSession {
         }
         // The person is to see all of it.
         putWindowBack()
+        // It is theirs from now on, and is not closed with the work.
+        withLock { openedWindow = nil }
         let how = NSWorkspace.OpenConfiguration()
         how.activates = true
         let opened = try? await NSWorkspace.shared.openApplication(at: url, configuration: how)

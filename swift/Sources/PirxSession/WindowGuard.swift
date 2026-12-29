@@ -88,7 +88,9 @@ extension RealSession {
         if let tab = work.tab, !AXActions.isShown(tab) {
             // After its own tab is closed the browser shows the one next to it: often the person's.
             let shows = AXActions.shownTab(in: now), isKnown = shows.map { shows in withLock { workTabs.contains { $0.isSame(as: shows) } } } ?? false
-            guard isOurs, AXActions.exists(tab) || isKnown else { return .tab(windowTitle(now)) }
+            // In the window Pirx has opened, a tab of the work is one whoever turned to it.
+            let isOwn = withLock { openedWindow }.map(work.ref.isSame) == true
+            guard isKnown && isOwn || isOurs && (AXActions.exists(tab) || isKnown) else { return .tab(windowTitle(now)) }
             stay(in: now, pid: pid)
         }
         return nil
@@ -105,12 +107,66 @@ extension RealSession {
             if let new = focusedWindow(of: pid), !new.isSame(as: theirs) {
                 workWindow = WorkWindow(pid: pid, ref: new, tab: nil)
                 putWindowBack()
-                withLock { (windowToGiveBack, openedWindow, justOpened) = (theirs, new, new) }
+                withLock { (windowToGiveBack, openedWindow, justOpened, tabBefore) = (theirs, new, new, nil) }
                 return true
             }
             try? await Task.sleep(for: .milliseconds(50))
         }
         return false
+    }
+
+    /// The next address goes into the window that was opened for the work before: all of a session is in one place.
+    func useOwnWindow(pid: Int32) async -> Bool {
+        guard let own = withLock({ openedWindow }), AXActions.exists(own), workWindow?.pid ?? pid == pid else { return false }
+        let theirs = focusedWindow(of: pid)
+        guard await makeMain(own, pid: pid) else { return false }
+        workWindow = WorkWindow(pid: pid, ref: own, tab: nil)
+        withLock { (windowToGiveBack, justOpened, tabBefore) = (theirs.flatMap { $0.isSame(as: own) ? nil : $0 }, own, AXActions.shownTab(in: own)) }
+        return true
+    }
+
+    /// The window of the app that gets its keys from now on.
+    private func makeMain(_ window: AXRef, pid: Int32) async -> Bool {
+        for _ in 0..<12 {
+            if focusedWindow(of: pid)?.isSame(as: window) == true { return true }
+            AXUIElementSetAttributeValue(window.element, kAXMainAttribute as CFString, kCFBooleanTrue)
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+        return false
+    }
+
+    /// Keys and a real click need the window of the work to be the one with the focus. While the person is in another app
+    /// that costs them nothing. In the same app it comes up for a moment, and only once they have let go of the Mac.
+    /// False: it is not to be had now.
+    func borrowFocus(pid: Int32) async -> Bool {
+        guard let work = workWindow, work.pid == pid, AXActions.exists(work.ref), let theirs = focusedWindow(of: pid) else { return false }
+        if theirs.isSame(as: work.ref) { return true }
+        let isFront = isInFront(pid)
+        if isFront, LiveClock.nowMs() - lastPersonInput < 4000 { return false }
+        guard await makeMain(work.ref, pid: pid) else { return false }
+        if isFront { AXUIElementPerformAction(work.ref.element, kAXRaiseAction as CFString) }
+        withLock { if borrowedFrom == nil { borrowedFrom = (pid, theirs) } }
+        return true
+    }
+
+    /// After the step: what the person had there has the focus again. Not when the step itself has led to another window.
+    func returnFocus() async {
+        guard let (pid, theirs) = withLock({ defer { borrowedFrom = nil }; return borrowedFrom }) else { return }
+        // The app takes in the last key first.
+        try? await Task.sleep(for: .milliseconds(150))
+        guard let work = workWindow, focusedWindow(of: pid)?.isSame(as: work.ref) == true, AXActions.exists(theirs) else { return }
+        if isInFront(pid) { AXUIElementPerformAction(theirs.element, kAXRaiseAction as CFString) }
+        AXUIElementSetAttributeValue(theirs.element, kAXMainAttribute as CFString, kCFBooleanTrue)
+    }
+
+    /// The session is done: its window goes, with every tab it opened there. What the person has added to it stays.
+    func closeOwnWindow() async {
+        guard let own = withLock({ defer { openedWindow = nil }; return openedWindow }), AXActions.exists(own) else { return }
+        let ours = withLock { workTabs }, tabs = AXActions.tabs(in: own)
+        if tabs.allSatisfy({ tab in ours.contains { $0.isSame(as: tab) } }) { AXActions.closeWindow(own) } else {
+            for tab in tabs where ours.contains(where: { $0.isSame(as: tab) }) { AXActions.close(tab) }
+        }
+        for _ in 0..<20 where AXActions.exists(own) { try? await Task.sleep(for: .milliseconds(50)) }
     }
 
     /// Chrome comes forward with a new window, whoever is in front. Until this is cancelled, the person's app is put back at once.
@@ -135,7 +191,8 @@ extension RealSession {
     /// Once the address has reached the new window, and before anything else: what the person types meanwhile would land there.
     func giveWindowBack(pid: Int32) async {
         guard let theirs = withLock({ defer { windowToGiveBack = nil }; return windowToGiveBack }), let new = withLock({ justOpened }) else { return }
-        for _ in 0..<12 where pageHost(in: new) == nil { try? await Task.sleep(for: .milliseconds(80)) }
+        let before = withLock { tabBefore }
+        for _ in 0..<12 where pageHost(in: new) == nil || before.map({ before in AXActions.shownTab(in: new)?.isSame(as: before) ?? true }) == true { try? await Task.sleep(for: .milliseconds(80)) }
         // In another app they would come up over what the person works in.
         if isInFront(pid) { AXUIElementPerformAction(theirs.element, kAXRaiseAction as CFString) }
         AXUIElementSetAttributeValue(theirs.element, kAXMainAttribute as CFString, kCFBooleanTrue)

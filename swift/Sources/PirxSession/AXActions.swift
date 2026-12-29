@@ -71,6 +71,18 @@ public enum AXActions {
         return nil
     }
 
+    /// The tabs of a window of a browser. None when it has only one page and shows no bar for them, as in Safari.
+    static func tabs(in window: AXRef) -> [AXRef] {
+        guard let shown = shownTab(in: window), let bar = read(shown.element, kAXParentAttribute as String), CFGetTypeID(bar) == AXUIElementGetTypeID() else { return [] }
+        return children(unsafeDowncast(bar, to: AXUIElement.self)).filter { read($0, kAXRoleAttribute as String) as? String == "AXRadioButton" }.map { AXRef($0) }
+    }
+    /// By its own button, whether it shows or not.
+    static func close(_ tab: AXRef) {
+        if let close = tabCloser(tab.element) { AXUIElementPerformAction(tab.element, close as CFString) } else if let button = children(tab.element).last(where: { read($0, kAXRoleAttribute as String) as? String == "AXButton" }) {
+            AXUIElementPerformAction(button, kAXPressAction as CFString)
+        }
+    }
+
     static func closeWindow(_ window: AXRef) {
         guard let button = read(window.element, kAXCloseButtonAttribute as String), CFGetTypeID(button) == AXUIElementGetTypeID() else { return }
         AXUIElementPerformAction(button as! AXUIElement, kAXPressAction as CFString)
@@ -382,28 +394,32 @@ public enum AXActions {
         return (value as! AXUIElement)
     }
 
-    /// Whether the end of `text` stands in the field. A field that did not change
-    /// at all says nothing: some editors keep their text elsewhere.
-    static func arrived(_ text: String, in field: Element? = nil, before: String, pid: pid_t? = nil) async -> Bool {
+    enum Arrival: Equatable { case whole, changed, part }
+
+    /// What became of `text` in the field: all of it in one piece, all but in another form or order, or only a part. A field
+    /// that did not change at all says nothing: some editors keep their text elsewhere.
+    static func arrived(_ text: String, in field: Element? = nil, before: String, pid: pid_t? = nil) async -> Arrival {
         var now = before, unchanged = 0
+        // Typed over the same words, they stand there before the first letter has arrived.
+        let stoodThere = stands(text, in: before) != .part
         // A long text comes in for seconds in a slow page: as long as it grows, it is still coming.
         for _ in 0..<600 {
-            guard let next = focusedText(or: field, pid: pid) else { return true }
-            if holds(text, in: next) { return true }
+            guard let next = focusedText(or: field, pid: pid) else { return .whole }
+            if next != before || !stoodThere, stands(text, in: next) == .whole { return .whole }
             unchanged = next == now ? unchanged + 1 : 0
             now = next
             // Chrome tells of a change in a busy page more than a second later.
-            if unchanged >= (now == before ? 40 : 100) { break }
+            if unchanged >= (now == before || stands(text, in: now) == .changed ? 40 : 100) { break }
             try? await Task.sleep(for: .milliseconds(25))
         }
-        return now == before
+        return now == before ? .whole : stands(text, in: now)
     }
 
     /// By letters and digits: a field may add spaces or curl the quotes.
-    static func holds(_ text: String, in field: String) -> Bool {
+    static func stands(_ text: String, in field: String) -> Arrival {
         func plain(_ text: String) -> String { String(text.lowercased().filter { $0.isLetter || $0.isNumber }) }
-        let end = plain(text).suffix(12)
-        return end.isEmpty || plain(field).contains(end)
+        let wanted = plain(text), there = plain(field)
+        return wanted.isEmpty || there.contains(wanted) ? .whole : there.contains(wanted.suffix(12)) ? .changed : .part
     }
 
     /// Give a slider or stepper a number, and see that it took it.

@@ -55,6 +55,8 @@ public struct AgentCall: Codable, Sendable, Equatable {
     public var all: Bool?
     /// For `watch`: the request says what to do when it happens.
     public var goesOn: Bool?
+    /// For `done`: the pages that were opened stay for the person.
+    public var keepOpen: Bool?
     /// The model says itself that this cannot be taken back. It can only add a question.
     public var risky: Bool?
     /// Drop it on this control instead of drawing lines.

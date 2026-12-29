@@ -99,6 +99,12 @@ final class ClaudeTurn: @unchecked Sendable {
             lock.withLock { (lastTouched, lastAround) = (newValue, around ?? lastAround) }
         }
     }
+    /// What was typed last does not stand in its field as it was given.
+    var typedOtherwise: Bool {
+        get { lock.withLock { otherwise } }
+        set { lock.withLock { otherwise = newValue } }
+    }
+    private var otherwise = false
     /// The document it is a line of: that stays when the line goes.
     var around: AXUIElement? { lock.withLock { lastAround } }
     private var lastTouched: Element?
@@ -587,6 +593,8 @@ extension RealSession {
         case .done:
             if takesNotes, let learned = call.note, guest != nil, let app = agentMemories.memory(of: call.session).place.flatMap({ NSRunningApplication(processIdentifier: $0.pid) }),
                 let bundleId = app.bundleIdentifier, let name = app.localizedName, AppHints.mayLearn(from: bundleId) { AppHints.shared.add(learned, app: name, bundleId: bundleId) }
+            // An interrupted call ends the copy as well, but not the work: then everything stays.
+            if guest != nil, call.keepOpen != true { await closeOwnWindow() }
             guest?.finish(call.text ?? "")
             return AgentReply("Done.")
         case .look, .screenshot:
@@ -935,7 +943,9 @@ extension RealSession {
             turn.workedIn = step.target.pid
             guard turn.additions == additions else { return ClaudeTurn.addedMeanwhile }
             turn.put(.step(step))
+            turn.typedOtherwise = false
             var reply = await withPlace(step.reply(), of: step)
+            if turn.typedOtherwise { reply.text += "\nThe field does not say it exactly as you gave it: words may be missing or in another order. Compare before you go on." }
             if reply.isError { turn.failedAtMs = LiveClock.nowMs() } else {
                 noteForRecipe(call, on: call.id.flatMap { memory.control($0.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")))?.element }, turn: turn, reply: reply)
             }
