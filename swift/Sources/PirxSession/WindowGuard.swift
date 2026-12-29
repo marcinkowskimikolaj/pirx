@@ -116,6 +116,13 @@ extension RealSession {
         return false
     }
 
+    /// A new window of Safari has an empty tab of its own, and the page goes into a second one. All that is in there at first is Pirx's.
+    func ownWholeNewWindow() {
+        guard let own = withLock({ tabBefore == nil ? justOpened : nil }), withLock({ openedWindow })?.isSame(as: own) == true else { return }
+        let tabs = AXActions.tabs(in: own)
+        withLock { workTabs += tabs.filter { tab in !workTabs.contains { $0.isSame(as: tab) } } }
+    }
+
     /// The next address goes into the window that was opened for the work before: all of a session is in one place.
     func useOwnWindow(pid: Int32) async -> Bool {
         guard let own = withLock({ openedWindow }), AXActions.exists(own), workWindow?.pid ?? pid == pid else { return false }

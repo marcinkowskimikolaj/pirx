@@ -146,6 +146,9 @@ public final class CGEventPoster: InputPosting, @unchecked Sendable {
     private var aimed: pid_t?
     /// The window there that was told it has the keyboard.
     private var woken: (pid: pid_t, window: Int)?
+    /// It may have forgotten since: it is told again before the next event.
+    private var isStale = false
+    func tellAgain() { lock.withLock { isStale = true } }
 
     public init() {
         source = CGEventSource(stateID: .privateState)
@@ -155,11 +158,11 @@ public final class CGEventPoster: InputPosting, @unchecked Sendable {
     func aim(at pid: pid_t?) {
         lock.withLock { aimed = pid }
         guard let pid, let window = Behind.window(of: pid)?.id else { return }
-        let old = lock.withLock { () -> (pid: pid_t, window: Int)? in
-            defer { woken = (pid, window) }
-            return woken
+        let (old, stale) = lock.withLock { () -> ((pid: pid_t, window: Int)?, Bool) in
+            defer { (woken, isStale) = ((pid, window), false) }
+            return (woken, isStale)
         }
-        guard old?.pid != pid || old?.window != window else { return }
+        guard stale || old?.pid != pid || old?.window != window else { return }
         if let old, old.pid != pid { Behind.setKeyboard(false, window: old.window, of: old.pid) }
         Behind.setKeyboard(true, window: window, of: pid)
         // The app hears of it on its own time.

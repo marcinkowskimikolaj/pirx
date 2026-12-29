@@ -132,7 +132,7 @@ enum AppScript {
             return .refused("`whose` over a whole folder freezes Finder. Find the file with the `files` tool, then use its folder and exact name.")
         }
         // "set body to" inside of `tell` changes the app: a property is no name of the script's own, however plain the word.
-        let sets = words.indices.dropLast().contains { words[$0] == "set" }
+        let sets = words.contains("set") || words.contains("repeat")
         let nouns = sets || !words.allSatisfy({ known.contains($0) || $0.allSatisfy(\.isNumber) }) ? dictionary().nouns : []
         // Names the script gives itself: "set total to", "repeat with one in".
         var own: Set<String> = []
@@ -142,7 +142,11 @@ enum AppScript {
         }
         let unknown = words.filter { !known.contains($0) && !own.contains($0) && !$0.allSatisfy(\.isNumber) }
         let isPlain = unknown.allSatisfy(nouns.contains)
-        let setsSomething = words.indices.dropLast(2).contains { words[$0] == "set" && !own.contains(words[$0 + 1]) }
+        let setsSomething = words.indices.dropLast(2).contains { 
+            words[$0] == "set" && (words[$0 + 2] != "to" || known.contains(words[$0 + 1]) || nouns.contains(words[$0 + 1]))
+                // A loop puts its values into the name after "with".
+                || words[$0] == "repeat" && words[$0 + 1] == "with" && (known.contains(words[$0 + 2]) || nouns.contains(words[$0 + 2]))
+        }
         let isChange = setsSomething || words.contains(where: changes.contains)
         if !isPlain { BrainTrace.note("nieznane słowa skryptu: \(unknown)", since: LiveClock.nowMs()) }
         let toTrash = quotes.contains { ["trash", "kosz", "bin"].contains($0.lowercased()) || $0.lowercased().contains(".trash") }

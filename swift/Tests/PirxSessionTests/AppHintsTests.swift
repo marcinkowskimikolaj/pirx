@@ -31,6 +31,7 @@ import Testing
     @Test func theEndOfTheTextMustBeInTheField() {
         #expect(AXActions.stands("\nKupić kawę.", in: "Spotkanie w czwartek.\n\nZabrać umowę.\n\n\n") == .part)
         #expect(AXActions.stands("\nKupić kawę.", in: "Zabrać umowę.\n\nKupić\u{a0}kawę.") == .whole)
+        #expect(!AXActions.isAll("845", of: "1845") && AXActions.isAll("845", of: "845 "))
         #expect(AXActions.stands("600100200", in: "600 100 200") == .whole && AXActions.stands("\"tak\"", in: "„Tak”") == .whole && AXActions.stands("…", in: "") == .whole)
         // As an editor on Reddit left it: the end is there, in the middle of a sentence.
         #expect(AXActions.stands("complains if a part hung or crashed. It left me an 18 to be suspicious of.", in: "complains if a part an 18 to be suspicious of. hung or crashed. It left me") == .changed)

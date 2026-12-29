@@ -413,20 +413,25 @@ public enum AXActions {
     static func arrived(_ text: String, in field: Element? = nil, before: String, pid: pid_t? = nil) async -> Arrival {
         var now = before, unchanged = 0
         // Typed over the same words, they stand there before the first letter has arrived.
-        let stoodThere = stands(text, in: before) != .part
+        let stoodThere = isAll(text, of: before)
+        let tells = before.contains { !$0.isWhitespace } || ["AXTextField", "AXSearchField", "AXComboBox"].contains(field?.role)
         // A long text comes in for seconds in a slow page: as long as it grows, it is still coming.
         for _ in 0..<600 {
             guard let next = focusedText(or: field, pid: pid) else { return .whole }
-            if next != before || !stoodThere, stands(text, in: next) == .whole { return .whole }
+            if next != before, stands(text, in: next) == .whole { return .whole }
             unchanged = next == now ? unchanged + 1 : 0
             now = next
             // Chrome tells of a change in a busy page more than a second later.
-            if unchanged >= (now == before || stands(text, in: now) == .changed ? 40 : 100) { break }
+            if unchanged >= (now == before && (!tells || stoodThere) || stands(text, in: now) == .changed ? 40 : 100) { break }
             try? await Task.sleep(for: .milliseconds(25))
         }
         guard now == before else { return stands(text, in: now) }
-        let tells = before.contains { !$0.isWhitespace } || ["AXTextField", "AXSearchField", "AXComboBox"].contains(field?.role)
         return stoodThere || !tells ? .whole : .nothing
+    }
+
+    /// The field said exactly this before anything was typed. "845" in "1845" is not that.
+    static func isAll(_ text: String, of field: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines) == field.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// By letters and digits: a field may add spaces or curl the quotes.

@@ -575,8 +575,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// An app that was in front for an instant, or had another window as its main one, has forgotten that its page has the
     /// keyboard: it hears each key and writes none. So it is told again before the next one.
     func keyboardBehindIsStale(pid: Int32, now: Bool = false) {
-        keyboardBehindEnds(unless: pid)
-        if now, behindApp?.pid == pid { (withLock { liveInputStorage }?.poster as? CGEventPoster)?.aim(at: pid) }
+        let poster = withLock { liveInputStorage }?.poster as? CGEventPoster
+        poster?.tellAgain()
+        if now, behindApp?.pid == pid { poster?.aim(at: pid) }
     }
     func withLoggedText() -> String { withLock { request?.loggedText } ?? "" }
     var brainHasUnread: Bool { withLock { claudeBrain }?.hasUnread == true }
@@ -4176,6 +4177,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             let browser = try await NSWorkspace.shared.open([url], withApplicationAt: app, configuration: configuration)
             await giveWindowBack(pid: browser.processIdentifier)
             keyboardBehindIsStale(pid: browser.processIdentifier)
+            ownWholeNewWindow()
             return true
         } catch {
             return false
