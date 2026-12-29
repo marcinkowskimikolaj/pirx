@@ -43,8 +43,26 @@ struct FilePanel: @unchecked Sendable {
         let stopped = "Stopped before the file was chosen."
         guard waitFor(3, { buttons().contains { !TargetReader.text($0, "AXTitle").isEmpty } }) else { return "The window for files is not ready yet. Try again." }
         let name = nameField(), folder = file.deletingLastPathComponent()
+        // Under a busy app the window now and then misses a key, or shows the file as chosen and leaves its button grey.
+        // A person would do it once more, and that helps.
+        var problem: String?
+        for _ in 0..<3 {
+            guard mayGo() else { return stopped }
+            wake()
+            problem = fill(name, with: file, in: folder)
+            if problem == nil { break }
+        }
+        if let problem { return problem }
+        guard let button = mainButton() else { return "The window for files has no button to go on." }
         guard mayGo() else { return stopped }
-        wake()
+        // It answers with an error although it works.
+        AXUIElementPerformAction(button, kAXPressAction as CFString)
+        guard waitFor(4, { !Self.services().contains { $0.window.id == window.id } }) else { return "The window for files is still open. `look` at it: it may ask whether to replace a file." }
+        return nil
+    }
+
+    /// Up to the button, which is awake then. nil: done.
+    private func fill(_ name: AXUIElement?, with file: URL, in folder: URL) -> String? {
         if let name {
             // On a name "/" is a letter of it, so the list of files gets the keys first.
             if let list = parts().first(where: { ["AXBrowser", "AXScrollArea", "AXOutline", "AXList", "AXSplitGroup"].contains(TargetReader.text($0, "AXRole")) && TargetReader.text($0, "AXDescription") != "sidebar" }) {
@@ -57,15 +75,7 @@ struct FilePanel: @unchecked Sendable {
         } else if !go(to: file.path) { return "The window for files did not take the path." }
         // The list of the folder comes a moment later, and only then the button wakes up.
         usleep(400_000)
-        var button: AXUIElement?
-        guard waitFor(4, {
-            button = mainButton()
-            return button.map { Self.value($0, "AXEnabled") as? Bool == true } ?? false
-        }), let button else { return "The app does not take this file: its button stays grey. It may want another kind." }
-        guard mayGo() else { return stopped }
-        // It answers with an error although it works.
-        AXUIElementPerformAction(button, kAXPressAction as CFString)
-        guard waitFor(4, { !Self.services().contains { $0.window.id == window.id } }) else { return "The window for files is still open. `look` at it: it may ask whether to replace a file." }
+        guard waitFor(2, { mainButton().map { Self.value($0, "AXEnabled") as? Bool == true } ?? false }) else { return "The app does not take this file: its button stays grey. It may want another kind." }
         return nil
     }
 
@@ -200,7 +210,7 @@ extension RealSession {
         let isThere = FileManager.default.fileExists(atPath: file.path), pid = pid_t(place.pid)
         // It comes up a moment after the button for it.
         var panel: FilePanel?
-        for _ in 0..<15 where panel == nil {
+        for _ in 0..<25 where panel == nil {
             if case .tab? = followWindow(pid: place.pid) { break }
             let work = workWindow.flatMap { $0.pid == place.pid ? [$0.ref, $0.under].compactMap { $0 } : nil } ?? []
             guard behindApp == nil || !work.isEmpty else { break }

@@ -194,7 +194,8 @@ public enum AXActions {
         }
         // A line of a document in a page takes a value for the whole of it: all the other lines would be gone.
         guard canOverwriteWithAXValue(secure: secure, before: before, beforeSelected: beforeSelected),
-            before?.isEmpty == true && self.field(around: hit) == nil || !isInWebPage(hit)
+            // And an editor of a page never hears of a value: the words show, and are not there when the page sends them.
+            before?.isEmpty == true && role != "AXTextArea" && self.field(around: hit) == nil || !isInWebPage(hit)
         else { return false }
         let set = AXUIElementSetAttributeValue(hit, kAXValueAttribute as CFString, text as CFTypeRef) == .success
         return set && landed(text, in: hit, secure: false, before: before, beforeSelected: beforeSelected)
