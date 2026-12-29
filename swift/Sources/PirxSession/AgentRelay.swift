@@ -312,7 +312,7 @@ public final class AgentRelay: @unchecked Sendable {
         let set: [String: Any] = [
             "name": "set", "title": "Set a value",
             "description": "Give a control a value in one go: a slider a number, a pop up button or drop-down list one of its options by name, "
-                + "a switch or check box \"on\" or \"off\", a field a new text.",
+                + "a switch or check box \"on\" or \"off\", a field a new text, a date or time field \"2027-01-21\", \"09:30\" or both.",
             "inputSchema": ["type": "object", "properties": [
                 "id": ["type": "string", "description": "The control, by its id."], "value": ["type": "string", "description": "The new value, as it is written there."],
             ], "required": ["id", "value"], "additionalProperties": false],

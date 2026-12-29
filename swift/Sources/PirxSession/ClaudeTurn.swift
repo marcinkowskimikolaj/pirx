@@ -496,7 +496,7 @@ extension RealSession {
         if isSystemSettings(name: place.app, bundleId: bundleId), settingsPane(pid: place.pid) != .free {
             return AgentReply("In this pane use `click` or the keys, which ask the person.", isError: true)
         }
-        guard liveSettings.policy == .always || liveSettings.allowedApps[bundleId] != nil else {
+        guard guest?.worksAlone == true || liveSettings.policy == .always || liveSettings.allowedApps[bundleId] != nil else {
             return AgentReply("The person has not allowed \(place.app) for good. Use `click`, `drag` or the keys, which ask.", isError: true)
         }
         return nil
@@ -774,6 +774,12 @@ extension RealSession {
             return await runStep(step, turn: turn, settings: settings, readsAfter: readsAfter)
         case "AXPopUpButton", "AXMenuButton", "AXComboBox":
             return await choose(value, from: call, turn: turn, settings: settings, readsAfter: readsAfter)
+        case "AXDateField", "AXTimeField", "AXDateTimeArea":
+            guard let ref = element.ref else { return AgentReply("Look again.", isError: true) }
+            guard let date = DateParts(value) else { return AgentReply("Give the date or the time as \(DateParts.formats).", isError: true) }
+            if let refusal = directRefusal(control.place, turn: turn) { return refusal }
+            if let problem = await setDate(date, in: ref.element, place: control.place, turn: turn) { return AgentReply(problem, isError: true) }
+            return await valueIsSet(element, to: value, place: control.place, call: call, turn: turn, settings: settings, readsAfter: readsAfter)
         default:
             guard let number = Double(value.replacingOccurrences(of: ",", with: ".")), let ref = element.ref else {
                 return AgentReply("This control takes a number.", isError: true)
@@ -782,16 +788,45 @@ extension RealSession {
             guard !needsConfirmation(task: "", label: element.label), AXActions.set(number, in: ref.element) else {
                 return AgentReply("Its value cannot be set. Use `drag` or the arrow keys.", isError: true)
             }
-            turn.steps.append(Step(title: L("Ustaw „\(element.label)” na \(value)"), status: .completed))
-            send(.stepsUpdated(turn.steps))
-            actionLog.record(ActionLogEntry(request: withLoggedText(), action: "set", target: "\(element.label): \(value)", app: control.place.app, result: "done"))
-            var reply = AgentReply("Set to \(value).")
-            guard readsAfter else { return reply }
-            try? await Task.sleep(for: .milliseconds(80))
-            let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)
-            if !window.isError { reply.text += "\n" + turn.news(in: window.text) }
-            return reply
+            return await valueIsSet(element, to: value, place: control.place, call: call, turn: turn, settings: settings, readsAfter: readsAfter)
         }
+    }
+
+    private func valueIsSet(_ element: Element, to value: String, place: AgentMemory.Place, call: AgentCall, turn: ClaudeTurn, settings: AgentSettings, readsAfter: Bool) async -> AgentReply {
+        turn.steps.append(Step(title: L("Ustaw „\(element.label)” na \(value)"), status: .completed))
+        send(.stepsUpdated(turn.steps))
+        actionLog.record(ActionLogEntry(request: withLoggedText(), action: "set", target: "\(element.label): \(value)", app: place.app, result: "done"))
+        var reply = AgentReply("Set to \(value).")
+        guard readsAfter else { return reply }
+        try? await Task.sleep(for: .milliseconds(80))
+        let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)
+        if !window.isError { reply.text += "\n" + turn.news(in: window.text) }
+        return reply
+    }
+
+    /// Each part gets the focus and its digits, as by hand. nil: all of it stands there; otherwise what went wrong.
+    private func setDate(_ date: DateParts, in field: AXUIElement, place: AgentMemory.Place, turn: ClaudeTurn) async -> String? {
+        if let isSet = AXActions.setDate(date, in: field) { return isSet ? nil : "The control did not take that date." }
+        let parts = AXActions.dateParts(field), twelve = parts.contains { $0.part == .halfOfDay }
+        guard !parts.isEmpty else { return "This field shows no parts for a date: click it and type the digits with `press`." }
+        let missing = parts.filter { ![.second, .halfOfDay].contains($0.part) && date.number(for: $0.part) == nil }
+        guard missing.isEmpty else { return "This field wants more than that. Give it as \(DateParts.formats)." }
+        for (part, element) in parts {
+            guard !turn.ended, !turn.isHeld, directRefusal(place, turn: turn) == nil, followWindow(pid: place.pid) == nil else { return "Stopped before all of it was typed: look again." }
+            guard AXActions.focusPart(element) else { return "The field did not take the cursor." }
+            try? await Task.sleep(for: .milliseconds(40))
+            if part == .halfOfDay {
+                // The first letter differs from language to language; up and down do not. 1 is the morning, 2 the afternoon.
+                AXActions.set(date.isAfternoon ? 2 : 1, in: element)
+                continue
+            }
+            guard let number = date.number(for: part, twelve: twelve) else { continue }
+            // Such a part takes keys, not text.
+            for digit in String(format: part == .year ? "%04d" : "%02d", number) { pressIn(place.pid, KeyCombo(modifiers: [], key: String(digit))) }
+            for _ in 0..<20 where AXActions.number(in: element) != number { try? await Task.sleep(for: .milliseconds(30)) }
+            guard AXActions.number(in: element) == number else { return "The field did not take \(number): look at what it says now." }
+        }
+        return nil
     }
 
     /// Open a list and click one of its options, both with all the checks of a click.

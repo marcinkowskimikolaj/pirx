@@ -342,7 +342,7 @@ extension RealSession {
             guard let element = try control() else { throw Refusal("Give the `id` of a field.") }
             // Typing goes into a control by clicking it, and a click on a button does more.
             guard fieldRoles.contains(element.role) || element.role == SECURE_TEXT_ROLE else {
-                throw Refusal("\u{201C}\(element.label)\u{201D} is no text field.")
+                throw Refusal("\u{201C}\(element.label)\u{201D} is no text field." + (element.role.hasPrefix("AXDate") || element.role == "AXTimeField" ? " Use `set`, with \(DateParts.formats)." : ""))
             }
             let submits = call.submit == true
             if call.text?.isEmpty == true, element.role != SECURE_TEXT_ROLE {

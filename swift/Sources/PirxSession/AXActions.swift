@@ -124,6 +124,7 @@ public enum AXActions {
     }
 
     private static func press(_ element: AXUIElement) -> Bool {
+        guard !SystemPrompts.owns(element) else { return false }
         AXUIElementSetMessagingTimeout(element, messagingTimeout)
         var actions: CFArray?
         guard AXUIElementCopyActionNames(element, &actions) == .success,
@@ -420,6 +421,38 @@ public enum AXActions {
             }
         }
         return step(control, to: number)
+    }
+
+    /// The parts of a date or time field of a page, in the order they stand there.
+    static func dateParts(_ field: AXUIElement) -> [(part: DateParts.Part, element: AXUIElement)] {
+        var found: [AXUIElement] = []
+        func walk(_ element: AXUIElement, _ depth: Int) {
+            for child in children(element) {
+                if string(child, kAXRoleAttribute as String) == kAXIncrementorRole as String { found.append(child) } else if depth < 5 { walk(child, depth + 1) }
+            }
+        }
+        AXUIElementSetMessagingTimeout(field, messagingTimeout)
+        walk(field, 0)
+        let kinds = DateParts.kinds(of: found.map { part in
+            func limit(_ name: CFString) -> Int { (read(part, name as String) as? NSNumber)?.intValue ?? 0 }
+            return limit(kAXMinValueAttribute as CFString)...max(limit(kAXMinValueAttribute as CFString), limit(kAXMaxValueAttribute as CFString))
+        })
+        return zip(kinds, found).compactMap { kind, element in kind.map { ($0, element) } }
+    }
+    static func number(in element: AXUIElement) -> Int? { (read(element, kAXValueAttribute as String) as? NSNumber)?.intValue ?? string(element, kAXValueAttribute as String).flatMap { Int($0) } }
+    static func focusPart(_ element: AXUIElement) -> Bool { AXUIElementSetAttributeValue(element, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success }
+
+    /// A date picker of an app takes the date itself. nil: it is none.
+    static func setDate(_ date: DateParts, in control: AXUIElement) -> Bool? {
+        AXUIElementSetMessagingTimeout(control, messagingTimeout)
+        guard let now = read(control, kAXValueAttribute as String) as? Date else { return nil }
+        guard let wanted = date.date(basedOn: now) else { return false }
+        AXUIElementSetAttributeValue(control, kAXValueAttribute as CFString, wanted as CFDate)
+        for _ in 0..<5 {
+            if let now = read(control, kAXValueAttribute as String) as? Date, abs(now.timeIntervalSince(wanted)) < 60 { return true }
+            usleep(30_000)
+        }
+        return false
     }
 
     /// Chrome lets a slider only go up or down by one of its steps.
