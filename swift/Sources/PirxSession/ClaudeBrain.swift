@@ -206,6 +206,9 @@ public final class ClaudeBrain: Brain, @unchecked Sendable {
 
     // MARK: Events
 
+    private var use: BrainUse?
+    static func failure(_ text: String) -> BrainEvent { text.lowercased().contains("limit") ? .ranOut(problem(text)) : .failed(problem(text)) }
+
     private func receive(_ message: [String: Any], from source: LineProcess) {
         let news = withLock { () -> (Handler, BrainEvent)? in
             guard process === source else { return nil }
@@ -240,6 +243,8 @@ public final class ClaudeBrain: Brain, @unchecked Sendable {
                     let last = (usage["iterations"] as? [[String: Any]])?.last ?? usage
                     context = ["input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"]
                         .reduce(0) { $0 + (last[$1] as? Int ?? 0) }
+                    let all = ["input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"].reduce(0) { $0 + (usage[$1] as? Int ?? 0) }
+                    if stale == 0 { use = BrainUse(tokens: all, cached: usage["cache_read_input_tokens"] as? Int ?? 0) }
                 }
                 if stale > 0 {
                     stale -= 1
@@ -255,16 +260,17 @@ public final class ClaudeBrain: Brain, @unchecked Sendable {
                 self.turn = nil
                 lastUsed = Date()
                 let text = message["result"] as? String ?? ""
-                return (turn, message["is_error"] as? Bool == true ? .failed(Self.problem(text)) : .done(text))
+                return (turn, message["is_error"] as? Bool == true ? Self.failure(text) : .done(text))
             default:
                 return nil
             }
         }
         guard let (handler, event) = news else { return }
+        if let use = withLock({ defer { use = nil }; return use }) { handler(.used(use)) }
         handler(event)
         switch event {
-        case .text, .using: break
-        case .done, .failed: renewLater()
+        case .text, .using, .used: break
+        case .done, .failed, .ranOut: renewLater()
         }
     }
 

@@ -597,6 +597,17 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     public var isSaved: (@Sendable (String) -> Bool)?
     /// The same with what fills the gaps of a saved request this time.
     public var savedForm: (@Sendable (String) -> SavedForm?)?
+    /// A request that stopped because the account of its model had nothing left.
+    public struct Unfinished: Sendable, Equatable {
+        public var request: String
+        /// The steps that were done, in words.
+        public var done: [String]
+    }
+    private var ranOutValue: Unfinished?
+    /// Told once.
+    public func takeUnfinished() -> Unfinished? { withLock { defer { ranOutValue = nil }; return ranOutValue } }
+    /// After so many steps of a model the person is asked whether to go on; 0: never.
+    public var stepLimit = 0
     /// A session has made a request of its work: name and text.
     public var requestMade: (@Sendable (String, String) -> Void)?
     /// The person has a request with this name or text.
@@ -2068,6 +2079,11 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             if let behind = turn.behind { withLock { endedBehind = (behind.pid, turn.personApp, LiveClock.nowMs()) } }
             keyboardBehindEnds()
             putWindowBack()
+            // For a session only what it was told is known, and that by its length.
+            let use = guest.map { BrainUse(tokens: $0.toldTokens) } ?? turn.use
+            if use.tokens > 0 {
+                actionLog.record(ActionLogEntry(request: active.loggedText, action: BrainUse.action, target: use.line, result: status == .completed ? "done" : status == .failed ? "failed" : "stopped"))
+            }
             if status != .completed { withLock { claudeBrain }?.interrupt() }
         }
         vadDebugLog("finish \(status): \(active.info.id.prefix(8)) \(active.info.text.prefix(30))")
@@ -4637,9 +4653,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             if withLock({ defer { isLearning = false }; return isLearning }) { brain.interrupt() }
             brain.ask(AppMaps.question(place, window: await withoutSecrets(window).text, shortcuts: shortcuts)) { event in
                 switch event {
-                case .text, .using: break
+                case .text, .using, .used: break
                 case .done(let text): turn.put(.finished(text))
-                case .failed(let problem): turn.put(.failed(problem))
+                case .failed(let problem), .ranOut(let problem): turn.put(.failed(problem))
                 }
             }
             if turn.ended { brain.interrupt() }
@@ -4692,7 +4708,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         let hints = KnownPlaces.words(for: turn.startPlace) + AppHints.shared.words(for: bundleIdentifier(pid: target.pid), site: turn.startPlace)
         let map = mapWords(pid: target.pid, turn: turn)
         let pointed = pointedAt(in: active.info.text, target: target)
-        let id = active.info.id
+        let id = active.info.id, request = active.info.text
         brain.ask(Vault.withoutSecrets("""
             Polecenie użytkownika: \(active.info.text)
 
@@ -4705,8 +4721,12 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             case .text(let text): self?.send(.answerProgress(requestId: id, text: text))
             case .using(let what):
                 self?.send(.stepsUpdated(turn.steps + [Step(title: what, status: .current, detail: "brain")]))
+            case .used(let use): turn.use = turn.use + use
             case .done(let text): turn.put(.finished(text))
             case .failed(let problem): turn.put(.failed(problem))
+            case .ranOut(let problem):
+                self?.withLock { self?.ranOutValue = Unfinished(request: request, done: turn.steps.filter { $0.status == .completed }.map(\.title)) }
+                turn.put(.failed(problem))
             }
         }
         turn.heard()
@@ -4725,9 +4745,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         withLock { isLearning = true }
         brain.ask(AppHints.question) { [weak self] event in
             switch event {
-            case .text, .using: return
+            case .text, .using, .used: return
             case .done(let said): AppHints.shared.add(said, app: name, bundleId: bundleId)
-            case .failed: break
+            case .failed, .ranOut: break
             }
             self?.withLock { self?.isLearning = false }
         }

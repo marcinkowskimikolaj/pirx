@@ -67,3 +67,21 @@ import Testing
         #expect(RealSession.withApps([.init(call: open), at("com.apple.Safari")]).map(\.call.tool) == [.open, .press])
     }
 }
+
+@Suite struct UseTests {
+    @Test("What a request took is kept as one line, and only an account with nothing left is a case for another model")
+    func use() {
+        let use = BrainUse(tokens: 18_200, cached: 12_000) + BrainUse(tokens: 800)
+        #expect(BrainUse(line: use.line) == use && use.tokens == 19_000 && BrainUse(line: "x") == nil)
+        if case .ranOut = ClaudeBrain.failure("You've hit your usage limit") {} else { Issue.record("a limit is no plain failure") }
+        if case .failed = ClaudeBrain.failure("Please run /login") {} else { Issue.record("a login is no limit") }
+    }
+
+    @Test("After so many steps it is time to ask, and a yes is good for as many again")
+    func steps() {
+        let turn = ClaudeTurn()
+        #expect((0..<3).allSatisfy { _ in turn.countStep(limit: 3) == nil } && turn.countStep(limit: 3) == 3)
+        turn.grantMore()
+        #expect(turn.countStep(limit: 3) == nil && turn.countStep(limit: 3) == nil && turn.countStep(limit: 3) == 6 && turn.countStep(limit: 0) == nil)
+    }
+}

@@ -239,6 +239,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         real.learnsFromRequests = prefs.learns && guest == nil
         real.takesNotes = prefs.learns
         real.worksBehind = prefs.worksBehind
+        real.stepLimit = prefs.stepLimit
         applyAgents()
         if shortcutChoice != prefs.key, Beside.slot == nil {
             (shortcut, fragmentShortcut) = (nil, nil)
@@ -351,7 +352,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         start(text, about: picture)
     }
 
-    private func start(_ text: String, about picture: Data? = nil, isDue: Bool = false) {
+    private func start(_ text: String, about picture: Data? = nil, isDue: Bool = false, isHelp: Bool = false) {
+        // Pożyczony mózg miał zgodę tylko na tamto zadanie.
+        if !isHelp { returnToOwnBrain() }
         if let command = Everyday.parse(text) ?? (isDue ? Everyday.reminder(text) : nil) { return run(command, text) }
         model.state = .working(L("Czytam okno"))
         giveKeyboardBack()
@@ -491,7 +494,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             let started = Date()
             await withCheckedContinuation { done in
                 requestDone = { done.resume() }
-                real.calibrate(place)
+                returnToOwnBrain()
+            real.calibrate(place)
             }
             try? await Task.sleep(for: .milliseconds(200))
             print(String(format: "%.1f s | %@", Date().timeIntervalSince(started), place.name))
@@ -623,6 +627,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// Odpowiedź jest gotowa: przeczytaj ją i, gdy to krok przewodnika, czekaj na człowieka.
     private func finished(_ state: BarState) {
         guard case .answer(_, let text, let isError, true) = state else { return }
+        if isError, Beside.slot == nil, let work = real.takeUnfinished(), !helpsOut, let other = prefs.other(than: prefs.brain) {
+            model.offer = .other(other, work)
+            staysOpen = true
+        }
         // Ani „Zatrzymane.”, ani pytanie do człowieka nie jest wynikiem.
         if !isError, snapshot.response == .completed, !text.hasSuffix("?"), let request = snapshot.request, asksForClipboard(request.text) {
             NSPasteboard.general.clearContents()
@@ -652,6 +660,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             guard !Task.isCancelled, let self, !self.panel.isKeyWindow else { return }
             self.close()
         }
+    }
+
+    /// Pracuje mózg pożyczony na jedno zadanie.
+    private var helpsOut = false
+    private func returnToOwnBrain() {
+        guard helpsOut else { return }
+        (helpsOut, brainKind) = (false, prefs.brain)
+        brain = prefs.makeBrain(prefs.brain)
+        if let brain { real.use(brain) } else { real.usePirxModel() }
     }
 
     /// Skrót albo kliknięcie w ikonę.
@@ -696,6 +713,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             panel.show(typing: false)
             real.calibrate(place)
         case .learn(let place): AppMaps.shared.decline(place)
+        case .other(let kind, let work):
+            guard yes, let other = prefs.makeBrain(kind) else { return }
+            // Tylko to zadanie: następne polecenie wraca do wybranego mózgu.
+            (brain, helpsOut) = (other, true)
+            real.use(other)
+            let done = work.done.isEmpty ? "" : " Zrobiono już: " + work.done.suffix(30).joined(separator: "; ") + "."
+            start(work.request + Guide.helped + "Zaczął to inny model, któremu skończył się limit.\(done) Sprawdź na ekranie, co jest zrobione, i dokończ, nie powtarzając tego.)", isHelp: true)
         case .keep(let map):
             if yes { AppMaps.shared.keep(map) } else { AppMaps.shared.decline(map.place) }
             close()

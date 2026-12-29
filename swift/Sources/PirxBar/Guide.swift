@@ -24,8 +24,11 @@ final class Guide {
     }
     nonisolated static func goesOn(_ text: String) -> Bool { text.contains(marker) }
     /// O co człowiek prosił na początku; dalsze pytania zadaje Pirx sam.
+    /// Dopisek dla modelu, który kończy cudze zadanie.
+    nonisolated static let helped = "\n("
     nonisolated static func asked(_ request: String) -> String {
-        request.hasPrefix(opening) ? request.components(separatedBy: "Prośba: ").last.map { String($0.dropLast()) } ?? request : request
+        if let note = request.range(of: helped + "Zaczął to inny model") { return String(request[..<note.lowerBound]) }
+        return request.hasPrefix(opening) ? request.components(separatedBy: "Prośba: ").last.map { String($0.dropLast()) } ?? request : request
     }
 
     /// Czekaj, aż człowiek zrobi pokazany krok. `places`: zaznaczenia na ekranie.

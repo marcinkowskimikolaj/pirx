@@ -192,7 +192,8 @@ final class SettingsModel: ObservableObject {
                 switch event {
                 case .text, .using: return
                 case .done: self?.checks[kind] = .works(L("Odpowiedział w \(String(format: "%.1f", Date().timeIntervalSince(began))) s"))
-                case .failed(let why): self?.checks[kind] = .failed(why)
+                case .failed(let why), .ranOut(let why): self?.checks[kind] = .failed(why)
+                case .used: break
                 }
                 brain.reset()
                 self?.checking = nil
@@ -395,7 +396,11 @@ private struct StartPage: View {
                     .accessibilityLabel(L("Pokaż kroki: \(item.request)")).accessibilityValue(opened == item.id ? L("Rozwinięte") : L("Zwinięte"))
                     // Praca sesji nie ma polecenia, które można by powtórzyć.
                     Button { if item.isSession { opened = opened == item.id ? nil : item.id } else { model.tryIt(item.request) } } label: {
-                        Text(item.request).font(Look.sans(13, .medium)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(item.request).font(Look.sans(13, .medium)).lineLimit(1)
+                            if let use = item.useWords { Text(use).font(Look.sans(11)).foregroundStyle(Look.muted).lineLimit(1) }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).help(item.isSession ? L("Pokaż kroki: \(item.request)") : L("Wstaw do pola: \(item.request)")).padding(.trailing, 16)
                     Text(item.app).foregroundStyle(Look.muted).lineLimit(1).padding(.trailing, 8).frame(width: 130, alignment: .leading)
@@ -522,6 +527,16 @@ struct Recent: Identifiable {
     var steps: [Step] = []
     /// Praca Claude Code, Codexa albo aplikacji Claude, a nie polecenie z pola.
     var isSession = false
+    var use: BrainUse?
+
+    /// „18 tys. tokenów”; przy sesji to tylko odpowiedzi, które od Pirxa dostała.
+    var useWords: String? {
+        guard let use, use.tokens > 0 else { return nil }
+        let count = use.tokens < 1000 ? "\(use.tokens)" : L("\(Int((Double(use.tokens) / 1000).rounded())) tys.")
+        if isSession { return L("ok. \(count) tokenów w odpowiedziach dla sesji") }
+        let cached = use.cached * 100 / use.tokens
+        return cached < 1 ? L("\(count) tokenów") : L("\(count) tokenów, z tego \(cached)% taniej, z pamięci modelu")
+    }
 
     var when: String {
         let time = date.formatted(.dateTime.hour().minute())
@@ -533,14 +548,16 @@ struct Recent: Identifiable {
         var all: [Recent] = [], oldest = Date.distantFuture
         for entry in entries.reversed() where !entry.request.isEmpty {
             // Najnowszy wpis mówi, jak się skończyło; starsze to wcześniejsze kroki. Dłuższa przerwa zaczyna nową pracę.
-            if let last = all.last, last.request == entry.request, oldest.timeIntervalSince(entry.timestamp) < 600 {
-                if last.steps.count < 40 { all[all.count - 1].steps.insert(step(entry), at: 0) }
+            let isUse = entry.action == BrainUse.action
+            if let last = all.last, last.request == entry.request, oldest.timeIntervalSince(entry.timestamp) < 600, !isUse || last.use == nil {
+                if isUse { all[all.count - 1].use = entry.target.flatMap(BrainUse.init(line:)) } else if last.steps.count < 40 { all[all.count - 1].steps.insert(step(entry), at: 0) }
+                if last.app.isEmpty, let app = entry.app { all[all.count - 1].app = app }
             } else {
                 guard all.count < limit else { break }
                 let outcome: Outcome = entry.result.hasPrefix("done") ? .done : entry.result.hasPrefix("failed") ? .failed : .stopped
                 // Sesje z terminala piszą pod swoją nazwą, na przykład „Claude Code · folder”.
                 let isSession = entry.request.contains(" · ") || AgentClient.allCases.contains { $0.name == entry.request }
-                all.append(Recent(request: entry.request, app: entry.app ?? "", outcome: outcome, date: entry.timestamp, steps: [step(entry)], isSession: isSession))
+                all.append(Recent(request: entry.request, app: entry.app ?? "", outcome: outcome, date: entry.timestamp, steps: isUse ? [] : [step(entry)], isSession: isSession, use: isUse ? entry.target.flatMap(BrainUse.init(line:)) : nil))
             }
             oldest = entry.timestamp
         }
@@ -769,6 +786,7 @@ struct BrainPage: View {
         }
         if isChosen { if brain == .own { OwnModelCard(model: model) } else if brain == .here { hereCard } else { subscription(brain) } }
         if brain != .own, model.showsOwnModel { OwnModelCard(model: model) }
+        if !isEmbedded, brain != .here { longWork }
     }
 
     private var hereCard: some View {
@@ -776,6 +794,14 @@ struct BrainPage: View {
             Row(name: L("Do czego się nadaje"), detail: L("Klikanie, wpisywanie, szukanie, przewijanie i pytania o to, co widać. Dłuższe zadania w kilku aplikacjach lepiej zostawić Claude albo Codexowi"), isFirst: true) { EmptyView() }
             Row(name: L("Czego nie robi"), detail: L("Pracy w tle, kont, zasad z Miejsc i pytań o fragment ekranu. Do tego wybierz Claude, Codexa albo własny model")) { EmptyView() }
             Row(name: L("Strona modelu"), detail: "huggingface.co/KamilPyc") { Button(L("Otwórz")) { NSWorkspace.shared.open(URL(string: "https://huggingface.co/KamilPyc/gemma-4-E2B-skyfall-coreai")!) }.buttonStyle(.pirx) }
+        }
+    }
+
+    private var longWork: some View {
+        Card(L("Długie zadania"), L("Każdy krok to pytanie do modelu, więc zużywa limit albo pieniądze")) {
+            Row(name: L("Zapytaj, czy iść dalej"), detail: L("Po tylu krokach Pirx czeka na Twoją zgodę"), isFirst: true) {
+                Segments(options: [(20, "20"), (40, "40"), (100, "100"), (0, L("Nigdy"))], selection: model.binding({ model.prefs.stepLimit }, { model.prefs.stepLimit = $0 }))
+            }
         }
     }
 

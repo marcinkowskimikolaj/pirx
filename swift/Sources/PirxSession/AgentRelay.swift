@@ -199,8 +199,8 @@ public final class AgentRelay: @unchecked Sendable {
         Use it for what has no command line: System Settings, app preferences, web pages, dialogs. What your shell can do, do in the shell.
 
         How to work:
-        - `open` an app or a url, or `look` with `app` at one that runs. Every reply says what changed; look again only when you need more, best with `find`.
-        - Two or more steps you already know go in one `steps` call. Switches, lists, sliders and fields: `set`.
+        - `open` an app or a url, or `look` with `app` at one that runs. Every reply says what changed; look again only for more, with `find`.
+        - Steps you already know go in one `steps` call.
         - Web pages: each `open` with a `url` is a new tab in a window of your own. `done` closes them all; with many, close one with `press` "cmd+w" as soon as you have what you need. For an \
         address use `open`, not the address bar.
         - A pane of System Settings: `open` with `url` "x-apple.systempreferences:com.apple.Trackpad-Settings.extension"; each pane has such an id. Or \
@@ -227,11 +227,11 @@ public final class AgentRelay: @unchecked Sendable {
         let text: [String: Any] = ["type": "string"]
         return [
             tool("accounts", "List the accounts", "The accounts Pirx can sign in to for you, and your own mailbox. You never see a password.", [:], reads: true),
-            tool("sign_in", "Fill in a login", "Pirx puts the login and the password of an account from its vault into the page in front of you, only on the site the account is for. Then press the button of the form yourself.",
+            tool("sign_in", "Fill in a login", "Pirx puts login and password from its vault into the page, only on the site of that account. Then press the button of the form yourself.",
                  ["name": ["type": "string", "description": "The account, by its name in `accounts`."]], ["name"]),
-            tool("new_account", "Fill in a new account", "On a page to sign up: Pirx makes a password, keeps the account in its vault and fills in address and password. Only when the person asked for an account there.",
+            tool("new_account", "Fill in a new account", "On a page to sign up: Pirx makes a password, keeps it in its vault and fills in both. Only when the person asked for an account there.",
                  ["name": ["type": "string", "description": "What to call it. Default: the site."], "text": ["type": "string", "description": "The login or address. Default: your own mailbox."]]),
-            tool("confirm", "Fill in a code", "Pirx takes the code for this page from the authenticator or from your mailbox and fills it in, or opens the link of the mail. Waits up to 45 seconds for the mail.",
+            tool("confirm", "Fill in a code", "Pirx takes the code from the authenticator or your mailbox and fills it in, or opens the link of the mail. Waits up to 45 seconds.",
                  ["id": ["type": "string", "description": "The field for the code, when it is not found by itself."]]),
             tool("mail", "Read your mailbox", "Your own mailbox, the last 7 days: a list, or one mail by its `id`. Codes and the ends of links are left out.", ["id": text, "find": text], reads: true),
         ]
@@ -243,7 +243,7 @@ public final class AgentRelay: @unchecked Sendable {
         let extra: [[String: Any]] = [
             [
                 "name": "wait", "title": "Wait for a text",
-                "description": "Wait until the window you looked at last says `text`, or no longer does. Up to 50 seconds; call it again to wait longer. Without `text` it waits for the answer to the step before, when that said it still waits.",
+                "description": "Wait until the window says `text`, or no longer does; up to 50 seconds a call. Without `text`: for the answer to a step that said it still waits.",
                 "inputSchema": ["type": "object", "properties": [
                     "text": ["type": "string"], "value": ["type": "string", "enum": ["gone"], "description": "Wait until the text is gone."],
                     "seconds": ["type": "integer", "minimum": 1, "maximum": 50],
@@ -252,20 +252,20 @@ public final class AgentRelay: @unchecked Sendable {
             ],
             [
                 "name": "hand_over", "title": "Give the person their turn",
-                "description": "Bring an app to the front for something only the person may do, such as a password or a privacy permission. Go to the right place first.",
+                "description": "Bring an app to the front for what only the person may do, such as a privacy permission. Go to the right place first.",
                 "inputSchema": ["type": "object", "properties": ["app": ["type": "string"]], "required": ["app"], "additionalProperties": false],
                 "annotations": reads,
             ],
             [
                 "name": "done", "title": "Finish with Pirx",
-                "description": "Call it when this piece of work is finished. The person sees `text` in Pirx for a moment. Closes the web pages you opened.",
+                "description": "The work is finished. The person sees `text` for a moment. Closes the web pages you opened.",
                 "inputSchema": ["type": "object", "properties": ["text": ["type": "string", "description": "One short sentence in the person's language: what is different now."],
-                    "save_as": ["type": "string", "description": "Only when the person wants to do this again without you: a short name. The steps you took are kept as a request of theirs in Pirx and run without any model."],
-                    "request": ["type": "string", "description": "With `save_as`: one sentence that says what it does, with a gap for what changes: \"Make an invoice for {client}\"."],
-                    "values": ["type": "object", "additionalProperties": ["type": "string"], "description": "What filled the gaps this time, exactly as you typed or chose it: {\"client\": \"Nowak\"}."],
-                    "last": ["type": "integer", "description": "How many of your last steps are enough, when the first ones were only to find the way."],
-                    "keep_open": ["type": "boolean", "description": "True when the person still needs a page you opened: they asked to see it, or it holds a draft."],
-                    "note": ["type": "string", "description": "Only after a detour: one sentence, up to 200 characters, on how to do it faster in this app next time, such as a menu command, a shortcut or a way that works. No names, addresses or contents."]], "additionalProperties": false],
+                    "save_as": ["type": "string", "description": "Only when the person wants to repeat this without you: a short name for it. Pirx keeps your steps."],
+                    "request": ["type": "string", "description": "With `save_as`: one sentence with a gap for what changes: \"Make an invoice for {client}\"."],
+                    "values": ["type": "object", "additionalProperties": ["type": "string"], "description": "What filled the gaps, exactly as you typed it: {\"client\": \"Nowak\"}."],
+                    "last": ["type": "integer", "description": "With `save_as`: how many of your last steps are enough."],
+                    "keep_open": ["type": "boolean", "description": "The person still needs a page you opened."],
+                    "note": ["type": "string", "description": "Only after a detour: one sentence on the faster way in this app. No names, addresses or contents."]], "additionalProperties": false],
                 "annotations": reads,
             ],
         ]
@@ -280,8 +280,8 @@ public final class AgentRelay: @unchecked Sendable {
     /// Our own model also points things out, and clicks what only a picture shows.
     static var ownTools: [[String: Any]] {
         let place: [String: Any] = [
-            "x": ["type": "number", "minimum": 0, "maximum": 1, "description": "Only without `id`: across the last screenshot, 0 is left, 1 right."],
-            "y": ["type": "number", "minimum": 0, "maximum": 1, "description": "Down the last screenshot, 0 is the top, 1 the bottom."],
+            "x": ["type": "number", "minimum": 0, "maximum": 1, "description": "Only without `id`: across the last screenshot, 0 to 1."],
+            "y": ["type": "number", "minimum": 0, "maximum": 1, "description": "Down it, 0 to 1."],
         ]
         func properties(_ note: String) -> [String: Any] {
             place.merging([
@@ -291,18 +291,16 @@ public final class AgentRelay: @unchecked Sendable {
         }
         let click: [String: Any] = [
             "name": "click", "title": "Click",
-            "description": "Click a control by `id`, or choose a menu command. For something without a control, such as a drawing or a "
-                + "game: take a screenshot, then give `x`, `y` and in `note` what is there. Returns when the window has settled.",
+            "description": "Click a control or menu command by `id`. For what has no control, such as a drawing: take a screenshot, then give `x`, `y` and `note`.",
             "inputSchema": ["type": "object", "properties": properties("What is at x and y, by its visible name.").merging([
-                "kind": ["type": "string", "enum": ["double", "right", "hover"], "description": "Double click, right click (opens the context menu), or only point there. Default: one click."],
-                "holding": ["type": "string", "description": "Keys held while clicking, such as \"cmd\" to add to a selection or \"shift\" to extend it."],
+                "kind": ["type": "string", "enum": ["double", "right", "hover"], "description": "Default: one click."],
+                "holding": ["type": "string", "description": "Keys held meanwhile, such as \"cmd\" or \"shift\"."],
             ]) { $1 }, "additionalProperties": false],
             "annotations": ["readOnlyHint": false, "destructiveHint": true],
         ]
         let show: [String: Any] = [
             "name": "show", "title": "Point out",
-            "description": "Draw a mark around a control, or at a place of the last screenshot, with a short note next to it. Changes nothing. "
-                + "Several calls make several marks. They stay until the person clicks.",
+            "description": "Mark a control, or a place of the last screenshot, with a short note for the person. Changes nothing. The marks stay until they click.",
             "inputSchema": ["type": "object", "properties": properties("A few words for the person, such as \"1. Kliknij tu\"."), "additionalProperties": false],
             "annotations": ["readOnlyHint": true, "destructiveHint": false],
         ]
@@ -316,8 +314,8 @@ public final class AgentRelay: @unchecked Sendable {
         ]
         let set: [String: Any] = [
             "name": "set", "title": "Set a value",
-            "description": "Give a control a value in one go: a slider a number, a pop up button or drop-down list one of its options by name, "
-                + "a switch or check box \"on\" or \"off\", a field a new text, a date or time field \"2027-01-21\", \"09:30\" or both.",
+            "description": "Give a control a value: a slider a number, a pop up button or list an option by name, a switch or check box \"on\" or \"off\", "
+                + "a field a new text, a date or time field \"2027-01-21\", \"09:30\" or both.",
             "inputSchema": ["type": "object", "properties": [
                 "id": ["type": "string", "description": "The control, by its id."], "value": ["type": "string", "description": "The new value, as it is written there."],
             ], "required": ["id", "value"], "additionalProperties": false],
@@ -325,12 +323,11 @@ public final class AgentRelay: @unchecked Sendable {
         ]
         let steps: [String: Any] = [
             "name": "steps", "title": "Several steps",
-            "description": "Do several steps in the window you have just read, one after the other, and hear once what came of it. Much faster than "
-                + "one call for each. Stops at the first that fails. Controls by their id, or by `name` when they are not there yet.",
+            "description": "Do several steps in the window you have just read and hear once what came of it. Much faster than one call for each. Stops at the first that fails.",
             "inputSchema": ["type": "object", "properties": ["steps": [
                 "type": "array", "minItems": 2, "maxItems": 40, "items": ["type": "object", "properties": [
-                    "do": ["type": "string", "enum": ["click", "type", "press", "set", "select", "wait"], "description": "As the tools of the same name, with the same fields. wait: until the window says `text` (or no longer, with value=gone), such as a result or a finished download."],
-                    "id": ["type": "string"], "name": ["type": "string", "description": "Instead of `id`: the exact name of a control that will show only after the steps before, such as a button that comes with a selection."],
+                    "do": ["type": "string", "enum": ["click", "type", "press", "set", "select", "wait"], "description": "As the tools of the same name. wait: until the window says `text`, or with value=gone no longer does."],
+                    "id": ["type": "string"], "name": ["type": "string", "description": "Instead of `id`: the exact name of a control that shows only after the steps before."],
                     "text": ["type": "string"], "at": ["type": "string", "enum": ["cursor", "end", "all"]],
                     "submit": ["type": "boolean"], "keys": ["type": "string"], "value": ["type": "string"], "risky": ["type": "boolean"],
                 ], "required": ["do"], "additionalProperties": false],
@@ -339,7 +336,7 @@ public final class AgentRelay: @unchecked Sendable {
         ]
         let select: [String: Any] = [
             "name": "select", "title": "Select text",
-            "description": "Select the first place where a field says `text`, to format it with a shortcut or menu command, or to type over it.",
+            "description": "Select the first place where a field says `text`, to format it or type over it.",
             "inputSchema": ["type": "object", "properties": [
                 "id": ["type": "string", "description": "The field, by its id."], "text": ["type": "string", "description": "The words exactly as they stand there."],
             ], "required": ["id", "text"], "additionalProperties": false],
@@ -347,26 +344,24 @@ public final class AgentRelay: @unchecked Sendable {
         ]
         let chooseFile: [String: Any] = [
             "name": "choose_file", "title": "Choose a file",
-            "description": "Answer the window in which an app or a page asks for a file: to attach or upload one, or where to save. First click the button that "
-                + "opens that window. Works behind the front app, and is the only way in there: keys and clicks do not reach it.",
+            "description": "Answer the window that asks for a file to attach or upload, or where to save. First click the button that opens it. Keys and clicks do not reach it.",
             "inputSchema": ["type": "object", "properties": [
-                "file": ["type": "string", "description": "The full path of the file, as `files` gave it. For saving: the folder and the new name."],
+                "file": ["type": "string", "description": "Full path. For saving: the folder and the new name."],
             ], "required": ["file"], "additionalProperties": false],
             "annotations": ["readOnlyHint": false, "destructiveHint": true],
         ]
         let script: [String: Any] = [
             "name": "script", "title": "Script an app",
-            "description": "Run AppleScript inside one app, for much at once: many cells, files, events, or reading what the window does not show. "
-                + "Give only what belongs inside `tell application`, for that app alone. It runs without the screen and answers with its result.",
+            "description": "Run AppleScript inside one app, for much at once: many cells, files, events, or what the window does not show. Works without the screen.",
             "inputSchema": ["type": "object", "properties": [
                 "app": ["type": "string", "description": "Name of the app, such as \"Numbers\"."],
-                "code": ["type": "string", "description": "AppleScript, without the `tell application` around it. Use `return` for what you need to know."],
+                "code": ["type": "string", "description": "Without the `tell application` around it. `return` what you need to know."],
             ], "required": ["app", "code"], "additionalProperties": false],
             "annotations": ["readOnlyHint": false, "destructiveHint": true],
         ]
         let files: [String: Any] = [
             "name": "files", "title": "Find files",
-            "description": "Find files and folders on this Mac by a part of their name, newest first, with their paths. Instant. Not for what is inside them.",
+            "description": "Find files and folders by a part of their name, newest first, with their paths.",
             "inputSchema": ["type": "object", "properties": [
                 "name": ["type": "string", "description": "A part of the name, such as \"umowa najmu\" or \".pdf\"."],
             ], "required": ["name"], "additionalProperties": false],
@@ -385,19 +380,19 @@ public final class AgentRelay: @unchecked Sendable {
         ]
         let risky: [String: Any] = [
             "type": "boolean",
-            "description": "True when this sends, publishes, deletes, buys, agrees to something or cannot be undone, whatever the button is called.",
+            "description": "True when this sends, publishes, deletes, buys, agrees or cannot be undone, whatever the button is called.",
         ]
         let all = tools.filter { $0["name"] as? String != "click" } + [steps, click, set, move, select, show, script, files, chooseFile, watch, consent] + vaultTools
         return all.map { tool in
             if tool["name"] as? String == "look", var schema = tool["inputSchema"] as? [String: Any], let properties = schema["properties"] as? [String: Any] {
                 schema["properties"] = properties.merging([
-                    "all": ["type": "boolean", "description": "Also read the rows of tables and lists that are scrolled out of view, to count or compare them."],
+                    "all": ["type": "boolean", "description": "Also read rows scrolled out of view, to count or compare them."],
                 ]) { $1 }
                 return tool.merging(["inputSchema": schema]) { $1 }
             }
             if tool["name"] as? String == "open", var schema = tool["inputSchema"] as? [String: Any], let properties = schema["properties"] as? [String: Any] {
                 schema["properties"] = properties.merging([
-                    "file": ["type": "string", "description": "Instead of the others: the path of a document or folder, as `files` gave it. Opens it in its own app."],
+                    "file": ["type": "string", "description": "Instead: the path of a document or folder."],
                 ]) { $1 }
                 return tool.merging(["inputSchema": schema]) { $1 }
             }
@@ -426,15 +421,13 @@ public final class AgentRelay: @unchecked Sendable {
         return [
             tool(
                 "look", "Read the screen",
-                "Read an app's window from top to bottom: its text, and its controls, each with an id such as [e12], "
-                    + "its kind, name and value. An id stays with its control for as long as that is there. Without "
-                    + "`app`, reads the app in front, which may be the terminal you run in. A web page can be long: "
-                    + "give `find` when you know what you are looking for. `find` also lists matching menu commands.",
+                "Read an app's window: its text and its controls, each with an id such as [e12] that stays with it. Without `app`: the app in front, "
+                    + "which may be your terminal. Give `find` when you know what you are looking for: far shorter, and it lists menu commands too.",
                 [
                     "app": ["type": "string", "description": "Name of a running app, such as \"Notes\"."],
                     "find": [
                         "type": "string",
-                        "description": "Return only the lines with all of these words, and the lines around them.",
+                        "description": "Only the lines with all of these words, and those around them.",
                     ],
                 ],
                 readOnly: true
@@ -448,13 +441,13 @@ public final class AgentRelay: @unchecked Sendable {
             ),
             tool(
                 "type", "Type text",
-                "Type into a field: where its cursor is, at its `end`, or instead of `all` that is in it.",
+                "Type into a field.",
                 [
                     "id": id,
-                    "text": ["type": "string", "description": "The text, exactly as it should appear."],
+                    "text": ["type": "string", "description": "Exactly as it should appear."],
                     "at": [
                         "type": "string", "enum": ["cursor", "end", "all"],
-                        "description": "cursor replaces a selection; end adds after everything; all replaces everything. Default: cursor.",
+                        "description": "cursor (default) replaces a selection, end adds after everything, all replaces everything.",
                     ],
                     "submit": ["type": "boolean", "description": "Press Return afterwards. Default: false."],
                 ],
@@ -462,7 +455,7 @@ public final class AgentRelay: @unchecked Sendable {
             ),
             tool(
                 "press", "Press a key",
-                "Press a key or a shortcut in the app you last looked at or opened, which must be in front.",
+                "Press a key or a shortcut in the app you last looked at or opened.",
                 ["keys": [
                     "type": "string",
                     "description": "Such as \"return\", \"escape\", \"tab\", \"down\", \"cmd+t\" or \"cmd+shift+z\".",
@@ -481,11 +474,9 @@ public final class AgentRelay: @unchecked Sendable {
             ),
             tool(
                 "drag", "Draw or drag",
-                "Hold the mouse button and move along each line in turn, inside one control: to draw in a drawing "
-                    + "area (open its drawing toolbar and choose a pen first), or to move a slider. x goes right and y goes down, both from 0 "
-                    + "to 1 across the part that shows. `look` gives the size of large areas: mind the shape, or a "
-                    + "circle becomes an oval. Curves need many points. Give a whole drawing in one call. For an area that `look` does not list, "
-                    + "leave out `id`: the lines then go across the last screenshot of the window.",
+                "Hold the mouse button and move along each line in turn, inside one control: to draw (choose a pen first) or to move a slider. "
+                    + "x goes right and y down, 0 to 1 across the part that shows. `look` gives the size of large areas: mind the shape, or a "
+                    + "circle becomes an oval. Curves need many points. A whole drawing in one call. Without `id`: across the last screenshot.",
                 [
                     "id": id,
                     "lines": [
@@ -503,7 +494,7 @@ public final class AgentRelay: @unchecked Sendable {
             ),
             tool(
                 "open", "Open an app or a page",
-                "Open an app, or bring it to the front, or open a web address in the default browser. With both, opens the address in that browser.",
+                "Open an app, or a web address in the default browser; with both, in that browser.",
                 [
                     "app": ["type": "string", "description": "Name of an app, such as \"Notes\"."],
                     "url": ["type": "string", "description": "A web address, or a pane of System Settings."],
@@ -512,8 +503,7 @@ public final class AgentRelay: @unchecked Sendable {
             ),
             tool(
                 "screenshot", "Look at a picture",
-                "A picture of an app's front window, for what `look` cannot say, such as a drawing. Works only if "
-                    + "the person turned pictures on. Without `app`, of the app in front.",
+                "A picture of an app's front window, for what `look` cannot say, such as a drawing. Only if the person turned pictures on.",
                 ["app": ["type": "string", "description": "Name of a running app, such as \"Notes\"."]],
                 readOnly: true
             ),

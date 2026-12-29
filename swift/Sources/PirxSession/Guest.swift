@@ -27,7 +27,9 @@ public final class GuestBrain: Brain, @unchecked Sendable {
     private var handler: Handler?
     private var hasBegun = false, hasEnded = false
     private var notes: [String] = []
-    private var calledAt = Date(), running = 0
+    private var calledAt = Date(), running = 0, told = 0
+    /// About how many tokens the session has read in Pirx's answers.
+    var toldTokens: Int { lock.withLock { told * 10 / 33 } }
 
     public init(token: String, socket: URL = AgentSocket.ownURL(), looksOnly: Bool = false, worksAlone: Bool = false) {
         (self.token, self.socket, self.looksOnly, self.worksAlone) = (token, socket, looksOnly, worksAlone)
@@ -94,6 +96,7 @@ public final class GuestBrain: Brain, @unchecked Sendable {
     /// With what the person said meanwhile. The clock starts again: a question can have waited long.
     func complete(_ reply: AgentReply) -> AgentReply {
         let said = lock.withLock {
+            told += reply.text.count
             defer { (notes, calledAt, running) = ([], Date(), running - 1) }
             return notes
         }

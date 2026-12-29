@@ -74,7 +74,7 @@ final class BarModel: ObservableObject {
     var add: () -> Void = {}
     /// Pod polem: nowe miejsce do poznania albo gotowa mapa do zatwierdzenia.
     @Published var offer: Offer?
-    enum Offer: Equatable { case learn(AppPlace), keep(AppMap) }
+    enum Offer: Equatable { case learn(AppPlace), keep(AppMap), other(BrainKind, RealSession.Unfinished) }
     var answerOffer: (Bool) -> Void = { _ in }
     /// Ostatni krok da się cofnąć.
     @Published var canUndo = false
@@ -151,7 +151,7 @@ struct BarView: View {
                 FilledButton(L("Nie"), action: model.stop)
             }
         case .consent(let addOn, let action, let input, let reads):
-            let own = addOn == "pliki" ? L("Wybrać ten plik?") : addOn == "sejf" ? ["zaloguj": L("Zalogować na tym koncie?"), "zaloz": L("Założyć konto?"), "kod": L("Wpisać kod?")][action] : nil
+            let own = addOn == "pliki" ? L("Wybrać ten plik?") : addOn == "polecenia" ? L("Zapisać tę pracę jako polecenie?") : addOn == "pirx" ? L("To długie zadanie. Iść dalej?") : addOn == "sejf" ? ["zaloguj": L("Zalogować na tym koncie?"), "zaloz": L("Założyć konto?"), "kod": L("Wpisać kod?")][action] : nil
             asking(
                 own ?? (action == "skrypt" ? L("Wykonać to w aplikacji \(addOn)?") : reads ? L("Odczytać z dodatku \(addOn)?") : L("Użyć dodatku \(addOn)?")),
                 own != nil ? input : input.isEmpty ? action : action == "skrypt" ? input : "\(action)\n\(input)", nil
@@ -208,6 +208,12 @@ struct BarView: View {
                     Spacer(minLength: 8)
                     QuietButton(L("Odrzuć")) { model.answerOffer(false) }
                     RealClickButton(title: L("Zachowaj"), prominent: true) { model.answerOffer(true) }
+                case .other(let kind, _):
+                    // Treść okna pójdzie do innej firmy, więc decyduje człowiek.
+                    Text(L("Dokończyć z: \(kind.name)? Dostanie treść okna.")).lineLimit(2)
+                    Spacer(minLength: 8)
+                    QuietButton(L("Nie")) { model.answerOffer(false) }
+                    RealClickButton(title: L("Dokończ"), prominent: true) { model.answerOffer(true) }
                 }
             }
             .font(.system(size: 12.5)).foregroundStyle(.secondary).padding(.leading, 18).padding(.trailing, 10).padding(.vertical, 7)

@@ -210,6 +210,8 @@ public final class CodexBrain: Brain, @unchecked Sendable {
             if method == "thread/tokenUsage/updated" {
                 let last = (params["tokenUsage"] as? [String: Any])?["last"] as? [String: Any]
                 context = last?["totalTokens"] as? Int ?? context
+                // One call of the model; the turn is all of them.
+                if let turn, let count = last?["totalTokens"] as? Int { return (turn.handler, .used(BrainUse(tokens: count, cached: last?["cachedInputTokens"] as? Int ?? 0))) }
                 return nil
             }
             guard let turn, let id = turn.id,
@@ -242,7 +244,7 @@ public final class CodexBrain: Brain, @unchecked Sendable {
                 lastUsed = Date()
                 guard done?["status"] as? String == "completed" else {
                     let said = (done?["error"] as? [String: Any])?["message"] as? String ?? ""
-                    return (turn.handler, .failed(Self.problem(said)))
+                    return (turn.handler, said.lowercased().contains("limit") ? .ranOut(Self.problem(said)) : .failed(Self.problem(said)))
                 }
                 return (turn.handler, .done(turn.reply))
             default: break
@@ -278,7 +280,8 @@ public final class CodexBrain: Brain, @unchecked Sendable {
         // The thread or the turn could not be started.
         guard let turn, id == openingId || id == turn.requestId || turn.requestId == 0, let error = message["error"] as? [String: Any] else { return nil }
         self.turn = nil
-        return (turn.handler, .failed(Self.problem(error["message"] as? String ?? "")))
+        let said = error["message"] as? String ?? ""
+        return (turn.handler, said.lowercased().contains("limit") ? .ranOut(Self.problem(said)) : .failed(Self.problem(said)))
     }
 
     static func problem(_ text: String) -> String {

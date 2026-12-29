@@ -483,9 +483,34 @@ public func agentListing(
     }
 }
 
+/// Under each of fifty comments there are the same five buttons. The first ones stay; for the others there is `find`,
+/// which shows them with what they belong to.
+func withoutRepeats(_ lines: [String], keeps: Int = 6, from least: Int = 10) -> [String] {
+    func name(_ line: String) -> String? {
+        guard line.hasPrefix("- ["), let end = line.firstIndex(of: "]"), let from = line.firstIndex(of: "\u{201C}"), let to = line[from...].firstIndex(of: "\u{201D}") else { return nil }
+        let role = line[line.index(after: end)..<from].trimmingCharacters(in: .whitespaces)
+        return ["check box", "button", "pop up button", "radio button"].contains(role) ? String(line[line.index(after: from)..<to]) : nil
+    }
+    let names = lines.map(name)
+    let often = Dictionary(names.compactMap { $0 }.map { ($0, 1) }, uniquingKeysWith: +).filter { $0.value >= least && !$0.key.isEmpty }
+    // In a list each row has its own.
+    guard !often.isEmpty, !lines.contains(ROW_LINE) else { return lines }
+    var seen: [String: Int] = [:], out: [String] = []
+    for (line, name) in zip(lines, names) {
+        if let name, often[name] != nil {
+            seen[name, default: 0] += 1
+            guard seen[name]! <= keeps else { continue }
+        }
+        out.append(line)
+    }
+    let left = often.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.map { "\u{201C}\($0.key)\u{201D} \($0.value - keeps)\u{D7}" }
+    return out + ["[Left out further down, `find` has them with their surroundings: \(left.joined(separator: ", "))]"]
+}
+
 /// `lines` with long runs of the same kind of control, such as the filters of a shop, cut to their first ones: what they
 /// are is clear from those, and what the page is about comes after them. Nothing between rows of a list is left out.
 func shorter(_ lines: [String], keeps: Int = 8, from least: Int = 16) -> [String] {
+    let lines = withoutRepeats(lines)
     func kind(_ line: String) -> String? {
         guard line.hasPrefix("- ["), let end = line.firstIndex(of: "]"), let name = line.firstIndex(of: "\u{201C}"), end < name else { return nil }
         let role = line[line.index(after: end)..<name].trimmingCharacters(in: .whitespaces)

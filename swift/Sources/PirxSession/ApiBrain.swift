@@ -31,7 +31,7 @@ public final class ApiBrain: Brain, @unchecked Sendable {
     }
 
     /// A model that never ends its turn is stopped here.
-    static let maxRounds = 60
+    static let maxRounds = 400
 
     public let token = UUID().uuidString
     public let socket: URL
@@ -143,9 +143,10 @@ public final class ApiBrain: Brain, @unchecked Sendable {
                     withLock { isBlind = true }
                     continue
                 }
-                return .failed(problem.words)
+                return [402, 429].contains(problem.status) ? .ranOut(problem.words) : .failed(problem.words)
             } catch { return .failed(Self.words(for: error, isLocal: Place.isLocal(url.host ?? ""))) }
             guard !Task.isCancelled else { return .done("") }
+            if withLock({ turn == mine }) { handler(.used(BrainUse(tokens: answer.tokens))) }
             talk.append(answer.message)
             if answer.calls.isEmpty {
                 let more = withLock { () -> [String] in

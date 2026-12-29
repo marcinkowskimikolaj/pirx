@@ -135,6 +135,13 @@ struct Prefs {
         get { defaults.object(forKey: "pirx.web") as? Bool ?? true }
         nonmutating set { set(newValue, "web") }
     }
+    /// Po tylu krokach modelu Pirx pyta, czy iść dalej; 0: nigdy.
+    var stepLimit: Int {
+        get { defaults.object(forKey: "pirx.stepLimit") as? Int ?? 40 }
+        nonmutating set { set(newValue, "stepLimit") }
+    }
+    /// Kto mógłby dokończyć, gdy ten model doszedł do limitu.
+    func other(than kind: BrainKind) -> BrainKind? { [.claude, .codex, .own].first { $0 != kind && $0.isReady } }
     var about: String {
         get { text("about") ?? "" }
         nonmutating set { set(newValue, "about") }

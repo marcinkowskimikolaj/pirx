@@ -36,6 +36,26 @@ public enum BrainEvent: Sendable, Equatable {
     case using(String)
     case done(String)
     case failed(String)
+    /// The account has nothing left for now; like `failed`, but another model could go on.
+    case ranOut(String)
+    /// What the turn took so far; comes any number of times before the end.
+    case used(BrainUse)
+}
+
+/// Tokens of a request. What a model has read before is `cached` and costs about a tenth.
+public struct BrainUse: Sendable, Equatable {
+    public var tokens = 0, cached = 0
+    public init(tokens: Int = 0, cached: Int = 0) { (self.tokens, self.cached) = (tokens, cached) }
+    static func + (one: Self, other: Self) -> Self { Self(tokens: one.tokens + other.tokens, cached: one.cached + other.cached) }
+
+    /// How it is kept in the history, next to the steps.
+    public static let action = "use"
+    var line: String { "\(tokens)/\(cached)" }
+    public init?(line: String) {
+        let parts = line.split(separator: "/").compactMap { Int($0) }
+        guard parts.count == 2 else { return nil }
+        self.init(tokens: parts[0], cached: parts[1])
+    }
 }
 
 /// What the person chose for a brain. A change starts a new conversation.

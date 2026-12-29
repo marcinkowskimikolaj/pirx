@@ -26,6 +26,25 @@ final class ClaudeTurn: @unchecked Sendable {
     var fragment: Data?
     /// How the request was done before; set while it is done that way again.
     var recipe: Recipe?
+    private var useValue = BrainUse(), modelSteps = 0, granted = 0, stopsHere = false
+    var use: BrainUse {
+        get { lock.withLock { useValue } }
+        set { lock.withLock { useValue = newValue } }
+    }
+    /// Counts a step of the model. nil: go on; otherwise how many there were when it is time to ask.
+    func countStep(limit: Int) -> Int? {
+        lock.withLock {
+            modelSteps += 1
+            return limit > 0 && modelSteps > limit * (granted + 1) ? modelSteps - 1 : nil
+        }
+    }
+    func grantMore() { lock.withLock { granted += 1 } }
+    /// The person has said that this is enough.
+    var isEnough: Bool {
+        get { lock.withLock { stopsHere } }
+        set { lock.withLock { stopsHere = newValue } }
+    }
+    static let enough = AgentReply("The person wants you to stop here. Take no further step: say in one or two sentences what is done and what is left.", isError: true)
     /// The saved request this is, with what fills its gaps.
     var form: SavedForm?
     private var addedInReplay: [String]?
@@ -269,7 +288,7 @@ final class ClaudeTurn: @unchecked Sendable {
             if !text.isEmpty { text += "\n" }
             text += (isOther ? "The window now:\n" : "New in the window:\n") + (isOther ? lines : new).joined(separator: "\n")
         }
-        return text.count > 9000 ? text.prefix(9000) + "\n[Cut. Use look with `find` for the rest.]" : text
+        return text.count > 6000 ? text.prefix(6000) + "\n[Cut. `look` with `find` has the rest.]" : text
     }
 
     /// A line without its id and state: "- [e12] check box “Anna” (on)" and "[e40] Anna" both say Anna.
@@ -584,6 +603,15 @@ extension RealSession {
         if turn.calibrates != nil, let refusal = calibrationRefusal(call, turn: turn) { return refusal }
         turn.beginCall()
         defer { turn.endCall() }
+        if guest == nil, call.tool != .consent {
+            if turn.isEnough { return ClaudeTurn.enough }
+            if let count = turn.countStep(limit: stepLimit), let askConsent {
+                let input = (try? JSONSerialization.data(withJSONObject: ["kroki": "\(count)"])).map { String(decoding: $0, as: UTF8.self) } ?? ""
+                if await askConsent(ToolUse(name: "mcp__pirx__dalej", input: input)) == .showOnly { turn.isEnough = true } else { turn.grantMore() }
+                if turn.ended { return ClaudeTurn.over }
+                if turn.isEnough { return ClaudeTurn.enough }
+            }
+        }
         if call.tool == .open, call.url == nil, call.file == nil {
             workWindow = nil
             withLock { closedIn = nil }

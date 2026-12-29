@@ -29,3 +29,12 @@ func pageOnly() {
     #expect(!listing.contains("Wstecz") && listing.contains("Adres") && listing.contains("Kup") && listing.contains("Content ("))
     #expect(agentListing(app: "Safari", window: "Sklep", reading: reading, find: "Zakładka").contains("Zakładka\u{201D}"))
 }
+
+@Test("The same buttons under every comment are listed for the first ones only")
+func repeatedButtons() {
+    let page = (0..<30).flatMap { ["Comment number \($0)", "- [a\($0)] check box \u{201C}Upvote\u{201D} (off)", "- [b\($0)] button \u{201C}Reply\u{201D}"] } + ["- [x] button \u{201C}Send\u{201D}"]
+    let short = withoutRepeats(page)
+    #expect(short.filter { $0.contains("button \u{201C}Reply\u{201D}") }.count == 6 && short.contains("Comment number 29") && short.contains("- [x] button \u{201C}Send\u{201D}"))
+    #expect(short.last?.contains("\u{201C}Reply\u{201D} 24\u{D7}") == true)
+    #expect(withoutRepeats(Array(page.prefix(27))) == Array(page.prefix(27)))
+}
