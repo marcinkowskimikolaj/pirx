@@ -95,7 +95,8 @@ public struct Element: Sendable {
 }
 
 /// Shared limits with `src/ax.rs`.
-public let maxDepth = 30
+/// Pages nest deeply: an answer to an answer to a comment on Reddit is more than 40 levels down. The budget limits the time.
+public let maxDepth = 100
 public let maxElements = 400
 public let walkBudgetMs: Double = 400.0
 public let labelMaxChars = 80

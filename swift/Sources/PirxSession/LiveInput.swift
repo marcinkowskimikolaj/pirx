@@ -312,7 +312,7 @@ public final class CGEventPoster: InputPosting, @unchecked Sendable {
     private static func scrollPagePixels(pid: pid_t? = nil) -> Int {
         let frontPid = pid ?? NSWorkspace.shared.frontmostApplication?.processIdentifier
         let screenHeight = (try? mainDisplayPoints()).map { CGFloat($0.1) }
-        let height = frontPid.flatMap { frontWindowFrame(pid: $0)?.height }
+        let height = frontPid.flatMap { workingWindowFrame(pid: $0)?.height }
             ?? screenHeight
             ?? 800
         return Int(max(50, height * 0.5))

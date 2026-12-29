@@ -3948,7 +3948,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 // No target element: move the mouse to the center of the
                 // frontmost app's window so the scroll reaches it.
                 if let front = behindApp?.pid ?? NSWorkspace.shared.frontmostApplication?.processIdentifier,
-                   let frame = frontWindowFrame(pid: front) {
+                   let frame = workingWindowFrame(pid: front) {
                     point = CGPoint(x: frame.midX, y: frame.midY)
                 } else {
                     point = nil

@@ -55,3 +55,35 @@ func loops() {
     turn.noteShown("Window: B\n- [e1] button “Dalej”")
     #expect(!turn.isLoop("Click “Dalej”"))
 }
+
+@Test("A window that says the same as before is told from one that has changed, whatever its picture adds")
+func sameWindow() {
+    let turn = ClaudeTurn(), page = "Window: A\n- [e1] button “Szukaj”"
+    #expect(!turn.isSame(page))
+    turn.noteShown(page + "\n" + PICTURE_WORDS + ", top to bottom (click by id):\n- [e2] “Szukaj”")
+    #expect(turn.isSame(page))
+    #expect(!turn.isSame(page + "\n12 lotów"))
+    #expect(!turn.isSame(page + "\n" + PICTURE_WORDS + ", top to bottom (click by id):\n- [e2] “12 lotów”"))
+}
+
+@Test("Long work is looked at before it is called done, once")
+func unreadEnd() {
+    let turn = ClaudeTurn()
+    for _ in 1..<ClaudeTurn.longWork { turn.noteActed() }
+    #expect(turn.endsUnread() == nil)
+    turn.noteActed()
+    turn.noteActed(false)
+    #expect(turn.endsUnread() == nil)
+    turn.noteActed()
+    #expect(turn.endsUnread() == ClaudeTurn.longWork + 1)
+    #expect(turn.endsUnread() == nil)
+}
+
+@Test("The same button may be used again for the next file")
+func nextFile() {
+    let turn = ClaudeTurn()
+    turn.noteShown("Window: A")
+    for _ in 0..<3 { #expect(!turn.isLoop("Click “Dodaj”")) }
+    turn.forgetTries()
+    #expect(!turn.isLoop("Click “Dodaj”"))
+}

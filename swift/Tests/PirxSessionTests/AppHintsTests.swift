@@ -29,9 +29,11 @@ import Testing
 
 @Suite struct TypedTextTests {
     @Test func theEndOfTheTextMustBeInTheField() {
-        #expect(!AXActions.holds("\nKupić kawę.", in: "Spotkanie w czwartek.\n\nZabrać umowę.\n\n\n"))
-        #expect(AXActions.holds("\nKupić kawę.", in: "Zabrać umowę.\n\nKupić\u{a0}kawę."))
-        #expect(AXActions.holds("600100200", in: "600 100 200") && AXActions.holds("\"tak\"", in: "„Tak”") && AXActions.holds("…", in: ""))
+        #expect(AXActions.stands("\nKupić kawę.", in: "Spotkanie w czwartek.\n\nZabrać umowę.\n\n\n") == .part)
+        #expect(AXActions.stands("\nKupić kawę.", in: "Zabrać umowę.\n\nKupić\u{a0}kawę.") == .whole)
+        #expect(AXActions.stands("600100200", in: "600 100 200") == .whole && AXActions.stands("\"tak\"", in: "„Tak”") == .whole && AXActions.stands("…", in: "") == .whole)
+        // As an editor on Reddit left it: the end is there, in the middle of a sentence.
+        #expect(AXActions.stands("complains if a part hung or crashed. It left me an 18 to be suspicious of.", in: "complains if a part an 18 to be suspicious of. hung or crashed. It left me") == .changed)
     }
 }
 
