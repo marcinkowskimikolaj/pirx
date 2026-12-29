@@ -200,7 +200,7 @@ public final class AgentRelay: @unchecked Sendable {
 
         How to work:
         - `open` an app or a url, or `look` with `app` at one that runs. Every reply says what changed; look again only for more, with `find`.
-        - Steps you already know go in one `steps` call.
+        - Steps you already know go in one `steps` call. The same on many pages too: `open` each address there (links of one name show where they lead), and name the controls.
         - Web pages: each `open` with a `url` is a new tab in a window of your own. `done` closes them all; with many, close one with `press` "cmd+w" as soon as you have what you need. For an \
         address use `open`, not the address bar.
         - A pane of System Settings: `open` with `url` "x-apple.systempreferences:com.apple.Trackpad-Settings.extension"; each pane has such an id. Or \
@@ -323,13 +323,13 @@ public final class AgentRelay: @unchecked Sendable {
         ]
         let steps: [String: Any] = [
             "name": "steps", "title": "Several steps",
-            "description": "Do several steps in the window you have just read and hear once what came of it. Much faster than one call for each. Stops at the first that fails.",
+            "description": "Do several steps and hear once what came of it: in the window you have just read, or the same on several pages, with `open` before each and `name` instead of `id`. Much faster than one call for each. Stops at the first that fails.",
             "inputSchema": ["type": "object", "properties": ["steps": [
                 "type": "array", "minItems": 2, "maxItems": 40, "items": ["type": "object", "properties": [
-                    "do": ["type": "string", "enum": ["click", "type", "press", "set", "select", "wait"], "description": "As the tools of the same name. wait: until the window says `text`, or with value=gone no longer does."],
+                    "do": ["type": "string", "enum": ["click", "type", "press", "set", "select", "wait", "open"], "description": "As the tools of the same name; open: a `url`. wait: until the window says `text`, or with value=gone no longer does."],
                     "id": ["type": "string"], "name": ["type": "string", "description": "Instead of `id`: the exact name of a control that shows only after the steps before."],
                     "text": ["type": "string"], "at": ["type": "string", "enum": ["cursor", "end", "all"]],
-                    "submit": ["type": "boolean"], "keys": ["type": "string"], "value": ["type": "string"], "risky": ["type": "boolean"],
+                    "submit": ["type": "boolean"], "keys": ["type": "string"], "value": ["type": "string"], "url": ["type": "string"], "risky": ["type": "boolean"],
                 ], "required": ["do"], "additionalProperties": false],
             ]], "required": ["steps"], "additionalProperties": false],
             "annotations": ["readOnlyHint": false, "destructiveHint": true],
@@ -540,6 +540,7 @@ public final class AgentRelay: @unchecked Sendable {
             step.keys = part["keys"] as? String
             step.submit = part["submit"] as? Bool
             step.at = part["at"] as? String
+            step.url = part["url"] as? String
             readOwn(part, into: &step)
             return step
         }
@@ -547,7 +548,7 @@ public final class AgentRelay: @unchecked Sendable {
 
     /// Only steps that act on what is already known fit in a batch.
     private static func Tool(_ name: String?) -> AgentCall.Tool {
-        name.flatMap(AgentCall.Tool.init).flatMap { [.click, .type, .press, .set, .select, .wait].contains($0) ? $0 : nil } ?? .stop
+        name.flatMap(AgentCall.Tool.init).flatMap { [.click, .type, .press, .set, .select, .wait, .open].contains($0) ? $0 : nil } ?? .stop
     }
 
     private func call(_ id: Any, _ params: [String: Any]) {

@@ -29,3 +29,10 @@ func pageOnly() {
     #expect(!listing.contains("Wstecz") && listing.contains("Adres") && listing.contains("Kup") && listing.contains("Content ("))
     #expect(agentListing(app: "Safari", window: "Sklep", reading: reading, find: "Zakładka").contains("Zakładka\u{201D}"))
 }
+
+@Suite struct LinkTargetTests {
+    @Test(arguments: [
+        ("https://a.pl/edytuj?id=7", "/edytuj?id=7"), ("https://a.pl/", nil), ("https://a.pl/wypisz?token=0123456789012345678901234567890123456789012345678901234567890", nil),
+    ] as [(String, String?)])
+    func onlyAShortAddressIsTold(address: String, told: String?) { #expect(shortTarget(address) == told) }
+}

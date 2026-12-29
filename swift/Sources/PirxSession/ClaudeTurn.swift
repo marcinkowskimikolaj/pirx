@@ -762,7 +762,12 @@ extension RealSession {
                 turn.failedAtMs = LiveClock.nowMs()
                 return AgentReply("Not done: the step before it failed.", isError: true)
             }
-            if call.tool == .open { await SitePace.shared.wait(for: call.url) }
+            var call = call
+            if call.tool == .open, call.url != nil {
+                await SitePace.shared.wait(for: call.url)
+                // The next page belongs where the work is, not in whatever browser macOS opens links with.
+                if call.app == nil, withLock({ openedWindow }) != nil, let place = agentMemories.memory(of: call.session).place, PirxCore.isBrowserApp(place.app) { call.app = place.app }
+            }
             let reply = await runStep(call, turn: turn, settings: settings)
             if call.tool == .press, call.keys?.lowercased() == "cmd+w", !reply.isError, let place = agentMemories.memory(of: call.session).place, case .tab? = followWindow(pid: place.pid) {
                 return AgentReply("Done: the tab is closed. What \(place.app) shows now is the person's: `open` an address to go on there.")
@@ -818,6 +823,10 @@ extension RealSession {
             case .click, .type, .press: reply = await runStep(step, turn: turn, settings: settings, readsAfter: isLast)
             case .set: reply = await setValue(step, turn: turn, settings: settings, readsAfter: isLast)
             case .select: reply = selectText(step, turn: turn)
+            // One page after another, such as the same change on each of ten.
+            case .open where step.url != nil:
+                step.session = call.session
+                reply = await answerStep(step, token: call.session ?? "", isInternal: turn.followsRecipe)
             case .wait:
                 await returnFocus()
                 reply = await waitForText(step, turn: turn)
@@ -833,6 +842,11 @@ extension RealSession {
                 return reply
             }
             if isLast { told.append(reply.text) }
+        }
+        // What was waited for is what the next step is about: told now, it saves the model a look.
+        if steps.last?.tool == .wait, !turn.ended {
+            let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)
+            if !window.isError { told.append(turn.news(in: window.text)) }
         }
         return AgentReply("All \(steps.count) steps done.\n" + told.joined(separator: "\n"))
     }
@@ -1143,6 +1157,8 @@ extension RealSession {
                 }
             }
             if !window.isError {
+                // The step ended before the next page had its name.
+                if let title = window.text.firstMatch(of: /(?m)^Window: (.+)$/)?.output.1 { reply.text.replace(/(?m)^(Behind the person's app, in: .+?, window \u{201C}).+(\u{201D}\.)$/) { "\($0.output.1)\(title.prefix(120))\($0.output.2)" } }
                 let news = turn.news(in: window.text, afterScroll: call.tool == .scroll)
                 if !news.isEmpty { reply.text += "\n" + news }
                 if news.contains("The window now:") { reply.text += mapWords(pid: step.target.pid, turn: turn) }

@@ -332,6 +332,13 @@ private func linkTarget(_ link: Element) -> String? {
     return String(url.absoluteString.prefix(200))
 }
 
+/// Without the site, and only when it says something at a glance: "/edit?id=7".
+func shortTarget(_ address: String) -> String? {
+    guard let parts = URLComponents(string: address), !parts.percentEncodedPath.isEmpty else { return nil }
+    let short = parts.percentEncodedPath + (parts.percentEncodedQuery.map { "?" + $0 } ?? "")
+    return short.count > 1 && short.count <= 60 ? short : nil
+}
+
 /// The window as lines: controls start with a dash, the rest is text.
 /// `textId` names a short text, so that it can be clicked or dragged too.
 public func listingLines(
@@ -345,6 +352,8 @@ public func listingLines(
     var last = ""
     /// The line of a heading a control of the same name would repeat.
     var heading: Int?
+    /// Ten links called "Edit" are told apart by where they lead.
+    let links = items.reduce(into: [String: Int]()) { count, item in if case .control(let element, _) = item, element.role == "AXLink" { count[element.label, default: 0] += 1 } }
     for (index, item) in items.enumerated() {
         if rowStarts.contains(index) {
             if let rowBegan { longestRow = max(longestRow, lines.count - rowBegan) }
@@ -378,6 +387,7 @@ public func listingLines(
             if let value { line += ": \u{201C}\(value)\u{201D}" }
             // An address cut short on the page: where it leads is what somebody wants of it.
             if element.role == "AXLink", element.label.hasSuffix("\u{2026}"), let target = linkTarget(element) { line += " \u{2192} \(target)" }
+            else if element.role == "AXLink", links[element.label] ?? 0 > 2, let target = linkTarget(element).flatMap(shortTarget) { line += " \u{2192} \(target)" }
             if let on = element.on { line += on ? " (on)" : " (off)" }
             if !element.enabled { line += " (unavailable)" }
             // Large enough to draw in: for that its shape matters.

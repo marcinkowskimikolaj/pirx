@@ -666,6 +666,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     var endedBehind: (pid: Int32, personApp: Int32?, atMs: Double)?
     private var nextFragment: Data?
     var numbered: NumberedControls?
+    /// The app that showed a page the last time it was read.
+    private var pidWithPage: Int32 = 0
     /// The next request is about this part of the screen, which the person marked.
     public func askNext(about picture: Data) { withLock { nextFragment = picture } }
     private func takeNext() -> (isUnattended: Bool, fragment: Data?) {
@@ -2015,9 +2017,14 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 (WindowReading(items: $0.map { .control($0) }), false)
             }
         }
-        let deadline = LiveClock.nowMs() + agentLookLoadTimeoutMs
+        let began = LiveClock.nowMs(), deadline = began + agentLookLoadTimeoutMs
         while true {
             guard let tree = try? PirxCore.liveTree(excludePid: ownPid, frontPid: target.pid) else { return nil }
+            // Between two pages a browser has none for a moment, and its buttons alone help nobody.
+            if tree.webArea != nil { withLock { pidWithPage = target.pid } } else if withLock({ pidWithPage }) == target.pid, LiveClock.nowMs() - began < 1200, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(60))
+                continue
+            }
             let isLoading = pageIsLoading(tree) || defaultScreenProbe.isFetchingPage(pid: target.pid)
             if !isLoading || LiveClock.nowMs() >= deadline || Task.isCancelled {
                 return (wholeLists
