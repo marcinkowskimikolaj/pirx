@@ -381,21 +381,32 @@ public enum AXActions {
         return (value as! AXUIElement)
     }
 
-    /// Whether the end of `text` stands in the field. A field that did not change
-    /// at all says nothing: some editors keep their text elsewhere.
-    static func arrived(_ text: String, in field: Element? = nil, before: String, pid: pid_t? = nil) async -> Bool {
+    enum Arrival: Equatable { case whole, part, nothing }
+
+    /// Whether the end of `text` stands in the field.
+    static func arrived(_ text: String, in field: Element? = nil, before: String, pid: pid_t? = nil) async -> Arrival {
         var now = before, unchanged = 0
         // A long text comes in for seconds in a slow page: as long as it grows, it is still coming.
         for _ in 0..<600 {
-            guard let next = focusedText(or: field, pid: pid) else { return true }
-            if holds(text, in: next) { return true }
+            guard let next = focusedText(or: field, pid: pid) else { return .whole }
+            if next != before || isAll(text, of: before), holds(text, in: next) { return .whole }
             unchanged = next == now ? unchanged + 1 : 0
             now = next
             // Chrome tells of a change in a busy page more than a second later.
-            if unchanged >= (now == before ? 40 : 100) { break }
+            if unchanged >= (now == before && Self.unchanged(role: field?.role, before: before) == .whole ? 40 : 100) { break }
             try? await Task.sleep(for: .milliseconds(25))
         }
-        return now == before
+        return now == before ? Self.unchanged(role: field?.role, before: before) : .part
+    }
+
+    /// The field said exactly this before anything was typed. "845" in "1845" is not that.
+    static func isAll(_ text: String, of field: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines) == field.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// A field that did not change has not taken the text. Only an empty editor says nothing: some keep their text elsewhere.
+    static func unchanged(role: String?, before: String) -> Arrival {
+        before.contains { !$0.isWhitespace } || ["AXTextField", "AXSearchField", "AXComboBox"].contains(role) ? .nothing : .whole
     }
 
     /// By letters and digits: a field may add spaces or curl the quotes.
