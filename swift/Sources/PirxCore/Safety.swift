@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 // ---------------------------------------------------------------------------
@@ -216,6 +217,10 @@ public func needsConfirmationAction(
     }
 }
 
+/// Any browser, also one nobody here has heard of.
+private let webApps: Set<String> = Set(NSWorkspace.shared.urlsForApplications(toOpen: URL(string: "https://example.com")!).compactMap { Bundle(url: $0)?.bundleIdentifier })
+func opensWebPages(_ bundleId: String) -> Bool { webApps.contains(bundleId) }
+
 /// Destructive or send-like shortcuts.
 public func needsConfirmationPress(
     combo: KeyCombo, frontAppName: String?, bundleId: String? = nil,
@@ -228,7 +233,7 @@ public func needsConfirmationPress(
         if key == "q" { return true }
         if key == "w" {
             // Any other app asks about unsaved changes itself. A page can lose what was written in it, a terminal what runs in it.
-            return isTerminalApp(frontAppName, bundleId: bundleId) || frontAppName == nil || isBrowserApp(frontAppName)
+            return isTerminalApp(frontAppName, bundleId: bundleId) || frontAppName == nil || isBrowserApp(frontAppName) || bundleId.map(opensWebPages) == true
         }
         if key == "delete" { return true }
         if key == "escape" && others.contains("option") { return true }

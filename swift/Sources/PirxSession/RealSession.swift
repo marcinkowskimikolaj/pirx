@@ -2093,8 +2093,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             // For a session only what it was told is known, and that by its length.
             let use = guest.map { BrainUse(tokens: $0.toldTokens) } ?? turn.use
             var sent = turn.sent
-            sent.to = sent.from.isEmpty && use.tokens == 0 ? "" : guest == nil ? brainOwner : active.loggedText.components(separatedBy: " · ")[0]
-            if use.tokens > 0 || !turn.steps.isEmpty {
+            if guest != nil { sent.to = active.loggedText.components(separatedBy: " · ")[0] }
+            if use.tokens > 0 || !turn.steps.isEmpty || !sent.from.isEmpty {
                 var entry = ActionLogEntry(request: active.loggedText, action: BrainUse.action, target: use.line, result: status == .completed ? "done" : status == .failed ? "failed" : "stopped")
                 entry.sent = sent
                 actionLog.record(entry)
@@ -3956,7 +3956,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                     return combo.keys == "cmd+a"
                 }
                 // A page that has just opened can let the first keys fall. The field still says the old text, so nothing can come twice.
-                for _ in 0..<2 where arrival == .nothing && hadNothing && !text.contains("\n") {
+                for _ in 0..<2 where arrival == .nothing && hadNothing && !text.contains("\n") && before.contains(where: { !$0.isWhitespace }) {
                     BrainTrace.note("  pole bez zmian, piszę jeszcze raz", since: LiveClock.nowMs())
                     keyboardBehindIsStale(pid: pid, now: true)
                     guard let into, goesOn(), AXActions.isInView(into, pid: pid_t(pid)), await borrowMouse(active, while: goesOn), goesOn() else { break }
@@ -3982,6 +3982,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 }
                 switch arrival {
                 case .whole: break
+                case .nothing where !before.contains(where: { !$0.isWhitespace }):
+                    // Not typed again: some fields make a tag of what is typed, and are empty for that reason.
+                    return LivePostResult(ok: false, message: "the field is still empty: look whether it made a tag or a list entry of the text, and type it again only if not")
                 case .nothing where hadNothing || into?.role != "AXTextArea":
                     return LivePostResult(ok: false, message: "the text did not arrive, the field says what it said before: look before going on")
                 case .nothing: runningClaudeTurn?.typedOtherwise = true
@@ -4675,7 +4678,6 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             first.app = named.name
         }
         let window = await lookAround(first, settings: AgentSettings(isOn: true))
-        turn.sent.add(target.appName)
         guard !active.cancelled.isSet else { return finish(active, .cancelled) }
         turn.noteShown(window.text)
         turn.startPlace = place(pid: target.pid)?.key
@@ -4741,6 +4743,11 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         let map = mapWords(pid: target.pid, turn: turn)
         let pointed = pointedAt(in: active.info.text, target: target)
         let id = active.info.id, request = active.info.text
+        // Only now does anything go to the model; a known way has asked nobody.
+        turn.sent.to = brainOwner
+        if !window.isError { turn.sent.add(target.appName) }
+        if more.contains("<schowek>") { turn.sent.add(L("schowek")) }
+        if turn.fragment != nil { turn.sent.add(L("fragment ekranu")) }
         brain.ask(Vault.withoutSecrets("""
             Polecenie użytkownika: \(active.info.text)
 
@@ -4752,6 +4759,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             switch event {
             case .text(let text): self?.send(.answerProgress(requestId: id, text: text))
             case .using(let what):
+                if what == L("Szukam w internecie") { turn.sent.add(L("zapytanie do internetu")) }
                 self?.send(.stepsUpdated(turn.steps + [Step(title: what, status: .current, detail: "brain")]))
             case .used(let use): turn.use = turn.use + use
             case .done(let text): turn.put(.finished(text))

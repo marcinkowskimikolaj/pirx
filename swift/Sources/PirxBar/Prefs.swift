@@ -146,7 +146,7 @@ struct Prefs {
         case .claude: "Anthropic (Claude)"
         case .codex: "OpenAI (Codex)"
         case .here: ""
-        case .own: ownPlace.url?.host.map { ApiBrain.Place.isLocal($0) ? "" : $0 } ?? ""
+        case .own: ownPlace.url?.host.map { ApiBrain.Place.isLocal($0) ? L("program na tym Macu (\($0))") : $0 } ?? ""
         }
     }
     /// Kto mógłby dokończyć, gdy ten model doszedł do limitu.

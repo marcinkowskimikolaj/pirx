@@ -5,7 +5,7 @@ import Testing
 @Suite struct EverydayTests {
     @Test("Drobiazgi rozpoznane z mowy", arguments: [
         ("Głośniej!", Everyday.volume(by: 12)), ("Ustaw głośność na 30%", .volumeTo(30)), ("wycisz", .mute(true)), ("Następny utwór", .media(.next)),
-        ("okno w lewo proszę", .window(.left)), ("Zablokuj ekran", .lock), ("Zapamiętaj, że moja firma to Simplify", .remember("moja firma to Simplify")),
+        ("okno w lewo proszę", .window(.left)), ("Zablokuj ekran", .lock), ("Zapamiętaj, że moja firma to Orbita", .remember("moja firma to Orbita")),
     ])
     func parsing(text: String, command: Everyday) { #expect(Everyday.parse(text) == command) }
 

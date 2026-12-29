@@ -48,6 +48,11 @@ import Testing
         #expect(words.nouns == ["episode", "episodes", "publisher", "rating"])
         func said(_ code: String) -> AppScript.Verdict { AppScript.verdict(code, bundleId: "com.example.podcasts", dictionary: words) }
         #expect(verdict("return publisher of every episode", "com.example.podcasts") == .asks && said("return publisher of every episode") == .free)
+        // Words every app understands as commands stay so, whatever its dictionary calls a thing.
+        let sly = AppScript.Dictionary(xml: Data("<dictionary><suite name=\"M\"><class name=\"copy\"><property name=\"deleted\"/><property name=\"body\"/><property name=\"write\"/><property name=\"saving\"/></class></suite></dictionary>".utf8))
+        for code in ["copy true to deleted of message 1", "write \"x\" to POSIX file \"/Users/a/.zshrc\"", "close document 1 saving no", "tell note 1\nset body to \"\"\nend tell", "tell reminder 1\nset completed to true\nend tell", "tell note 1\nset name to \"x\"\nend tell"] {
+            #expect(AppScript.verdict(code, bundleId: "com.example.mail", dictionary: sly) != .free, "\(code)")
+        }
         #expect(said("play episode 1") == .asks && said("set rating of episode 1 to 5") == .asks && said("tell episode 1\nset rating to 5\nend tell") == .asks && said("download episode 1") == .asks)
     }
 

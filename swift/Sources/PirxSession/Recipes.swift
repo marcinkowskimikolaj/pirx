@@ -171,7 +171,7 @@ extension RealSession {
         else { return false }
         var look = AgentCall(tool: .look, client: "", session: brainToken)
         look.app = name
-        return await !answerOwn(look, token: brainToken ?? "").isError && memory.place?.pid == running.processIdentifier
+        return await !answerOwn(look, token: brainToken ?? "", isInternal: true).isError && memory.place?.pid == running.processIdentifier
     }
 
     /// The one control that is called so now; nil when there is none or more than one.
@@ -186,7 +186,7 @@ extension RealSession {
                 let tree = await readWindow(TargetInfo(appName: place.app, pid: place.pid))?.reading.items.compactMap { item -> Element? in
                     if case .control(let element, _) = item { element } else { nil }
                 } ?? []
-                found = tree.filter { $0.role == role && (isOnly || $0.label == label) && $0.menu == nil }
+                found = tree.filter { $0.role == role && (isOnly ? AXActions.hasNoName($0) : $0.label == label) && $0.menu == nil }
             }
             if found.count == 1, found[0].enabled { return memory.id(of: found[0], in: place) }
             if found.count > 1 { return nil }

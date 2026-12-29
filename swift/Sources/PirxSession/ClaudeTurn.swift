@@ -57,6 +57,7 @@ final class ClaudeTurn: @unchecked Sendable {
         set { lock.withLock { stopsHere = newValue } }
     }
     static let enough = AgentReply("The person wants you to stop here. Take no further step: say in one or two sentences what is done and what is left.", isError: true)
+    static let enoughAlone = AgentReply("This request runs at a set time and has taken as many steps as the person allows. Take no further step: say in one or two sentences what is done and what is left.", isError: true)
     /// The saved request this is, with what fills its gaps.
     var form: SavedForm?
     private var addedInReplay: [String]?
@@ -470,7 +471,7 @@ extension RealSession {
         }
         var look = AgentCall(tool: .look, client: "", session: brainToken)
         look.app = app.localizedName ?? name
-        return await answerOwn(look, token: brainToken ?? "")
+        return await answerOwn(look, token: brainToken ?? "", isInternal: turn.followsRecipe)
     }
 
     /// The person wants to add something: finish the step that runs, begin no
@@ -607,8 +608,9 @@ extension RealSession {
     }
 
     /// One tool call of our own Claude.
-    func answerOwn(_ call: AgentCall, token: String) async -> AgentReply {
-        let turn = runningClaudeTurn, reply = await answerStep(call, token: token)
+    /// `isInternal`: Pirx reads a window for itself while it follows a known way. What comes from outside never does.
+    func answerOwn(_ call: AgentCall, token: String, isInternal: Bool = false) async -> AgentReply {
+        let turn = runningClaudeTurn, reply = await answerStep(call, token: token, isInternal: isInternal)
         // What the model was told, for the person to see afterwards. A known way tells nobody anything.
         if let turn, !turn.followsRecipe, !reply.isError || reply.picture != nil {
             switch call.tool {
@@ -624,7 +626,7 @@ extension RealSession {
         return reply
     }
 
-    private func answerStep(_ call: AgentCall, token: String) async -> AgentReply {
+    private func answerStep(_ call: AgentCall, token: String, isInternal: Bool) async -> AgentReply {
         guard call.session == token else { return ClaudeTurn.notAllowed }
         let settings = AgentSettings(
             isOn: true, access: .act, asksForEachApp: false, takesPictures: true
@@ -634,7 +636,7 @@ extension RealSession {
             return AgentReply("The person lets agents read the screen and nothing more. They can change that in Pirx: Add-ons (Dodatki) › Claude Code and Codex.", isError: true)
         }
         // A late call of the request before must not become a step of this one.
-        guard let turn = runningClaudeTurn, brainIsAsking || turn.followsRecipe else { return ClaudeTurn.over }
+        guard let turn = runningClaudeTurn, brainIsAsking && !turn.followsRecipe || isInternal && turn.followsRecipe else { return ClaudeTurn.over }
         if turn.calibrates != nil, let refusal = calibrationRefusal(call, turn: turn) { return refusal }
         turn.beginCall()
         defer { turn.endCall() }
@@ -644,8 +646,13 @@ extension RealSession {
                 if turn.countRefusal() > 3 { cancelCurrentRequest() }
                 return ClaudeTurn.enough
             }
-            // Nobody is there to answer for a request at a set time.
-            if !withLock({ request?.isUnattended ?? false }), let count = turn.countStep(limit: stepLimit), let askConsent {
+            // Nobody is there to answer for a request at a set time: it gets more, and then it ends.
+            if withLock({ request?.isUnattended ?? false }) {
+                if turn.countStep(limit: stepLimit * 3) != nil {
+                    turn.isEnough = true
+                    return ClaudeTurn.enoughAlone
+                }
+            } else if let count = turn.countStep(limit: stepLimit), let askConsent {
                 let input = (try? JSONSerialization.data(withJSONObject: ["kroki": "\(count)"])).map { String(decoding: $0, as: UTF8.self) } ?? ""
                 let asked = LiveClock.nowMs(), goesOn = await askConsent(ToolUse(name: "mcp__pirx__dalej", input: input)) != .showOnly
                 BrainTrace.note("  pytanie po \(count) krokach: \(goesOn ? "dalej" : "dość")", since: asked)
@@ -1202,6 +1209,8 @@ extension RealSession {
         // Stopped while the question was open.
         if turn.ended { isAllowed = false }
         let input = (try? JSONSerialization.jsonObject(with: Data(tool.input.utf8))) ?? [String: Any]()
+        // An add-on gets what the model asks it, and the model gets its answer.
+        if isAllowed { turn.sent.add(tool.addOn) }
         let answer: [String: Any] = isAllowed
             ? ["behavior": "allow", "updatedInput": input]
             : ["behavior": "deny", "message": "The person said no. Do not try it another way."]

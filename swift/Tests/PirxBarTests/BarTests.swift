@@ -170,7 +170,7 @@ import Testing
         let kept = try! JSONDecoder().decode(ActionLogEntry.self, from: JSONEncoder().encode(told))
         #expect(Recent.load([entry("Zapisz", "done", 0), kept])[0].sentWords?.contains("Safari, Finder") == true)
         told.sent = SentAway()
-        #expect(Recent.load([entry("Zapisz", "done", 0), told])[0].sentWords == L("Nic nie wyszło z tego Maca") && used[0].sentWords == nil)
+        #expect(Recent.load([entry("Zapisz", "done", 0), told])[0].sentWords == L("Żaden model nie dostał treści") && used[0].sentWords == nil)
         let session = Recent.load([entry("Claude Code · strona", "done", 0), entry("Claude Code · strona", "done", 500), entry("Claude Code · strona", "done", 1000)])
         #expect(session.count == 1 && session[0].isSession && session[0].steps.count == 3)
         #expect(["1 zapisane", "3 zapisane", "5 zapisanych", "12 zapisanych", "22 zapisane"] == [1, 3, 5, 12, 22].map { "\($0) \(polishCount($0, "zapisane", "zapisane", "zapisanych"))" })

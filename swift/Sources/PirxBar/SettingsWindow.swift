@@ -541,7 +541,7 @@ struct Recent: Identifiable {
     /// Co i do kogo wyszło z Maca przy tym zadaniu.
     var sentWords: String? {
         guard let sent else { return nil }
-        guard !sent.to.isEmpty else { return L("Nic nie wyszło z tego Maca") }
+        guard !sent.to.isEmpty else { return L("Żaden model nie dostał treści") }
         let text = sent.from.isEmpty ? L("Do: \(sent.to). Samo polecenie") : L("Do: \(sent.to). Treść: \(sent.from.joined(separator: ", "))")
         return sent.pictures == 0 ? text : text + L(". Obrazy okien: \(sent.pictures)")
     }
