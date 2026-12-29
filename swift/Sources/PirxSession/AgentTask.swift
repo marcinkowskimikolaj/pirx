@@ -430,6 +430,15 @@ extension RealSession {
         return "\u{201C}\(element.label)\u{201D} is only \(Int(element.width)) \u{00D7} \(Int(element.height)) points, no area to draw on. Take a `screenshot` and leave out `id`: the lines then go across the picture of the window."
     }
 
+    /// It happens after days: macOS shows the app and no longer knows its process. Nothing can be read or clicked then.
+    private static func lost(_ name: String) -> Refusal {
+        Refusal("macOS has lost track of \(name): it runs, but nothing can reach it. Ask the person to quit \(name) and open it again, or use another app.")
+    }
+    private static func checkProcess(of bundleId: String, name: String) throws {
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId)
+        if !running.isEmpty, running.allSatisfy({ $0.processIdentifier <= 0 }) { throw lost(name) }
+    }
+
     private func opening(_ call: AgentCall) throws -> (String, [PlannedAction]) {
         func given(_ text: String?) -> String? {
             text.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
@@ -448,6 +457,7 @@ extension RealSession {
                 }
                 app = AppRef(bundleId: bundleId, name: running.localizedName ?? name, url: running.bundleURL?.absoluteString)
             }
+            try Self.checkProcess(of: app.bundleId, name: app.name)
             return ("Open \(app.name)", [.open(app: app)])
         case (let name, let address?):
             guard let url = validateHTTPURL(address) else {
@@ -458,6 +468,9 @@ extension RealSession {
             if let browser, let page = URL(string: url), !NSWorkspace.shared.urlsForApplications(toOpen: page).contains(where: {
                 Bundle(url: $0)?.bundleIdentifier == browser.bundleId
             }) { throw Refusal("\(browser.name) is no browser.") }
+            if let id = browser?.bundleId ?? URL(string: url).flatMap({ NSWorkspace.shared.urlForApplication(toOpen: $0) }).flatMap({ Bundle(url: $0)?.bundleIdentifier }) {
+                try Self.checkProcess(of: id, name: browser?.name ?? "The browser")
+            }
             return ("Open \(url)", [.openURL(url: url, browser: browser)])
         default:
             throw Refusal("Give `app`, `url` or both.")
@@ -476,6 +489,7 @@ extension RealSession {
         var target = front, isAskedFor = false
         if let name, !name.trimmingCharacters(in: .whitespaces).isEmpty {
             guard let app = Self.runningApp(named: name) else { throw Refusal("No app called \u{201C}\(name.prefix(60))\u{201D} is running.") }
+            guard app.processIdentifier > 0 else { throw Self.lost(app.localizedName ?? name) }
             isAskedFor = true
             target = TargetInfo(
                 appName: app.localizedName ?? name, pid: app.processIdentifier,

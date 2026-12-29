@@ -551,6 +551,8 @@ public func liveTree(excludePid: Int32? = nil, frontPid: pid_t? = nil) throws ->
     }
     // NSWorkspace names the frontmost app without the system-wide element;
     // the system-wide focused application is the fallback.
+    // macOS gives -1 for an app it has lost track of. Whatever is in front is not what was asked for.
+    if let frontPid, frontPid < 0 { throw PirxError("the app has no process") }
     var front = frontmostApp()
     if let frontPid, frontPid > 0, frontPid != excludePid, frontPid != front?.pid,
         let app = NSRunningApplication(processIdentifier: frontPid) {
