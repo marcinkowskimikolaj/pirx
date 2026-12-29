@@ -1,15 +1,18 @@
 import AppKit
+import PirxCore
 import PirxSession
 import SwiftUI
 
 /// Obrazki wszystkich stanów pola, żeby obejrzeć je bez klikania.
 @MainActor
 enum BarPreview {
+    /// Obrazki są w dokumentacji po polsku i po angielsku.
+    private static func said(_ polish: String, _ english: String) -> String { AppLanguage.current == .english ? english : polish }
     static func render(to folder: URL) {
         let long = String(repeating: "Anna prosi o przeniesienie spotkania na piątek i pyta o fakturę za grudzień. ", count: 14)
         let states: [(String, BarState)] = [
             ("1-pole", .input), ("2-praca", .working("Klikam „Odpowiedz”")),
-            ("3-zgoda", .confirm(question: "Kliknąć „Wyślij”?", detail: "W aplikacji Mail", yes: "Wyślij", note: nil)),
+            ("3-zgoda", .confirm(question: said("Kliknąć „Wyślij”?", "Click “Send”?"), detail: said("W aplikacji Mail", "In Mail"), yes: said("Wyślij", "Send"), note: nil)),
             ("4-aplikacja", .permission(app: "Mail", opens: false, note: nil)),
             ("4-dodatek", .consent(addOn: "Gmail", action: "search threads", input: "query: from:anna", reads: true)),
             ("4-dodatek-zmiana", .consent(addOn: "Gmail", action: "send message", input: "body: Cześć Anno, piątek pasuje.\nsubject: Spotkanie\nto: anna@example.com", reads: false)),
@@ -36,14 +39,30 @@ enum BarPreview {
         // Przykłady tylko do obrazka: nie dotykają ustawień.
         let shown = Prefs(defaults: UserDefaults(suiteName: "pirx.podglad")!)
         shown.saved = [
-            SavedRequest(name: "Streść", text: "Streść to, co jest w oknie na wierzchu, w trzech krótkich zdaniach."),
-            SavedRequest(name: "Poczta", text: "Otwórz Mail i powiedz, co wymaga odpowiedzi.", when: Schedule(days: .weekly, minute: 540, after: Date(), weekdays: [2])),
-            SavedRequest(text: "Przypomnij mi o herbacie", when: Schedule(days: .once, minute: 0, date: Date().addingTimeInterval(600), after: Date())),
+            SavedRequest(name: said("Streść", "Summary"), text: said("Streść to, co jest w oknie na wierzchu, w trzech krótkich zdaniach.", "Summarise the window in front in three short sentences.")),
+            SavedRequest(name: said("Poczta", "Mail"), text: said("Otwórz Mail i powiedz, co wymaga odpowiedzi.", "Open Mail and tell me what needs an answer."), when: Schedule(days: .weekly, minute: 540, after: Date(), weekdays: [2])),
+            SavedRequest(name: said("Faktura", "Invoice"), text: said("Wystaw fakturę dla {klient} na {kwota} zł", "Make an invoice for {client} for {amount}")),
+        ]
+        func recent(_ request: String, _ app: String, minutesAgo: Double, use: BrainUse, sent: SentAway, steps: [String] = [], isSession: Bool = false) -> Recent {
+            let date = Calendar.current.startOfDay(for: Date()).addingTimeInterval(11 * 3600 - minutesAgo * 60)
+            return Recent(request: request, app: app, outcome: .done, date: date, steps: steps.enumerated().map { index, words in
+                Recent.Step(words: words, time: date.addingTimeInterval(Double(index * 3)).formatted(.dateTime.hour().minute().second()), isDone: true)
+            }, isSession: isSession, use: use, sent: sent)
+        }
+        let shop = said("sklep", "shop"), settings = said("Ustawienia systemowe", "System Settings")
+        Recent.sample = [
+            recent("Claude Code · \(shop)", "Google Chrome", minutesAgo: 5, use: BrainUse(tokens: 6200), sent: SentAway(to: "Claude Code", from: ["Google Chrome", L("nazwy plików")], pictures: 1), steps: [
+                L("Otwieram \("http://localhost:3000/checkout")"), L("Wpisuję w „\("E-mail")”"), L("Klikam „\(said("Odbiór w sklepie", "Pick up in store"))”"),
+                L("Plik „\("logo.png")”"), L("Klikam „\(said("Wyślij zapytanie", "Send request"))”") + L(", za Twoją zgodą"),
+            ], isSession: true),
+            recent(said("Dołącz umowę najmu do maila do Anny", "Attach the rental agreement to the mail"), "Mail", minutesAgo: 32, use: BrainUse(tokens: 18_400, cached: 13_900), sent: SentAway(to: "Anthropic (Claude)", from: ["Mail"])),
+            recent(said("Faktura Nowak, 1200", "Invoice Nowak, 1200"), "Safari", minutesAgo: 70, use: BrainUse(), sent: SentAway()),
+            recent("Codex · dashboard", settings, minutesAgo: 95, use: BrainUse(tokens: 2100), sent: SentAway(to: "Codex", from: [settings]), isSession: true),
         ]
         for tab in SettingsTab.allCases {
             let model = SettingsModel(prefs: tab == .requests ? shown : Prefs(), live: LiveSettings(), voice: VoiceInput())
             (model.tab, model.accessibility, model.screen) = (tab, true, true)
-            save(NSHostingView(rootView: SettingsView(model: model).frame(width: 1000, height: tab == .places ? 1200 : 980)), .aqua, folder.appendingPathComponent("u-\(tab).png"))
+            save(NSHostingView(rootView: SettingsView(model: model).frame(width: 1000, height: tab == .places || tab == .start ? 1200 : 980)), .aqua, folder.appendingPathComponent("u-\(tab).png"))
         }
         for (index, note) in ["1. Otwórz menu Plik", "2. Kliknij Eksportuj jako PDF, a potem wybierz folder, w którym ma się znaleźć dokument", "Tutaj"].enumerated() {
             save(NSHostingView(rootView: MarkNote(note).padding(12)), .aqua, folder.appendingPathComponent("z-\(index).png"))

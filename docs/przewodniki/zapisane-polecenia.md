@@ -49,7 +49,7 @@ Po angielsku działa to samo: `Every day at 8 summarise my mail`, `On workdays a
 
 Porę dodasz też do zapisanego polecenia: **Ustaw porę**, potem **Codziennie**, **W dni robocze**, **Co tydzień** albo **Co godzinę**. **Usuń porę** ją wyłącza.
 
-![Zapisane polecenia w Konfiguracji: jedno w dni robocze o 8:30, jedno jednorazowe](../obrazy/polecenia.png)
+![Zapisane polecenia w Konfiguracji: jedno bez pory, jedno w każdy poniedziałek o 9 i jedno z lukami](../obrazy/polecenia.png)
 
 - Polecenie o porze pracuje w tle i nie przerywa Ci pisania. Gdy Pirx akurat coś robi, zacznie po skończeniu.
 - O krok nie do cofnięcia zapyta jak zawsze i poczeka na Ciebie.

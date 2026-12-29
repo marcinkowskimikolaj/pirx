@@ -15,7 +15,7 @@ enum Silence: Equatable {
 
     var words: String {
         switch self {
-        case .offline: "Nie ma internetu, czekam"
+        case .offline: L("Nie ma internetu, czekam")
         case .slow: L("Model myśli dłużej niż zwykle")
         }
     }

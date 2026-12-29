@@ -1,5 +1,7 @@
 # Spis poleceń i plików
 
+[In English](en/reference.md)
+
 <!-- Plik tworzy scripts/spis.py. Nie zmieniaj go ręcznie. -->
 
 ## Skróty
@@ -59,7 +61,9 @@ Dźwięk, okna, zrzut ekranu i notatki o Tobie: [Codzienne drobiazgi](przewodnik
 |---|---|
 | osobno: *polecenie* | drugie zadanie obok bieżącego |
 | zapisz to jako *nazwa* | nadaje nazwę poprzedniemu poleceniu |
-| codziennie o 8 *polecenie*, w dni robocze o 8:30 *polecenie* | rusza samo o tej porze |
+| codziennie o 8 *polecenie*, w dni robocze o 8:30 *polecenie*, w każdy poniedziałek o 9 *polecenie* | rusza samo o tej porze |
+| co godzinę *polecenie*, co 30 minut *polecenie* | powtarza się, najczęściej co 15 minut |
+| *nazwa* i to, co ma być w luce, np. „Faktura Nowak" | wykonuje zapisane polecenie z luką |
 | za 10 minut *polecenie*, o 17:30 *polecenie*, jutro o 9 *polecenie* | rusza raz |
 | przestań pilnować | kończy pilnowanie |
 
@@ -77,5 +81,6 @@ Wszystko w `~/Library/Application Support/Pirx/`:
 | `wskazowki.json` | Twoje zasady dla miejsc i wskazówki, które Pirx zapisał po zadaniach |
 | `sejf.pirx` | konta, hasła i klucz własnego modelu, zaszyfrowane |
 | `mowa/` | modele mowy |
+| `models/` | model Pirxa, gdy go pobierzesz |
 
-Ustawienia: `defaults read pl.simplify.pirx`. Klucz własnego modelu i konta: zaszyfrowany plik `sejf.pirx`, a klucz do niego w Pęku kluczy, pozycja `pl.simplify.pirx.sejf`.
+Ustawienia: `defaults read pl.simplify.pirx`. Klucz własnego modelu i konta: zaszyfrowany plik `sejf.pirx`, a klucz do niego w Pęku kluczy, pozycja `pl.simplify.pirx.sejf`. Jak usunąć wszystko: [Aktualizacja i odinstalowanie](przewodniki/odinstalowanie.md).

@@ -1,5 +1,7 @@
 # Budowanie i testy
 
+[In English](../en/development/building.md)
+
 **Wymagania:** Apple silicon i Xcode 27. Gotowa aplikacja działa od macOS 15. Gdy masz kilka wersji Xcode, wskaż właściwą:
 
 ```sh

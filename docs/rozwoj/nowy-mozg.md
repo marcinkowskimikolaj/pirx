@@ -1,5 +1,7 @@
 # Nowy mózg
 
+[In English](../en/development/new-brain.md)
+
 Mózg planuje kroki. Pirx ma trzy: `ClaudeBrain`, `CodexBrain`, `ApiBrain`. Zanim napiszesz czwarty, sprawdź, czy dostawca nie ma adresu zgodnego z OpenAI. Wtedy wystarczy [własny model](../przewodniki/wlasny-model.md), bez kodu.
 
 1. Napisz klasę zgodną z `Brain` (`swift/Sources/PirxSession/Brain.swift`).

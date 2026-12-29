@@ -22,10 +22,12 @@ Start with what you want to do.
 | use the model on this Mac, Ollama, OpenRouter or another one | [A model on this Mac and your own model](own-model.md) |
 | let Pirx use Gmail, Notion or my own MCP server | [Add-ons](add-ons.md) |
 | decide what Pirx asks about and which apps it stays out of | [Permissions and limits](permissions.md) |
+| look up a shortcut, a request or a file | [Reference](reference.md) |
+| update Pirx, or remove it with its data | [Updating and uninstalling](uninstall.md) |
 | fix something that does not work | [Troubleshooting](troubleshooting.md) |
 
-**How it works:** [From request to click](how-it-works.md) · [Permissions and limits](permissions.md)
+**How it works:** [All features](features.md) · [From request to click](how-it-works.md) · [Glossary](glossary.md) · [Permissions and limits](permissions.md)
 
 **For your AI:** [Setup guide for an AI assistant](../dla-ai.md)
 
-**For developers (Polish):** [Building and testing](../rozwoj/budowanie.md) · [Architecture](../rozwoj/architektura.md) · [All commands and files](../spis.md)
+**For developers:** [Building and testing](development/building.md) · [Architecture](development/architecture.md) · [Decisions](development/decisions.md) · [Look](development/look.md) · [A new brain](development/new-brain.md) · [A new tool](development/new-tool.md) · [Contributing](../../CONTRIBUTING.md)

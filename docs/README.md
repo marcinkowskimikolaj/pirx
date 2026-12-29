@@ -21,6 +21,7 @@ Zacznij od tego, co chcesz zrobić, albo przejrzyj [wszystkie funkcje](funkcje.m
 | zdecydować, o co Pirx pyta i gdzie ma nic nie robić | [Zgody i granice](pojecia/zgody.md) |
 | żeby korzystał z Gmaila, Notion albo mojego serwera MCP | [Dodatki](przewodniki/dodatki.md) |
 | sprawdzić skrót, polecenie albo plik ustawień | [Spis poleceń i plików](spis.md) |
+| zaktualizować Pirxa albo go usunąć razem z danymi | [Aktualizacja i odinstalowanie](przewodniki/odinstalowanie.md) |
 | naprawić coś, co nie działa | [Problemy i rozwiązania](problemy.md) |
 
 **Dla Twojego AI:** [Instrukcja podłączenia](dla-ai.md). Wystarczy dać mu ten adres.

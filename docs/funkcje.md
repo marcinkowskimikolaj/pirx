@@ -1,5 +1,7 @@
 # Wszystkie funkcje
 
+[In English](en/features.md)
+
 Co Pirx robi, jak tego użyć i co się wtedy dzieje. Przykłady w cudzysłowie wpisujesz albo mówisz w polu Pirxa (⌥ Spacja). Ścieżki prowadzą po oknie **Konfiguracja…** z menu ikony Pirxa na pasku.
 
 **Skróty:** [Klikanie i pisanie](#klikanie-i-pisanie) · [Praca w tle](#praca-w-tle) · [Claude Code, Codex i inne AI](#claude-code-codex-i-inne-ai-przez-mcp) · [Modele](#modele) · [Konta i hasła](#konta-i-hasła) · [Głos](#głos) · [Miejsca i nauka](#miejsca-i-nauka) · [Polecenia, pory, pilnowanie](#polecenia-pory-pilnowanie) · [Pokazywanie i fragment ekranu](#pokazywanie-i-fragment-ekranu) · [Zgody i bezpieczeństwo](#zgody-i-bezpieczeństwo) · [Aktualizacje, język, wygląd](#aktualizacje-język-wygląd)

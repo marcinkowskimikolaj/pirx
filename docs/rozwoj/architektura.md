@@ -1,5 +1,7 @@
 # Architektura
 
+[In English](../en/development/architecture.md)
+
 Pirx to cienka aplikacja (`PirxBar`) na silniku (`PirxSession`, `PirxCore`). Silnik nic nie wie o polu, ustawieniach ani języku interfejsu.
 
 ```mermaid

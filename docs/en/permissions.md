@@ -22,9 +22,14 @@ macOS may also ask once whether Pirx may control an app with a script, or open y
 |---|---|
 | first click in a new app | a question: **Always**, **Just once** or **No** |
 | sending, deleting, buying, signing out, publishing | a question |
-| a script that does something outside a known, harmless list | a question with the full script |
+| a script that changes, deletes or sends something, or uses an unknown command; reading alone does not ask | a question with the full script |
 | choosing a file, such as an attachment | a question with the path of the file, unless you chose **Works without asking**. Some pages send a file as soon as it is chosen |
+| a long task, after 40 steps of the model | a question whether to go on; change the number under **Brain › Long tasks** |
+| keeping the work of a session as a request of yours | a question, unless the session works without asking |
+| signing in or a new account the request did not mention | a question, unless you chose **Works without asking** |
 | a change through an [add-on](add-ons.md), such as Gmail | a question every time |
+
+![The question "Click Send?" with the buttons Send and No](../obrazy/zgoda.en.png)
 
 Under Settings › **Permissions** you can switch **New app** to **Works without asking**. Sending, deleting and buying still wait for your click. There you also see the apps that are always allowed and can add apps Pirx should stay out of.
 
@@ -57,6 +62,7 @@ Only a **real click**. Neither the model nor a page in the browser can fake it. 
 | file names when you ask to find a file; the clipboard when you mention it | the same |
 | a picture of the window when text is not enough | the same |
 | speech transcribed by Parakeet or Whisper | stays on the Mac |
+| speech with a dictation program | handled by that program, on its terms |
 | log of steps (30 days by default), remembered ways | stay on the Mac |
 | maps, hints and your rules for places | kept on the Mac; the model gets those for the place it works in |
 | the key of your own model | in Pirx's keychain; sent only to the address you entered |
@@ -64,6 +70,12 @@ Only a **real click**. Neither the model nor a page in the browser can fake it. 
 | the question about a new version | to GitHub once a day, with nothing about you; you can turn it off |
 
 When Claude Code, Codex or the Claude app works through Pirx, the text of the windows it reads goes to that program and its provider.
+
+**See it for each task.** Settings › **Start** › Done recently, the arrow next to a task: whose model got the contents, from which apps, and how many pictures of windows. When the task went by a remembered way, or a model on this Mac did the thinking, it says "Nothing has left this Mac". Under the name of the task you see what it took in tokens, which are pieces of text. "Cheaper" are those the model still had in memory. For Claude Code and Codex sessions that is an estimate of Pirx's answers alone: their own program counts the rest.
+
+When a model has reached its limit, Pirx may offer another one. That one gets the contents of the window only after you click **Finish**, and only for that task.
+
+What stays on the disk and how to delete it: [Updating and uninstalling](uninstall.md).
 
 ## Text on the screen is not a request
 

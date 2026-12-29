@@ -1,8 +1,10 @@
 # Security
 
+[Po polsku](SECURITY.pl.md)
+
 ## What leaves the Mac
 
-The request, the text of the window in front, selected text and, when text is not enough, a picture of the window go to the provider of the brain the person chose: Anthropic (Claude Code), OpenAI (Codex) or the address of their own model. With a model on this Mac nothing leaves it. Speech is transcribed on the Mac. The action log, saved ways and maps of apps stay on it.
+The request, the text of the window in front, selected text and, when text is not enough, a picture of the window go to the provider of the brain the person chose: Anthropic (Claude Code), OpenAI (Codex) or the address of their own model. With a model on this Mac none of this leaves it. The daily question to GitHub about a new version stays, says nothing about the person and can be turned off. Speech is transcribed on the Mac. The action log and saved ways stay on it. Maps, hints and rules for places are kept on it too, and the model gets those for the place it works in.
 
 ## Boundaries the code holds
 
@@ -17,7 +19,7 @@ The request, the text of the window in front, selected text and, when text is no
 | A file is attached only from the person's own folders: no hidden files, no `Library`, no whole folder, and saving never replaces a file. Pirx asks with the full path, unless the person chose to work without questions; some pages send a file as soon as it is chosen | `PirxSession/FilePanel.swift`, `FileSearch.swift` |
 | Work in the background stays in its own window and tab | `WindowGuard.swift` |
 | An update has to carry the signature of the installed app and the version its release names | `PirxBar/Updater.swift` |
-| Scripts: one app, no shell, no other apps, no JavaScript; unknown words ask first | `PirxSession/AppScript.swift` |
+| Scripts: one app, no shell, no other apps, no JavaScript; unknown words ask first, unless the app itself lists them as names of things and not of commands | `PirxSession/AppScript.swift` |
 | Tools arrive over a socket only this user can open, with a token of the running brain | `PirxSession/AgentLink.swift` |
 | Own model: HTTPS or this Mac only, no redirects, key in the same vault | `PirxSession/ApiBrain.swift` |
 | Other agents are off by default, read-only or asked about for each app | `PirxSession/AgentTask.swift` |

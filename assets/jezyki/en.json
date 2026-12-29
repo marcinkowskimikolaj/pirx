@@ -1,4 +1,5 @@
 {
+ "Nie ma internetu, czekam": "No internet, waiting",
  "nazwy plików": "names of files",
  "skrzynka Pirxa": "Pirx's mailbox",
  "nazwy kont": "names of accounts",
@@ -9,7 +10,7 @@
  "{} tys.": "{}k",
  "ok. {} tokenów w odpowiedziach dla sesji": "about {} tokens in answers to the session",
  "{} tokenów": "{} tokens",
- "{} tokenów, z tego {}% taniej, z pamięci modelu": "{} tokens, {}% of them cheaper, from the model's cache",
+ "{} tokenów, w tym {}% tańszych": "{} tokens, {}% of them cheaper",
  "Długie zadania": "Long tasks",
  "Każdy krok to pytanie do modelu, więc zużywa limit albo pieniądze": "Each step is a question to the model, so it uses your limit or money",
  "Zapytaj, czy iść dalej": "Ask whether to go on",

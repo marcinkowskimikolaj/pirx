@@ -104,7 +104,7 @@ Dalej prowadzi pierwsze uruchomienie: dostęp do Maca, model, głos, zgody i pie
 1. [Pobierz plik DMG](https://github.com/marcinkowskimikolaj/pirx/releases/latest), otwórz go i przeciągnij Pirxa na folder Aplikacje.
 2. Otwórz Pirxa. macOS zatrzyma go, bo Pirx nie ma płatnego certyfikatu Apple. Wejdź w **Ustawienia systemowe › Prywatność i ochrona**, zjedź na dół i kliknij **Otwórz mimo to**. Robisz to raz.
 
-Potrzebujesz Maca z Apple silicon i macOS 15 albo nowszego. Wolisz zbudować sam? [Budowanie i testy](docs/rozwoj/budowanie.md).
+Potrzebujesz Maca z Apple silicon i macOS 15 albo nowszego. Wolisz zbudować sam? [Budowanie i testy](docs/rozwoj/budowanie.md). Aktualizacja i usuwanie: [Aktualizacja i odinstalowanie](docs/przewodniki/odinstalowanie.md).
 
 ## Ty wybierasz mózg
 
@@ -131,7 +131,9 @@ Tu są najważniejsze rzeczy. [Wszystkie funkcje](docs/funkcje.md)
 | **Załącza i zapisuje pliki** | „Załącz do maila umowę najmu”, „zapisz to w Dokumentach”. Też w tle. [Jak](docs/przewodniki/codzienne-drobiazgi.md#pliki) |
 | **Loguje się i zakłada konta** | Hasło wpisuje z własnego pęku kluczy, a model go nie widzi. [Jak](docs/przewodniki/konta.md) |
 | **Słucha i mówi** | Przepisuje mowę na Macu, bez internetu. [Jak](docs/przewodniki/glos.md) |
-| **Zapamięta drogę** | Zapisane polecenie za drugim razem idzie bez modelu. [Jak](docs/przewodniki/zapisane-polecenia.md) |
+| **Zapamięta drogę** | Zapisane polecenie za drugim razem idzie bez modelu, także dla następnego klienta albo pliku: „Faktura Nowak”. [Jak](docs/przewodniki/zapisane-polecenia.md) |
+| **Ruszy o stałej porze** | „W każdy poniedziałek o 9 streść pocztę”, „co godzinę sprawdź, czy jest odpowiedź”. [Jak](docs/przewodniki/zapisane-polecenia.md#ustaw-porę) |
+| **Pokaże, ile to kosztowało** | Przy każdym zadaniu: ile zużyło limitu, co wyszło z Maca i do kogo. [Jak](docs/pojecia/zgody.md#co-opuszcza-maca) |
 | **Robi kilka rzeczy naraz** | „Osobno: znajdź hotel” rusza obok tego, co już robi. [Jak](docs/przewodniki/kilka-zadan.md) |
 | **Pokaże, gdzie kliknąć** | Zaznacza jedno miejsce, czeka na Ciebie i pokazuje następne. [Jak](docs/przewodniki/prowadzenie.md) |
 | **Odpowie na pytanie o fragment** | Obrysuj wykres albo skan i zapytaj. [Jak](docs/przewodniki/fragment-ekranu.md) |

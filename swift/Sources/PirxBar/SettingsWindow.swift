@@ -348,9 +348,9 @@ struct PageTitle: View {
 
 private struct StartPage: View {
     @ObservedObject var model: SettingsModel
-    @State private var recent: [Recent] = []
+    @State private var recent: [Recent] = Recent.sample
     /// Wiersz z rozwiniętymi krokami.
-    @State private var opened: UUID?
+    @State private var opened: UUID? = Recent.sample.first?.id
 
     var body: some View {
         let brain = model.prefs.brain, voice = model.voice.connector, granted = model.live.allowedApps.count
@@ -453,7 +453,7 @@ private struct StartPage: View {
         }
         .task {
             model.askStartsAtLogin()
-            recent = await Task.detached { Recent.load() }.value
+            if Recent.sample.isEmpty { recent = await Task.detached { Recent.load() }.value }
         }
     }
 
@@ -521,6 +521,8 @@ func polishCount(_ n: Int, _ one: String, _ few: String, _ many: String) -> Stri
 
 /// Polecenie z historii kroków: kilka wpisów o tej samej treści to jedno polecenie.
 struct Recent: Identifiable {
+    /// Tylko do obrazków w dokumentacji; pierwszy jest rozwinięty.
+    @MainActor static var sample: [Recent] = []
     enum Outcome {
         case done, stopped, failed
         var name: String { switch self { case .done: L("Zrobione"); case .stopped: L("Zatrzymane"); case .failed: L("Nie wyszło") } }
@@ -550,7 +552,7 @@ struct Recent: Identifiable {
         let count = use.tokens < 1000 ? "\(use.tokens)" : L("\(Int((Double(use.tokens) / 1000).rounded())) tys.")
         if isSession { return L("ok. \(count) tokenów w odpowiedziach dla sesji") }
         let cached = use.cached * 100 / use.tokens
-        return cached < 1 ? L("\(count) tokenów") : L("\(count) tokenów, z tego \(cached)% taniej, z pamięci modelu")
+        return cached < 1 ? L("\(count) tokenów") : L("\(count) tokenów, w tym \(cached)% tańszych")
     }
 
     var when: String {
@@ -1182,26 +1184,37 @@ private struct TimeLine: View {
         when = new
     }
 
+    private func kinds(_ now: Schedule) -> some View {
+        Segments(options: [(Schedule.Days.daily, L("Codziennie")), (.workdays, L("W dni robocze")), (.weekly, L("Co tydzień")), (.hourly, L("Co godzinę"))], selection: Binding(get: { now.days }, set: { setDays($0) }))
+    }
+
+    @ViewBuilder private func details(_ now: Schedule) -> some View {
+        if now.days == .weekly {
+            Menu(now.weekdays?.count == 1 ? Schedule.everyDay(now.weekdays![0]).split(separator: " ").last.map(String.init) ?? "" : L("kilka dni")) {
+                ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { day in Button(Schedule.everyDay(day)) { setWeekday(day) } }
+            }.menuStyle(.button).buttonStyle(.pirx).fixedSize()
+        }
+        if now.days == .hourly {
+            if now.every ?? 60 != 60 { Text(now.words()).font(Look.sans(13)).foregroundStyle(Look.muted) }
+        } else {
+            if now.days != .weekly { Text(L("o godzinie")).font(Look.sans(13)).foregroundStyle(Look.muted).fixedSize() }
+            Field(label: L("Godzina"), prompt: "8:00", text: $typed).frame(width: 74)
+                .onChange(of: typed) { _, new in setMinute(new) }
+        }
+        if now.days != .hourly, Schedule.minute(typed) == nil { Text(L("Wpisz jak 8:30")).font(Look.sans(12)).foregroundStyle(Color(hex: 0xB42318)) }
+    }
+
     var body: some View {
         HStack(spacing: 8) {
             if let now = when {
                 if now.days == .once {
                     Pill(text: now.words(), tone: .accent)
                 } else {
-                    Segments(options: [(Schedule.Days.daily, L("Codziennie")), (.workdays, L("W dni robocze")), (.weekly, L("Co tydzień")), (.hourly, L("Co godzinę"))], selection: Binding(get: { now.days }, set: { setDays($0) }))
-                    if now.days == .weekly {
-                        Menu(now.weekdays?.count == 1 ? Schedule.everyDay(now.weekdays![0]) : L("kilka dni")) {
-                            ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { day in Button(Schedule.everyDay(day)) { setWeekday(day) } }
-                        }.menuStyle(.button).buttonStyle(.pirx).fixedSize()
+                    // W wąskim oknie dzień i godzina schodzą do drugiego wiersza.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { kinds(now); details(now) }
+                        VStack(alignment: .leading, spacing: 8) { kinds(now); HStack(spacing: 8) { details(now) } }
                     }
-                    if now.days == .hourly {
-                        if now.every ?? 60 != 60 { Text(now.words()).font(Look.sans(13)).foregroundStyle(Look.muted) }
-                    } else {
-                        if now.days != .weekly { Text(L("o godzinie")).font(Look.sans(13)).foregroundStyle(Look.muted) }
-                        Field(label: L("Godzina"), prompt: "8:00", text: $typed).frame(width: 74)
-                            .onChange(of: typed) { _, new in setMinute(new) }
-                    }
-                    if now.days != .hourly, Schedule.minute(typed) == nil { Text(L("Wpisz jak 8:30")).font(Look.sans(12)).foregroundStyle(Color(hex: 0xB42318)) }
                 }
                 Spacer()
                 Button(L("Usuń porę")) { when = nil }.buttonStyle(.pirxQuiet)

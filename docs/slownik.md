@@ -1,5 +1,7 @@
 # Słownik
 
+[In English](en/glossary.md)
+
 | Słowo | Znaczenie |
 |---|---|
 | **Dostępność** | Mechanizm macOS, przez który programy czytają okna innych programów i w nich działają. |

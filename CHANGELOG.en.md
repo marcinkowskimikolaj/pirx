@@ -1,0 +1,72 @@
+# What's new
+
+[Po polsku](CHANGELOG.md)
+
+## 1.2.0 (not released yet)
+
+**New**
+- **Saved requests with a gap.** You save "Make an invoice for {client}" once and then say "Invoice Nowak". Once the way is remembered, the next client or file needs no model.
+- **The work of Claude Code and Codex as a request of yours.** Ask the session to save what it did. The request joins your list and runs without the session.
+- **More times:** "every Monday at 9", "on Wednesdays and Fridays at 5 pm", "every hour", "every 30 minutes", in Polish too, and in Settings.
+- **Date and time in one step** in web forms and in apps.
+- **What left the Mac and to whom, for every task.** Open it under Start › Done recently: whose model got the contents, from which apps, and how many pictures of windows. A remembered way and a model on this Mac say "Nothing has left this Mac".
+- **What every task took**, in tokens, under Start › Done recently.
+- **After 40 steps Pirx asks whether to go on.** Change the number under Brain › Long tasks, or turn the question off.
+- **When a model has reached its limit, another one can finish the task.** Pirx only offers it, because the contents of the window then go to another company.
+
+**More reliable**
+- **A Claude Code or Codex session has one browser window of its own** for all its pages. It closes when the session is done, and your tabs and windows stay as they are. The session clicks, types and scrolls there even while you are in another window of the same browser.
+- **What was typed is really in the field.** When another page was opened in the same window, the browser could ignore the letters while Pirx said "done" and saved the form with the old value. Now Pirx wakes the page before it types. When the field has not changed, it says so and does not click on.
+- **Buttons further down a page are there at once**, without scrolling, and opening a page gives its contents right away. Work on many similar pages, such as changing the prices of your ads, takes clearly fewer steps.
+- **A long text arrives whole and in the right order.** When the editor of a page moves the cursor back or loses words, Pirx notices and types the text again, piece by piece.
+- A page always hears of the text typed into it, in an empty editor too.
+- **An attachment goes in while you work in another app.** When the file window does not take it the first time, Pirx tries again.
+- **Pirx reads more of a page:** prices after a discount and ratings that stand only in the name of a group, and buttons in deeply nested comments. When a word it looks for is not in the text, it checks the picture of the window.
+- **"Done" means done.** When the window looks the same after a step, Pirx says so. Long work is checked before it ends.
+- **Claude Code and Codex use less:** the descriptions of the tools and what comes back after a step are shorter. `look` still gives the whole window.
+- When a form has no field of the name you asked for ("shipping city"), Pirx asks instead of filling in a similar one ("Billing City").
+- An accidental click during work in the background no longer stops it for good.
+- **Fewer needless questions.** A script that only reads from an app, such as Mail or Music, does not ask. Neither does closing the window of a document, because macOS itself asks about unsaved changes. Deleting, sending and changes ask as before.
+- **A saved request goes through several apps and one file after another by itself**, for example: add a line to a document in TextEdit, save it and add it in a portal.
+- With "works without asking", moving a slider or selecting text no longer sends you to the questions about permission.
+- An app whose process macOS has lost track of gives a clear message. Before, Pirx could read the window in front instead.
+
+**Security**
+- The buttons of a macOS permission window ("Allow") no longer appear among the buttons of an app read in the background, and clicking them is blocked.
+
+## 1.1.1 (27 December 2026)
+
+- **"No" and "Wait" no longer spoil a request.** "Open an account in this shop. No offers." was cut down to "Open offers.". Now Pirx takes the whole request, and still understands "Open Mail, no, Notes" as a correction.
+- The English window that asks about a script no longer has a Polish word in it.
+- The English README has English recordings.
+
+## 1.1.0 (27 December 2026)
+
+- **Attachments and "Save as" in the background.** Pirx chooses a file in the file window or saves under the name you gave, and you stay in your app. A new MCP tool: `choose_file`.
+- **See what the AI did on your Mac.** "Done recently" also shows the work of Claude Code and Codex, and the arrow opens the steps.
+- **The history of requests is up to you.** 30 days by default, another choice under Permissions, and **Clear** deletes it at once.
+- **Pages in the background do not fall asleep.** Pirx also works on pages that load as you scroll, and takes a picture of the window while you have another app on the full screen.
+- **Drawing in the background.** Lines, maps and sliders work while you are in another app, on canvases macOS does not describe as well.
+- **Words heard wrong.** Under Voice you enter names that dictation gets wrong.
+- **The first request after installing does not wait** for the text model macOS prepares in the background.
+- **A warning about text that gives orders to an AI.** When a page has some, Pirx does not follow it and says so.
+- Codex itself asks for permission to write its settings when you connect it with the pasted text.
+- Signing in also works on a page you are building on this Mac (`localhost`).
+- `wait` sees all of a long page and what lies under a consent window. `find` gives shorter answers. A session starts again without an error after a long break.
+- Starting was checked on macOS 15, 26 and 27.
+
+## 1.0.0 (26 December 2026)
+
+The first public release.
+
+- **Clicks and types in the apps on your Mac** from the field at the top of the screen, by voice, or for Claude Code, Codex and the Claude app.
+- **Your AI connects itself.** Click "Copy for your AI", paste it into Claude Code or Codex, and from the next session on they click on your Mac in the middle of a conversation. The "Connect" button works too, also for the Claude app. You choose how much you allow.
+- **You choose the model:** Claude and Codex on your subscription, Pirx's model on this Mac (Gemma 4 E2B by Kamil Pyć, macOS 27), or your own at an OpenAI-compatible address, Ollama and LM Studio included.
+- **Work in the background.** You type in one app, Pirx clicks in another. It keeps to its own window and tab.
+- **A vault for accounts.** Pirx has an encrypted keychain of its own and fills in passwords from it. It opens accounts, makes passwords (also with a button in the window) and pastes codes from mail or a 2FA app.
+- **Speech without the internet.** Parakeet and Whisper run on this Mac.
+- **A first run step by step** that shows what works already. At first it asks only for Accessibility. It asks to see the screen when that is first needed, and gives you an icon to drag onto the list.
+- **Updates from the app** with a check of the signature.
+- **In Polish and English.** The language of the app, set times and instant requests.
+- **Places.** Your rules for apps and sites, maps, and hints after harder tasks.
+- **Saved requests, keeping watch, and questions about a part of the screen.**

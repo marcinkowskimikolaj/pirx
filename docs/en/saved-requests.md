@@ -47,6 +47,8 @@ Say it in one sentence:
 
 Or click **Set a time** next to a request under Settings › **Requests**.
 
+![Saved requests in Settings: one without a time, one every Monday at 9, and one with gaps](../obrazy/polecenia.en.png)
+
 A request with a time works in the background and does not interrupt your typing. If the Mac was asleep, it runs up to two hours late. If a request for one time is later than that, Pirx tells you and asks whether to do it now. It asks before sending, deleting and buying as always, and waits for you.
 
 ## Why the second time is faster
