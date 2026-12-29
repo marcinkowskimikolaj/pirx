@@ -18,6 +18,8 @@ struct FieldText: Equatable {
 private let genericFieldWords: Set<String> = [
     "field", "box", "bar", "text", "the", "a", "an", "my", "in", "input", "smart",
 ]
+/// What a form adds to the name of a field.
+private let labelFillers: Set<String> = ["required", "optional", "your", "enter"]
 private let recipientWords: Set<String> = ["to", "recipient", "recipients"]
 
 private func compileRegex(_ pattern: String) -> NSRegularExpression {
@@ -97,19 +99,23 @@ func fieldAwareParts(_ goal: String, payload: String?) -> [String] {
 
 /// The field on screen the request means. Only a word that says which field
 /// counts: "city field" and Safari's "smart search field" share just the word
-/// "field". nil when no field, or more than one, answers to the name.
+/// "field". nil when no field, or more than one, answers to the name, and when
+/// the one meant is unavailable.
 func fieldNamed(_ name: String, in elements: [Element]) -> Element? {
     var wanted = Set(words(name)).subtracting(genericFieldWords)
     if name.lowercased() == "to" { wanted = recipientWords }
     guard !wanted.isEmpty else { return nil }
-    let scored = elements.filter { $0.enabled && isTextField($0.role) }.map { element in
-        (element: element, score: Set(words(element.label)).intersection(wanted).count)
+    let scored = elements.filter { isTextField($0.role) }.map { element -> (element: Element, score: Int) in
+        let label = Set(words(element.label)), shared = label.intersection(wanted).count
+        // "Shipping city" is not "Billing City": each says something the other does not.
+        let isAnother = shared < wanted.count && !label.subtracting(wanted).subtracting(genericFieldWords).subtracting(labelFillers).isEmpty
+        return (element, isAnother ? 0 : shared)
     }
     guard let best = scored.map(\.score).max(), best > 0 else { return nil }
     // "The search box" is the page's own, not the address bar that also says
     // "search".
     if wanted == ["search"], let search = searchFieldTarget(elements) { return search }
-    let hits = scored.filter { $0.score == best }
+    let hits = scored.filter { $0.score == best && $0.element.enabled }
     if hits.count == 1 { return hits[0].element }
     let ordinary = hits.filter { $0.element.role != "AXComboBox" }
     return ordinary.count == 1 ? ordinary[0].element : nil

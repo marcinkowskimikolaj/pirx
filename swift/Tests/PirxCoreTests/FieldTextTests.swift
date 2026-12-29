@@ -63,6 +63,19 @@ final class SilentModel: Model, @unchecked Sendable {
         #expect(fieldTarget([bar, city], task: "focus the smart search field")?.label == "smart search field")
     }
 
+    @Test("A field that only shares a word is another one, and an unavailable one is not replaced by its neighbour")
+    func otherField() {
+        let billing = item("Billing City", "AXTextField"), last = item("Last Name", "AXTextField")
+        #expect(fieldNamed("shipping city", in: [billing]) == nil)
+        #expect(fieldNamed("first name", in: [last]) == nil)
+        var shipping = item("Shipping City", "AXTextField")
+        #expect(fieldNamed("shipping city", in: [billing, shipping])?.label == "Shipping City")
+        shipping.enabled = false
+        #expect(fieldNamed("shipping city", in: [billing, item("City", "AXTextField"), shipping]) == nil)
+        #expect(fieldNamed("email address", in: [last, item("Your email (required)", "AXTextField")])?.label == "Your email (required)")
+        #expect(fieldNamed("city", in: [billing])?.label == "Billing City")
+    }
+
     @Test("ARIA combobox search inputs beat the browser address bar without hijacking plain typing")
     func comboboxSearchField() {
         #expect(isTextField("AXComboBox"))
