@@ -155,6 +155,32 @@ public enum AXActions {
         }
     }
 
+    /// The focus for text that is typed next, with the cursor where a person would expect it.
+    private static func putCursor(in field: Element, _ hit: AXUIElement, secure: Bool, pid: pid_t) {
+        let wasFocused = isTrue(hit, kAXFocusedAttribute as String)
+        // Safari puts the cursor at the end of a field that gets the focus it has already, and what was selected is no longer.
+        if !isFocused(field, pid: pid), !hasSelection(field) { _ = AXUIElementSetAttributeValue(hit, kAXFocusedAttribute as CFString, kCFBooleanTrue) }
+        // Safari selects all of a page's field when it gets the focus. Nobody
+        // chose that text, so it must not be replaced: go to its end instead.
+        // Native fields, such as an address bar, are meant to be replaced.
+        if !secure, !wasFocused, !hasSelection(field), string(hit, kAXSelectedTextAttribute as String)?.isEmpty == false,
+            isInWebPage(hit), let value = string(hit, kAXValueAttribute as String) {
+            _ = select(CFRange(location: value.utf16.count, length: 0), in: hit)
+        }
+    }
+
+    /// Ready for keys: a text field of a page, which hears each of them. False for a password and for whatever is no such field.
+    static func readyForKeys(_ field: Element, pid: pid_t) -> Bool {
+        guard ["AXTextField", "AXTextArea", "AXSearchField", "AXComboBox"].contains(field.role), let hit = field.ref?.element, isInWebPage(hit),
+            !isSecureField(role: string(hit, kAXRoleAttribute as String) ?? "", subrole: string(hit, kAXSubroleAttribute as String)) else { return false }
+        putCursor(in: field, hit, secure: false, pid: pid)
+        for _ in 0..<8 {
+            if isFocused(field, pid: pid) { return true }
+            usleep(15_000)
+        }
+        return false
+    }
+
     /// Focus `field` and insert `text` through AXSelectedText, falling back to
     /// AXValue only on a non-secure field that is confirmed empty or has its
     /// entire value selected.
@@ -166,18 +192,8 @@ public enum AXActions {
         guard let hit = found else { return false }
         AXUIElementSetMessagingTimeout(hit, messagingTimeout)
         let role = string(hit, kAXRoleAttribute as String) ?? ""
-        let subrole = string(hit, kAXSubroleAttribute as String)
-        let secure = isSecureField(role: role, subrole: subrole)
-        let wasFocused = isTrue(hit, kAXFocusedAttribute as String)
-        // Safari puts the cursor at the end of a field that gets the focus it has already, and what was selected is no longer.
-        if !isFocused(field, pid: pid), !hasSelection(field) { _ = AXUIElementSetAttributeValue(hit, kAXFocusedAttribute as CFString, kCFBooleanTrue) }
-        // Safari selects all of a page's field when it gets the focus. Nobody
-        // chose that text, so it must not be replaced: go to its end instead.
-        // Native fields, such as an address bar, are meant to be replaced.
-        if !secure, !wasFocused, !hasSelection(field), string(hit, kAXSelectedTextAttribute as String)?.isEmpty == false,
-            isInWebPage(hit), let value = string(hit, kAXValueAttribute as String) {
-            _ = select(CFRange(location: value.utf16.count, length: 0), in: hit)
-        }
+        let secure = isSecureField(role: role, subrole: string(hit, kAXSubroleAttribute as String))
+        putCursor(in: field, hit, secure: secure, pid: pid)
         let before = string(hit, kAXValueAttribute as String)
         let beforeSelected = secure ? nil : string(hit, kAXSelectedTextAttribute as String)
         // In an editor of a page Firefox puts the new words in the place of all the old ones, not of the selected ones.

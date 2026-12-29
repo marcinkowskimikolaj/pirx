@@ -3756,6 +3756,28 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             && AXActions.isInView(element, pid: pid)
     }
 
+    /// Text for a page that is short enough to be typed key by key.
+    private func pagePoster(for text: String, liveAX: Bool) -> CGEventPoster? {
+        guard liveAX, text.count <= PageInput.typedLength, !text.contains(where: \.isNewline) else { return nil }
+        return liveInput().poster as? CGEventPoster
+    }
+
+    /// The click of a person on a control of a page. Nil: it is no such control, or something lies over it, and it is pressed as before.
+    private func clickInPage(_ element: Element, pid: pid_t, while goesOn: () -> Bool) -> Bool? {
+        // A list of choices opens a menu of macOS, which would hold up everything until it is closed.
+        guard !["AXPopUpButton", "AXMenuItem", "AXSlider", "AXIncrementor"].contains(element.role), let poster = liveInput().poster as? CGEventPoster,
+            // shortcut: Safari is pressed as before, until such a click has been tried there behind another app.
+            bundleIdentifier(pid: pid) != "com.apple.Safari",
+            isInWebArea(element), AXActions.isInView(element, pid: pid), let frame = element.ref.flatMap({ AXActions.frame(of: $0) }) else { return nil }
+        let places = [PageInput.place(on: frame), CGPoint(x: frame.midX, y: frame.midY)]
+        guard let point = places.first(where: { AXActions.isOnTop(element, at: $0, pid: pid) }) else {
+            BrainTrace.note("  coś leży na „\(element.label.prefix(40))”, naciskam bez myszy", since: LiveClock.nowMs())
+            return nil
+        }
+        let isDone = poster.clickInPage(at: point, from: poster.lastPlaceInPage(of: pid), pid: pid, while: goesOn)
+        return isDone || !goesOn() ? isDone : nil
+    }
+
     private func performStep(
         _ action: PlannedAction, active: ActiveRequest, generation: Int
     ) async -> LivePostResult {
@@ -3830,6 +3852,10 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 }
                 guard goesOn() else { return .interrupted }
                 let pressed: Bool
+                if active.isGuided, theirs == nil, elementPresser == nil, let isDone = clickInPage(element, pid: pid_t(pid), while: goesOn) {
+                    guard isDone else { return .interrupted }
+                    return LivePostResult(ok: true, message: "clicked")
+                }
                 if ignoresPress(element, pid: pid_t(pid)) {
                     pressed = false
                 } else {
@@ -3912,7 +3938,10 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             }
             // Asked first: inserting gives the field the focus.
             let hadSelection = liveAX && into.map { AXActions.hasSelection($0, pid: pid_t(pid)) } ?? false
-            let inserted = liveAX && into.map { AXActions.insert(text, into: $0, pid: pid_t(pid)) } ?? false
+            // Not while the person has another window of the browser: keys would go there.
+            let page = active.isGuided && theirs == nil ? pagePoster(for: text, liveAX: liveAX) : nil
+            let hasKeys = page != nil && into.map { AXActions.readyForKeys($0, pid: pid_t(pid)) } ?? false
+            let inserted = !hasKeys && liveAX && into.map { AXActions.insert(text, into: $0, pid: pid_t(pid)) } ?? false
             let forAgent = active.isGuided && liveAX
             /// The Return after it goes to the field that has the focus.
             let submits = forAgent && active.withLock { $0.planIndex + 1 < $0.plan.count }
@@ -3939,6 +3968,10 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             let isSoft = active.isGuided && text.contains("\n") && liveAX
                 && PirxCore.breaksLinesSoftly(appName: active.withLock { $0.expectedAppName }, focused: focusedForSteps)
             func post(_ text: String) {
+                if hasKeys, let page {
+                    _ = page.typeInPage(text, pid: pid_t(pid), while: goesOn)
+                    return
+                }
                 for (index, line) in (isSoft ? text.components(separatedBy: "\n") : [text]).enumerated() {
                     guard goesOn() else { return }
                     if index > 0 { input.press(KeyCombo(modifiers: ["shift"], key: "return")) }
@@ -3950,6 +3983,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             // "Typed" must not be said of words that are not there.
             if let before {
                 var arrival = await AXActions.arrived(text, in: into, before: before, pid: behindApp?.pid)
+                // A page that takes no keys now still takes the text itself.
+                if arrival == .nothing, hasKeys, let into, goesOn(), AXActions.insert(text, into: into, pid: pid_t(pid)) { return LivePostResult(ok: true, message: "typed") }
                 // Some editors put the cursor back where it was a moment ago, or are not awake yet and drop words. With
                 // nothing else in the field it is typed once more, each piece after the one before has arrived.
                 let hadNothing = !before.contains { !$0.isWhitespace } || active.withLock { request in

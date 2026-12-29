@@ -142,6 +142,8 @@ public final class CGEventPoster: InputPosting, @unchecked Sendable {
     private let source: CGEventSource?
     private let lock = NSLock()
     private var lastMouse = CGPoint.zero
+    /// Where a page saw the pointer last.
+    private var lastInPage: (pid: pid_t, point: CGPoint)?
     /// The app behind the front one that gets every event; nil: as from a mouse and a keyboard.
     private var aimed: pid_t?
     /// The window there that was told it has the keyboard.
@@ -188,6 +190,18 @@ public final class CGEventPoster: InputPosting, @unchecked Sendable {
         // Straight into the app's queue, where nothing spaces them out.
         usleep(point == nil ? 3000 : 12_000)
     }
+
+    /// To a page alone, for PageInput, which keeps its own time.
+    func sendInPage(_ event: CGEvent?, to window: Behind.Window? = nil, at point: CGPoint? = nil, pid: pid_t) {
+        guard let event else { return }
+        event.setIntegerValueField(.eventSourceUserData, value: PIRX_EVENT_TAG)
+        if let point, let window {
+            Behind.address(event, to: window, at: point)
+            lock.withLock { lastInPage = (pid, point) }
+        }
+        event.postToPid(pid)
+    }
+    func lastPlaceInPage(of pid: pid_t) -> CGPoint? { lock.withLock { lastInPage?.pid == pid ? lastInPage?.point : nil } }
 
     public func keyDown(_ combo: KeyCombo) {
         guard let code = KeyCodes.keyCode(for: combo.key) else { return }

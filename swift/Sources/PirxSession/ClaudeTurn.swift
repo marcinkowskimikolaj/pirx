@@ -762,6 +762,7 @@ extension RealSession {
                 turn.failedAtMs = LiveClock.nowMs()
                 return AgentReply("Not done: the step before it failed.", isError: true)
             }
+            if call.tool == .open { await SitePace.shared.wait(for: call.url) }
             let reply = await runStep(call, turn: turn, settings: settings)
             if call.tool == .press, call.keys?.lowercased() == "cmd+w", !reply.isError, let place = agentMemories.memory(of: call.session).place, case .tab? = followWindow(pid: place.pid) {
                 return AgentReply("Done: the tab is closed. What \(place.app) shows now is the person's: `open` an address to go on there.")
@@ -1083,6 +1084,10 @@ extension RealSession {
                 "Not done: you have selected and unselected \u{201C}\(element.label.prefix(80))\u{201D} already, and it is still here. Look at what is selected now "
                     + "and at what the last action did, then take another way (search, select all, a menu command) or tell the person.", isError: true
             )
+        }
+        if case .click(let element, _, _)? = step.plan.first, PageChallenge.isTest(element.label), isInWebArea(element) {
+            turn.failedAtMs = LiveClock.nowMs()
+            return AgentReply("Not done: this asks whether a person is here, and only they can say so. Call `hand_over` with the browser and tell them.", isError: true)
         }
         // Scrolling, keys and typing may be meant again and again; the same click may not.
         if case .click = step.main, step.gesture == nil, !turn.isInBatch, turn.isLoop(step.title) {
