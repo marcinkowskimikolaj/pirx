@@ -9,7 +9,7 @@
 - **The work of Claude Code and Codex as a request of yours.** Ask the session to save what it did. The request joins your list and runs without the session.
 - **More times:** "every Monday at 9", "on Wednesdays and Fridays at 5 pm", "every hour", "every 30 minutes", in Polish too, and in Settings.
 - **Date and time in one step** in web forms and in apps.
-- **What left the Mac and to whom, for every task.** Open it under Start › Done recently: whose model got the contents, from which apps, and how many pictures of windows. A remembered way and a model on this Mac say "Nothing has left this Mac".
+- **What left the Mac and to whom, for every task.** Open it under Start › Done recently: whose model got the contents, from which apps, and how many pictures of windows. For a remembered way it says "No model was given any contents".
 - **What every task took**, in tokens, under Start › Done recently.
 - **After 40 steps Pirx asks whether to go on.** Change the number under Brain › Long tasks, or turn the question off.
 - **When a model has reached its limit, another one can finish the task.** Pirx only offers it, because the contents of the window then go to another company.
@@ -26,7 +26,7 @@
 - **Claude Code and Codex use less:** the descriptions of the tools and what comes back after a step are shorter. `look` still gives the whole window.
 - When a form has no field of the name you asked for ("shipping city"), Pirx asks instead of filling in a similar one ("Billing City").
 - An accidental click during work in the background no longer stops it for good.
-- **Fewer needless questions.** A script that only reads from an app, such as Mail or Music, does not ask. Neither does closing the window of a document, because macOS itself asks about unsaved changes. Deleting, sending and changes ask as before.
+- **Fewer needless questions.** A script that only reads from an app, such as Mail or Music, does not ask. Neither does closing the window of a document, because macOS itself asks about unsaved changes. Deleting, sending and changes in Mail, Notes or Calendar ask. **A script that changes the text of a note or a reminder now always asks**; before, some of these changes went through without a question.
 - **A saved request goes through several apps and one file after another by itself**, for example: add a line to a document in TextEdit, save it and add it in a portal.
 - With "works without asking", moving a slider or selecting text no longer sends you to the questions about permission.
 - An app whose process macOS has lost track of gives a clear message. Before, Pirx could read the window in front instead.

@@ -32,12 +32,13 @@ Samo wyrzucenie aplikacji zostawia na dysku:
 | `~/Library/Application Support/Pirx/` | dziennik kroków, zapamiętane drogi, mapy i zasady miejsc, modele mowy, model Pirxa (3,2 GB) oraz `sejf.pirx` z kontami i hasłami |
 | ustawienia `pl.simplify.pirx` i `pl.simplify.pirx.goscie` | wybory z Konfiguracji, zapisane polecenia, notatka O Tobie, zgody na aplikacje |
 | Pęk kluczy, pozycja `pl.simplify.pirx.sejf` | klucz do pliku `sejf.pirx` |
+| `~/Library/Caches/Pirx` | spis aplikacji na tym Macu, żeby nie szukać ich za każdym razem |
 | `~/Library/Caches/pl.simplify.pirx`, `~/Library/HTTPStorages/pl.simplify.pirx` | pamięć podręczna pytania o nową wersję, gdy powstała |
 
 To usuwa wszystko, **razem z hasłami, bez możliwości cofnięcia**:
 
 ```sh
-rm -rf ~/Library/Application\ Support/Pirx ~/Library/Caches/pl.simplify.pirx ~/Library/HTTPStorages/pl.simplify.pirx
+rm -rf ~/Library/Application\ Support/Pirx ~/Library/Caches/Pirx ~/Library/Caches/pl.simplify.pirx ~/Library/HTTPStorages/pl.simplify.pirx
 defaults delete pl.simplify.pirx
 defaults delete pl.simplify.pirx.goscie
 security delete-generic-password -s pl.simplify.pirx.sejf

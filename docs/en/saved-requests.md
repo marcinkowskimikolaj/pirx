@@ -2,11 +2,11 @@
 
 [Po polsku](../przewodniki/zapisane-polecenia.md)
 
-A request you repeat can have a short name, a set time, and run without asking the model.
+A request you repeat can have a short name, a set time, and run without asking the model. All of them are under Settings › **Requests**. You start with three examples.
 
 ## Save one
 
-- **After a task that went well**, say or type: `save this as Report`.
+- **After a task that went well**, say or type: `save this as Report`. If there is a request of that name, the new one takes its place.
 - **From scratch:** Settings › **Requests** › **Add**.
 
 From then on the name is enough: `report`. Capital letters do not matter.
@@ -21,7 +21,7 @@ Under Settings › **Requests** put a name in braces into the request:
 
 Then `Invoice Nowak, 1200` is enough, or the whole sentence. When something is missing, Pirx says what to add. Give a value the way it is to be typed or chosen.
 
-The first time the model finds the way. If the same steps will do for another value, Pirx keeps them with the gap, and the next client or file needs no model. For a file its name is enough: Pirx finds it in another folder too.
+The first time the model finds the way. If the same steps will do for another value, Pirx keeps them with the gap, and the next client or file needs no model. For a file its name is enough: when it is not in the same folder as before, Pirx looks elsewhere and takes it only if there is just one of that name.
 
 A request with a gap does not run at a set time, because nobody would say what to fill in.
 
@@ -41,11 +41,13 @@ Say it in one sentence:
 | `On workdays at 8:30 open the calendar` | Monday to Friday |
 | `Every Monday at 9 summarise my mail` | once a week; several days work too: `On Wednesdays and Fridays at 5 pm…` |
 | `Every hour check whether an answer has come` | every hour from now on; at most every 15 minutes. After the Mac was asleep it runs once, not for each hour missed |
-| `In 10 minutes remind me about the tea` | once, then it leaves the list |
+| `In 10 minutes remind me about the tea` | once, then it leaves the list; at most 24 hours ahead |
 | `At 17:30 open the calendar` | once; tomorrow if that time has passed |
 | `Tomorrow at 9 open the calendar` | once |
 
-Or click **Set a time** next to a request under Settings › **Requests**.
+Or click **Set a time** next to a request under Settings › **Requests**, then **Every day**, **Weekdays**, **Weekly** or **Hourly**. **Remove the time** turns it off.
+
+Pirx has to be running. Start › **Opens at login** helps with that.
 
 ![Saved requests in Settings: one without a time, one every Monday at 9, and one with gaps](../obrazy/polecenia.en.png)
 

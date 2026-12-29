@@ -10,11 +10,11 @@ Pirx działa sam przy krokach, które da się cofnąć, a przed resztą pyta. To
 |---|---|
 | pierwszy krok w nowej aplikacji | pytanie: **Zawsze**, **Tylko teraz** albo **Nie** |
 | wysłanie, usunięcie, zakup, wylogowanie, publikacja | pytanie za każdym razem |
-| skrypt, który coś zmienia, kasuje, wysyła albo używa nieznanego polecenia; samo czytanie nie pyta | pytanie z pełną treścią skryptu |
+| skrypt, który kasuje, wysyła, używa nieznanego polecenia albo zmienia coś poza Finderem i dokumentami w Numbers, Pages, Keynote, TextEdit, Excelu, Wordzie i PowerPoincie; samo czytanie nie pyta | pytanie z pełną treścią skryptu |
 | odczyt przez [dodatek](../przewodniki/dodatki.md) (np. Gmail) | pytanie: **Zawsze**, **Tylko teraz** albo **Nie** |
 | zmiana przez dodatek | pytanie za każdym razem |
 | wskazanie pliku, na przykład załącznika | pytanie ze ścieżką pliku, chyba że wybierzesz **Działa bez pytania**. Uwaga: niektóre strony wysyłają plik od razu po wskazaniu |
-| długie zadanie, po 40 krokach modelu | pytanie, czy iść dalej; liczbę zmienisz w **Mózg › Długie zadania** |
+| długie zadanie, po 40 krokach modelu | pytanie, czy iść dalej; liczbę zmienisz w **Mózg › Długie zadania**. Polecenie o stałej porze nie pyta, bo nikogo może nie być: kończy po trzy razy większej liczbie kroków |
 | zapisanie pracy sesji jako Twojego polecenia | pytanie, chyba że sesja działa bez pytania |
 | logowanie albo nowe konto, o którym nie było mowy w poleceniu | pytanie, chyba że wybierzesz **Działa bez pytania** |
 
@@ -29,7 +29,7 @@ Wszystko jest w Konfiguracji › **Zgody**:
 | Część | Co robi |
 |---|---|
 | **Nowa aplikacja** | **Pyta** przy pierwszym kroku w każdej nowej aplikacji albo **Działa bez pytania**. Przed wysłaniem, usunięciem i zakupem Pirx pyta tak czy inaczej |
-| **Dostęp do Maca** | dwie zgody macOS: Sterowanie (Dostępność) jest potrzebne zawsze, Obraz okna tylko do [obrazu ekranu](../przewodniki/fragment-ekranu.md#zgoda-na-obraz-ekranu) |
+| **Dostęp do Maca** | dwie zgody macOS: Sterowanie (Dostępność) jest potrzebne zawsze, Obraz okna tylko do [obrazu ekranu](../przewodniki/fragment-ekranu.md#zgoda-na-obraz-ekranu). O Mikrofon macOS pyta dopiero, gdy pierwszy raz mówisz |
 | **Historia poleceń** | jak długo Pirx pamięta Twoje polecenia i kroki: **Nie zapisuj**, **30 dni** (na początek) albo **Zawsze**. Od razu usuwa je **Wyczyść** na stronie Start |
 | **Ze zgodą na stałe** | aplikacje i odczyty z odpowiedzią **Zawsze**; **Cofnij** ją usuwa |
 | **Zablokowane** | przez **Dodaj** wskazujesz aplikacje, w których Pirx ma nic nie robić. Dotyczy to też sesji Claude Code i Codexa |
@@ -67,7 +67,7 @@ Zgodą jest tylko **prawdziwe kliknięcie**. Model ani strona w przeglądarce ni
 | hasła i sekrety 2FA z sejfu | w pęku kluczy Pirxa; trafiają tylko na stronę, do której należy konto |
 | pytanie o nową wersję | raz na dobę do GitHuba, bez danych o Tobie; można wyłączyć |
 
-**Zobacz to przy każdym zadaniu.** Konfiguracja › **Start** › Ostatnio zrobione, strzałka przy zadaniu: do kogo trafiła treść, z jakich programów i ile było obrazów okna. Gdy zadanie poszło zapamiętaną drogą albo myślał model na tym Macu, jest tam „Nic nie wyszło z tego Maca”. Pod nazwą zadania widać zużycie w tokenach, czyli kawałkach tekstu. „Tańsze” to te, które model miał już w pamięci. Przy sesji Claude Code i Codexa to szacunek samych odpowiedzi Pirxa: resztę liczy ich program.
+**Zobacz to przy każdym zadaniu.** Konfiguracja › **Start** › Ostatnio zrobione, strzałka przy zadaniu: do kogo trafiła treść, z jakich programów i ile było obrazów okna. Gdy zadanie poszło zapamiętaną drogą, jest tam „Żaden model nie dostał treści”. To, co Pirx wpisał na stronie, trafiło oczywiście do niej. Zadania Modelu Pirxa nie mają tego wiersza, bo ten model liczy na tym Macu. Pod nazwą zadania widać zużycie w tokenach, czyli kawałkach tekstu. „Tańsze” to te, które model miał już w pamięci. Przy sesji Claude Code i Codexa to szacunek samych odpowiedzi Pirxa: resztę liczy ich program.
 
 Gdy modelowi skończy się limit, Pirx może zaproponować inny. Treść okna trafi do niego dopiero, gdy klikniesz **Dokończ**, i tylko w tym zadaniu.
 

@@ -80,7 +80,7 @@ Guide: [A model on this Mac and your own model](own-model.md)
 | **OpenRouter and other APIs.** | **Brain › Your own model › Set up › OpenRouter** or **Other**, then the key | The address has to be compatible with the OpenAI API and start with `https://`. The key is kept in Pirx's keychain. |
 | **Test question.** Says whether the model answers and after how many seconds. | **Brain › Check** | Pirx asks one short question. |
 | **Variant and internet.** A faster or stronger variant, searching the web, the fast mode of Codex. | **Brain › Model**, **Searches the internet**, **Fast mode** | A change works from the next request. |
-| **A question on a long task.** After 40 steps Pirx asks whether to go on. | **Brain › Long tasks**: 20, 40, 100 or never | Each step is a question to the model. Without your yes the model says what it has done and what is left. |
+| **A question on a long task.** After 40 steps Pirx asks whether to go on. | **Brain › Long tasks**: 20, 40, 100 or never | Each step is a question to the model. Without your yes the model says what it has done and what is left. A request at a set time does not ask but ends after three times as many steps. |
 | **A second model after the limit.** Finishes the task when the first one has run out of its limit. | **Finish** under the message about the limit | The second model gets the request, the steps done and the text of the window. The next request goes back to the chosen model. |
 | **Silence of the model.** The field says "No internet, waiting" or "The model is taking longer than usual". | happens by itself | When the model is silent, Pirx checks the network connection. |
 

@@ -80,7 +80,7 @@ Przewodnik: [Model na tym Macu i własny model](przewodniki/wlasny-model.md)
 | **OpenRouter i inne API.** | **Mózg › Własny model › Ustaw › OpenRouter** albo **Inny**, potem klucz | Adres musi być zgodny z API OpenAI i zaczynać się od `https://`. Klucz leży w pęku kluczy Pirxa. |
 | **Próbne pytanie.** Mówi, czy model odpowiada i po ilu sekundach. | **Mózg › Sprawdź** | Pirx zadaje jedno krótkie pytanie. |
 | **Wariant i internet.** Szybszy albo mocniejszy wariant, szukanie w sieci, szybka kolejka Codexa. | **Mózg › Model**, **Szuka w internecie**, **Szybka kolejka** | Zmiana działa od następnego polecenia. |
-| **Pytanie przy długim zadaniu.** Po 40 krokach Pirx pyta, czy iść dalej. | **Mózg › Długie zadania**: 20, 40, 100 albo nigdy | Każdy krok to pytanie do modelu. Bez zgody model mówi, co zrobił i co zostało. |
+| **Pytanie przy długim zadaniu.** Po 40 krokach Pirx pyta, czy iść dalej. | **Mózg › Długie zadania**: 20, 40, 100 albo nigdy | Każdy krok to pytanie do modelu. Bez zgody model mówi, co zrobił i co zostało. Polecenie o stałej porze nie pyta, tylko kończy po trzy razy większej liczbie kroków. |
 | **Drugi model po limicie.** Kończy zadanie, gdy pierwszemu skończył się limit. | **Dokończ** pod komunikatem o limicie | Drugi model dostaje polecenie, zrobione kroki i treść okna. Następne polecenie wraca do wybranego modelu. |
 | **Cisza modelu.** Pole mówi „Nie ma internetu, czekam” albo „Model myśli dłużej niż zwykle”. | dzieje się samo | Gdy model milczy, Pirx sprawdza połączenie z siecią. |
 

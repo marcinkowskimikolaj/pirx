@@ -21,7 +21,7 @@ W Konfiguracji, w części **Polecenia**, wpisz w treści nazwę w klamrach:
 
 Potem wystarczy `Faktura Nowak, 1200` albo całe zdanie: `Wystaw fakturę dla Nowak na 1200 zł`. Gdy czegoś brakuje, Pirx powie, co dopisać. Nazwę w luce podawaj tak, jak ma być wpisana albo wybrana, bez odmiany.
 
-Za pierwszym razem drogę znajduje model. Jeśli te same kroki wystarczą dla innej wartości, Pirx je zapamięta razem z luką i następny klient albo plik idzie już bez modelu. Plik podaj samą nazwą: Pirx znajdzie go także w innym folderze.
+Za pierwszym razem drogę znajduje model. Jeśli te same kroki wystarczą dla innej wartości, Pirx je zapamięta razem z luką i następny klient albo plik idzie już bez modelu. Plik podaj samą nazwą: gdy nie ma go w tym samym folderze co poprzednio, Pirx poszuka go gdzie indziej i weźmie go tylko wtedy, gdy jest jeden o tej nazwie.
 
 Polecenie z luką nie rusza samo o porze, bo nie wiadomo, co w nią wpisać.
 

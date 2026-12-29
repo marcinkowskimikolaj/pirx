@@ -32,12 +32,13 @@ Throwing the app away leaves on the disk:
 | `~/Library/Application Support/Pirx/` | the log of steps, remembered ways, maps and rules for places, speech models, Pirx's model (3.2 GB), and `sejf.pirx` with the accounts and passwords |
 | the settings `pl.simplify.pirx` and `pl.simplify.pirx.goscie` | your choices, saved requests, the About You note, permissions for apps |
 | the keychain item `pl.simplify.pirx.sejf` | the key to the file `sejf.pirx` |
+| `~/Library/Caches/Pirx` | a list of the apps on this Mac, so that they need not be looked for each time |
 | `~/Library/Caches/pl.simplify.pirx`, `~/Library/HTTPStorages/pl.simplify.pirx` | the cache of the question about a new version, if there is one |
 
 This deletes all of it, **passwords included, and cannot be undone**:
 
 ```sh
-rm -rf ~/Library/Application\ Support/Pirx ~/Library/Caches/pl.simplify.pirx ~/Library/HTTPStorages/pl.simplify.pirx
+rm -rf ~/Library/Application\ Support/Pirx ~/Library/Caches/Pirx ~/Library/Caches/pl.simplify.pirx ~/Library/HTTPStorages/pl.simplify.pirx
 defaults delete pl.simplify.pirx
 defaults delete pl.simplify.pirx.goscie
 security delete-generic-password -s pl.simplify.pirx.sejf
