@@ -250,6 +250,19 @@ public enum AXActions {
         return beforeSelected == text && afterSelected?.isEmpty == true
     }
 
+    /// All of a plain field of a page at once, without the focus. Not in an editor, which never hears of it. Nil: it was not
+    /// taken; false: it was, but the page does not say so. Chrome describes nothing new of a page that is hidden.
+    static func setWhole(_ value: String, in field: Element) -> Bool? {
+        guard ["AXTextField", "AXSearchField"].contains(field.role), let hit = field.ref?.element, isInWebPage(hit),
+            !isSecureField(role: string(hit, kAXRoleAttribute as String) ?? "", subrole: string(hit, kAXSubroleAttribute as String)),
+            AXUIElementSetAttributeValue(hit, kAXValueAttribute as CFString, value as CFTypeRef) == .success else { return nil }
+        for _ in 0..<20 {
+            if string(hit, kAXValueAttribute as String) == value { return true }
+            usleep(25_000)
+        }
+        return false
+    }
+
     /// True when `field` has the focus and some of its text is selected.
     static func hasSelection(_ field: Element, pid: pid_t) -> Bool {
         guard let ref = field.ref, isFocused(field, pid: pid) else { return false }

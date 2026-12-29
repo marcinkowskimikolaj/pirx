@@ -925,6 +925,13 @@ extension RealSession {
             step.tool = .click
             return await runStep(step, turn: turn, settings: settings, readsAfter: readsAfter)
         case _ where fieldRoles.contains(element.role):
+            // Under a film on the whole screen no keys can come here, but the page still takes a value.
+            if case .fullScreen? = followWindow(pid: control.place.pid), directRefusal(control.place, turn: turn) == nil, !holdsCardNumber(value), !PirxCore.isDeniedTypedText(value),
+                let isSeen = AXActions.setWhole(value, in: element) {
+                var reply = await valueIsSet(element, to: value, place: control.place, call: call, turn: turn, settings: settings, readsAfter: readsAfter)
+                if !isSeen { reply.text += "\nThe page took it, but it is hidden behind what the person has on the whole screen and does not show it yet: check it after saving." }
+                return reply
+            }
             (step.tool, step.text, step.at) = (.type, value, "all")
             return await runStep(step, turn: turn, settings: settings, readsAfter: readsAfter)
         case "AXPopUpButton", "AXMenuButton", "AXComboBox":

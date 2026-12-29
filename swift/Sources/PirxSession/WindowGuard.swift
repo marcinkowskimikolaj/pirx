@@ -32,13 +32,15 @@ struct StepStart: Sendable {
 
 /// What the person has in the app of the work now.
 enum Theirs: Equatable {
-    case window(String), tab(String)
+    case window(String), tab(String), fullScreen(String)
 
     /// For a key or a command of the menu bar.
     var refusal: String {
         switch self {
         case .window(let title):
             "keys would go to \u{201C}\(title.prefix(80))\u{201D}, the window the person is in now. Clicks and `set` still work in yours: use those, or try the keys again later"
+        case .fullScreen(let title):
+            "the person has \u{201C}\(title.prefix(80))\u{201D} on the whole screen of this browser, and keys would take it away from them. Reading, clicks by `id` and plain fields still work in your window; for the rest wait until they are back, or tell them what is left"
         case .tab(let title):
             "the person has gone to another tab, \u{201C}\(title.prefix(80))\u{201D}, and your page does not show. `open` its address again: it gets a window of its own. Only when they asked you to work in what they have now, `open` the app by its name first"
         }
@@ -83,7 +85,7 @@ extension RealSession {
                 return nil
             }
             if let tab = work.tab, !AXActions.isShown(tab) { return .tab(windowTitle(work.ref)) }
-            return .window(windowTitle(now))
+            return isInFront(pid) && isFullScreen(now) ? .fullScreen(windowTitle(now)) : .window(windowTitle(now))
         }
         if let tab = work.tab, !AXActions.isShown(tab) {
             // After its own tab is closed the browser shows the one next to it: often the person's.
@@ -103,6 +105,9 @@ extension RealSession {
     /// Its window comes up for a moment, and theirs is put back by `giveWindowBack`.
     func openOwnWindow(pid: Int32) async -> Bool {
         await waitForPause(in: pid)
+        // Next to a film on the whole screen the new window gets a screen of its own and is hidden as soon as the film is
+        // back. Chrome describes a hidden page only when it has described others before.
+        if watchesFullScreen(in: pid) { for _ in 0..<25 where pageHost(pid: pid) == nil { try? await Task.sleep(for: .milliseconds(100)) } }
         guard let theirs = focusedWindow(of: pid), let combo = KeyCombo(machine: "cmd+n"), let command = PirxCore.menuCommand(for: combo, pid: pid), AXActions.choose(command) else { return false }
         for _ in 0..<30 {
             if let new = focusedWindow(of: pid), !new.isSame(as: theirs) {
@@ -114,6 +119,13 @@ extension RealSession {
             try? await Task.sleep(for: .milliseconds(50))
         }
         return false
+    }
+
+    /// The person has a window of this browser on the whole screen: another one in front would take the film away from them.
+    func watchesFullScreen(in pid: Int32) -> Bool { isInFront(pid) && focusedWindow(of: pid).map(isFullScreen) == true }
+    private func isFullScreen(_ window: AXRef) -> Bool {
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(window.element, "AXFullScreen" as CFString, &value) == .success && value as? Bool == true
     }
 
     /// A new window of Safari has an empty tab of its own, and the page goes into a second one. All that is in there at first is Pirx's.
@@ -167,7 +179,7 @@ extension RealSession {
         let isFront = isInFront(pid)
         // Still borrowed from the step before: the person may have come back to it since.
         if theirs.isSame(as: work.ref) { return !(isFront && withLock { borrowedFrom } != nil && LiveClock.nowMs() - lastPersonInput < 1500) }
-        if isFront, LiveClock.nowMs() - lastPersonInput < 4000 { return false }
+        if isFront, LiveClock.nowMs() - lastPersonInput < 4000 || isFullScreen(theirs) { return false }
         guard await makeMain(work.ref, pid: pid) else { return false }
         if isFront { AXUIElementPerformAction(work.ref.element, kAXRaiseAction as CFString) }
         withLock { if borrowedFrom == nil { borrowedFrom = (pid, theirs) } }
@@ -231,6 +243,19 @@ extension RealSession {
         if isInFront(pid) { AXUIElementPerformAction(theirs.element, kAXRaiseAction as CFString) }
         AXUIElementSetAttributeValue(theirs.element, kAXMainAttribute as CFString, kCFBooleanTrue)
         try? await Task.sleep(for: .milliseconds(150))
+        if isFullScreen(theirs) {
+            // macOS is still sliding to the new screen and does not listen: again, until the film has been back for a while.
+            var isBack = 0
+            for _ in 0..<30 where isBack < 6 && isInFront(pid) {
+                if focusedWindow(of: pid)?.isSame(as: theirs) == true { isBack += 1 } else {
+                    isBack = 0
+                    AXUIElementPerformAction(theirs.element, kAXRaiseAction as CFString)
+                    AXUIElementSetAttributeValue(theirs.element, kAXMainAttribute as CFString, kCFBooleanTrue)
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            return
+        }
         await stayAwake()
     }
 
