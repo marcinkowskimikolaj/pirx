@@ -496,7 +496,7 @@ public func agentListing(
             ? "Nothing in this window says \u{201C}\(find.prefix(100))\u{201D}."
             : "Around \u{201C}\(find.prefix(100))\u{201D}:")
         let missing = phrases(find).map { $0.joined(separator: " ") }.filter { phrase in !found.contains { says($0, phrase) } }
-        if !found.isEmpty, !missing.isEmpty { out.append("Not in this window: " + missing.map { "\u{201C}\($0)\u{201D}" }.joined(separator: ", ") + ".") }
+        if !found.isEmpty, !missing.isEmpty { out.append("Not in the text of this window: " + missing.map { "\u{201C}\($0)\u{201D}" }.joined(separator: ", ") + ".") }
         append(found, hint: "Look for something more exact to see them.", most: isWhole ? maxListing : maxFound)
         // A menu with half of its commands named so ("Okno") is no answer; what the window says comes first.
         let matches = menuCommands.filter { !lines([$0.shownName], about: find).isEmpty }, exact = matches.filter { !lines([$0.label], about: find).isEmpty }

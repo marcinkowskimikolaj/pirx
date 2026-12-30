@@ -266,9 +266,17 @@ enum Kind: String, CaseIterable, Sendable { case claude, codex, api }
         driver.recipes.keep(Recipe(request: request, start: nil, steps: [recipe.steps[0], .init(call: send, role: "AXButton", label: "Nie ma mnie")]))
         setup.harness.collector.clear()
         #expect(try await setup.answer(request).hasPrefix("OK "))
-        // What the model did from there on mends the way: the step that was right, and its own two.
-        let mended = try #require(driver.recipes.recipe(for: request))
-        #expect(mended.steps.map(\.label) == ["Załącz plik", "Załącz plik", "Temat"] && mended.failures == nil)
+        // The model did the first step once more, so what it did is no way to keep; the old one has one failure.
+        #expect(driver.recipes.recipe(for: request)?.failures == 1 && driver.recipes.recipe(for: request)?.steps.count == 2)
+    }
+
+    @Test("A way is mended by new steps, not by one done twice")
+    func mending() {
+        func step(_ label: String) -> Recipe.Step { .init(call: AgentCall(tool: .click, client: ""), role: "AXButton", label: label) }
+        #expect(Recipes.mends([step("Nowa"), step("Zapisz szkic")], from: 1))
+        #expect(Recipes.mends([step("Dalej"), step("Dalej")], from: 0))
+        #expect(!Recipes.mends([step("Nowa")], from: 1))
+        #expect(!Recipes.mends([step("Nowa"), step("Nowa"), step("Zapisz szkic")], from: 1))
     }
 
     @Test("One slip keeps the way, two throw it away, and what the person has shown stays")

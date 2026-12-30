@@ -63,6 +63,9 @@ final class ClaudeTurn: @unchecked Sendable {
     private var addedInReplay: [String]?
     /// So many steps of the known way were right; the model has to add to them, or there is nothing to mend it with.
     var mendsFrom: Int?
+    /// Why the known way stopped: `lost` when a step was not begun, because what it needs is gone; `still` when it was done and nothing was seen of it.
+    enum WayStop { case lost, still }
+    var wayStop: WayStop?
     func beginReplay() { lock.withLock { addedInReplay = [] } }
     /// Nobody plans during a replay, so what the person adds is kept for the model.
     func addToReplay(_ text: String) -> Bool {
@@ -643,7 +646,7 @@ extension RealSession {
             case .files: turn.sent.add(L("nazwy plików"))
             case .mail: turn.sent.add(L("skrzynka Pirxa"))
             case .accounts: turn.sent.add(L("nazwy kont"))
-            case .look, .screenshot, .open, .steps, .click, .type, .press, .scroll, .set, .select, .drag, .script:
+            case .look, .screenshot, .open, .steps, .click, .type, .press, .scroll, .set, .select, .drag, .script, .saved:
                 if let app = agentMemories.memory(of: call.session).place?.app { turn.sent.add(app) }
             default: break
             }
@@ -713,7 +716,9 @@ extension RealSession {
         case .files:
             return await FileSearch.reply(for: call.name ?? "")
         case .saved:
-            return await doSaved(call.text ?? "", turn: turn, settings: settings)
+            if brainHasUnread { return ClaudeTurn.addedMeanwhile }
+            guard !isSystemPromptShowing() else { return AgentReply("macOS asks the person for a password or a permission. Tell them to answer it.", isError: true) }
+            return await doSaved(call, turn: turn, settings: settings)
         case .watch:
             return await watch(call, turn: turn)
         case .open where call.url?.hasPrefix(Self.settingsScheme) == true:
@@ -1182,6 +1187,8 @@ extension RealSession {
     /// Each letter chooses something, and a page can act on it at once: on the way to "Deutsch" it would hear "Dansk". So only
     /// when the options are known from the last time, and the first letter leads straight there. nil: chosen as before.
     private func chooseWithKeys(_ option: String, from call: AgentCall, turn: ClaudeTurn, readsAfter: Bool, settings: AgentSettings) async -> AgentReply? {
+        // An option that pays or deletes is a step with a question, as when it is clicked.
+        guard !PirxCore.needsConfirmation(task: "", label: option), !costsMoneyOrAccount(option) else { return nil }
         let memory = agentMemories.memory(of: call.session)
         guard behindApp != nil, option.count <= 60, let place = memory.place, let id = call.id, let list = memory.control(id.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")))?.element, isInWebArea(list), let ref = list.ref,
             let browser = bundleIdentifier(pid: place.pid)?.lowercased(), WebAccessibility.chromiumBrowsers.contains(where: browser.hasPrefix), !browser.hasPrefix("org.mozilla"),
@@ -1195,6 +1202,9 @@ extension RealSession {
         for _ in 0..<15 {
             if AXActions.shows(option, in: ref.element) == true {
                 turn.noteActed()
+                turn.steps.append(Step(title: L("Ustaw „\(list.label)” na \(option)"), status: .completed))
+                send(.stepsUpdated(turn.steps))
+                actionLog.record(ActionLogEntry(request: withLoggedText(), action: "set", target: "\(list.label): \(option)", app: place.app, result: "done"))
                 guard readsAfter else { return AgentReply("Chosen: \(option).") }
                 let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)
                 return AgentReply("Chosen: \(option).\n" + (window.isError ? "" : turn.news(in: window.text)))

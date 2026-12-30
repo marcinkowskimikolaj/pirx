@@ -167,18 +167,21 @@ extension RealSession {
         guard AXUIElementSetAttributeValue(field, kAXValueAttribute as CFString, (address + " ") as CFString) == .success else { return false }
         try? await Task.sleep(for: .milliseconds(60))
         guard TargetReader.text(field, "AXValue").trimmingCharacters(in: .whitespaces) == address else { return false }
+        // They may have come to this browser meanwhile: then Return would send what they write.
+        guard !isInFront(pid), focusedWindow(of: pid)?.isSame(as: own) == true else { return false }
         poster.aim(at: pid)
         let enter = KeyCombo(modifiers: [], key: "return")
         poster.keyDown(enter)
         poster.keyUp(enter)
         poster.aim(at: nil)
-        for _ in 0..<40 {
+        for _ in 0..<100 {
             try? await Task.sleep(for: .milliseconds(30))
             if let now = pageURL(in: own), now.host() == url.host() || now.scheme != "chrome" && now.absoluteString != "about:blank" && url.host() != nil && now.host() != nil { break }
         }
         ownWholeNewWindow()
         withLock { windowToGiveBack = nil }
-        return pageURL(in: own)?.host() != nil
+        // The address is given: another way now would open it twice.
+        return true
     }
 
     /// The person has gone into the very window of the work: then it is theirs until they say so.

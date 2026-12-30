@@ -302,7 +302,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         real.savedText = { Prefs().expanded($0) }
         real.savedMissing = { Prefs().missing(in: $0)?.gaps }
         real.savedNames = {
-            Prefs().saved.filter { !$0.name.isEmpty && !$0.text.isEmpty }.map { item in
+            Prefs().saved.filter { !$0.name.isEmpty && !$0.text.isEmpty && $0.when?.days != .once }.map { item in
                 let gaps = Gaps.names(in: item.text)
                 return item.name + (gaps.isEmpty ? "" : " (" + gaps.joined(separator: ", ") + ")")
             }

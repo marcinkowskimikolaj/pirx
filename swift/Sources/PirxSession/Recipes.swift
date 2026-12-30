@@ -80,6 +80,13 @@ public final class Recipes: @unchecked Sendable {
 
     public func recipe(for request: String) -> Recipe? { lock.withLock { read()[Self.key(request)] } }
     func keep(_ recipe: Recipe) { change { $0[Self.key(recipe.request)] = recipe } }
+    /// Whether the model has added to the steps that were right, and did none of them again: a way with a step twice would do it twice each time.
+    static func mends(_ steps: [Recipe.Step], from done: Int) -> Bool {
+        func same(_ a: Recipe.Step, _ b: Recipe.Step) -> Bool {
+            a.label == b.label && a.role == b.role && a.row == b.row && a.call.tool == b.call.tool && a.call.text == b.call.text && a.call.url == b.call.url && a.call.keys == b.call.keys && a.call.value == b.call.value && a.call.file == b.call.file
+        }
+        return steps.count > done && !steps[done...].contains { new in steps[..<done].contains { same($0, new) } }
+    }
     /// It stopped on the way. Once can be a slow page or a question of macOS; the second time the place has changed.
     func noteFailure(of request: String) {
         change { all in
@@ -152,17 +159,23 @@ extension RealSession {
 
     private func follow(_ recipe: Recipe, turn: ClaudeTurn, settings: AgentSettings) async -> Int {
         let memory = agentMemories.memory(of: brainToken), additions = turn.additions
+        /// The place has changed, unless somebody stopped the search.
+        func lost(_ index: Int) -> Int {
+            if !turn.ended, !Task.isCancelled, turn.additions == additions { turn.wayStop = .lost }
+            return index
+        }
+        turn.wayStop = nil
         for (index, step) in recipe.steps.enumerated() {
             guard !turn.ended, turn.additions == additions else { return index }
             var call = step.call
             call.session = brainToken
-            guard await isIn(step.app, memory: memory, turn: turn) else { return index }
+            guard await isIn(step.app, memory: memory, turn: turn) else { return lost(index) }
             if let role = step.role, let label = step.label {
-                guard let id = await find(role: role, label: label, menu: step.menu, isOnly: step.isOnly == true, row: step.row, memory: memory, turn: turn) else { return index }
+                guard let id = await find(role: role, label: label, menu: step.menu, isOnly: step.isOnly == true, row: step.row, memory: memory, turn: turn) else { return lost(index) }
                 call.id = id
             }
             if step.mayMove == true, step.saves != true, let file = call.file {
-                guard let found = await FileSearch.only(file) else { return index }
+                guard let found = await FileSearch.only(file) else { return lost(index) }
                 call.file = found
             }
             // Finding it takes a while, in which "nie wysyłaj" can come.
@@ -172,7 +185,11 @@ extension RealSession {
             let reply = await doAgain(call, turn: turn, settings: settings)
             if reply.isError { BrainTrace.note("  krok \(index + 1): \(reply.text.prefix(160))", since: LiveClock.nowMs()) }
             // "Done" is only said of what can be seen to have worked.
-            guard !reply.isError, step.showsNothing == true || !reply.text.contains(NOTHING_CHANGED) else { return index }
+            guard !reply.isError else { return index }
+            guard step.showsNothing == true || !reply.text.contains(NOTHING_CHANGED) else {
+                turn.wayStop = .still
+                return index
+            }
         }
         return recipe.steps.count
     }

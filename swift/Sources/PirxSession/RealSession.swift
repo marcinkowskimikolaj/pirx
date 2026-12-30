@@ -4936,8 +4936,10 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 return await nextClaudeStep(active, turn: turn)
             }
             // The model goes on from here. What it does then mends the way for the next time.
-            if added.isEmpty {
-                recipes.noteFailure(of: recipe.request)
+            if added.isEmpty, turn.wayStop != nil { recipes.noteFailure(of: recipe.request) }
+            // Only when the step was not begun: one that was done and showed nothing would be missing from the way.
+            // And only a way Pirx has found itself: the person's own stays as they have shown it.
+            if added.isEmpty, turn.wayStop == .lost, recipe.isShown != true {
                 turn.startRecording()
                 recipe.steps.prefix(done).forEach(turn.record)
                 turn.mendsFrom = done
@@ -4953,10 +4955,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             )
         case .finished(let said):
             var (text, isRepeatable) = Recipes.split(said)
-            if turn.isRecording, isRepeatable, case let steps = turn.recipeSteps, (1...Recipes.maxSteps).contains(steps.count), steps.count > turn.mendsFrom ?? 0 {
+            if turn.isRecording, isRepeatable, case let steps = turn.recipeSteps, (1...Recipes.maxSteps).contains(steps.count), Recipes.mends(steps, from: turn.mendsFrom ?? 0) {
                 let form = turn.form ?? SavedForm(template: active.info.text)
-                if var recipe = Recipe(request: form.template, start: turn.recipe == nil ? turn.startPlace : turn.recipe?.start, steps: steps).opened(for: form) {
-                    recipe.isShown = turn.recipe?.isShown
+                if let recipe = Recipe(request: form.template, start: turn.recipe == nil ? turn.startPlace : turn.recipe?.start, steps: steps).opened(for: form) {
                     recipes.keep(recipe)
                 }
             }

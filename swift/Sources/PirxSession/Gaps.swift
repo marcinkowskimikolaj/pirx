@@ -218,8 +218,8 @@ extension FileSearch {
 
 extension RealSession {
     /// For a session: a request of the person by its name. A known way is done here, step by step through the same questions.
-    func doSaved(_ said: String, turn: ClaudeTurn, settings: AgentSettings) async -> AgentReply {
-        let names = savedNames?() ?? [], said = said.trimmingCharacters(in: .whitespacesAndNewlines)
+    func doSaved(_ call: AgentCall, turn: ClaudeTurn, settings: AgentSettings) async -> AgentReply {
+        let names = savedNames?() ?? [], said = (call.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let list = names.isEmpty ? "The person has saved no requests yet." : "Saved requests, with what is to be filled in: " + names.joined(separator: "; ") + "."
         guard !said.isEmpty else { return AgentReply(list) }
         if let left = savedMissing?(said), !left.isEmpty { return AgentReply("Not done: say \(left.joined(separator: ", ")) as well, after the name and with commas between.", isError: true) }
@@ -227,14 +227,17 @@ extension RealSession {
         guard let recipe = recipes.recipe(for: form.template)?.filled(with: form.values) else {
             return AgentReply("Pirx does not know the steps of it yet. Do it yourself; this is what the person wrote: \(Gaps.fill(form.template, with: form.values))")
         }
+        if let start = recipe.start, start != agentMemories.memory(of: call.session).place.flatMap({ place(pid: $0.pid)?.key }) {
+            return AgentReply("Not done: it begins in \(start). Go there first with `open`, then ask for it again.", isError: true)
+        }
         let recorded = turn.isRecording
         let done = await replay(recipe, turn: turn, settings: settings)
         // The steps are the person's already; the session keeps its own.
         if !recorded { turn.stopRecording() }
-        if done < recipe.steps.count { recipes.noteFailure(of: form.template) } else { recipes.noteSuccess(of: form.template) }
+        if done == recipe.steps.count { recipes.noteSuccess(of: form.template) } else if turn.wayStop != nil { recipes.noteFailure(of: form.template) }
         guard done < recipe.steps.count else {
-            let window = await lookAround(AgentCall(tool: .look, client: "", session: brainToken), settings: settings)
-            return AgentReply("Done: all \(done) steps, each checked: " + recipe.steps.map(\.words).joined(separator: "; ") + ". Do none of them again, even if the page says nothing about it."
+            let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)
+            return AgentReply("Done: all \(done) steps, each checked. Do none of them again, even if the page says nothing about it."
                 + (window.isError ? "" : "\nThe window now:\n" + ClaudeTurn.cut(window.text)))
         }
         guard !turn.ended else { return ClaudeTurn.over }
