@@ -93,6 +93,6 @@ Say: `When a new PDF appears in Downloads, add it in the supplier portal`. Or, n
 
 The first time you run a saved request, the model finds the way. If the same steps will do next time, Pirx keeps them and repeats them by itself. Under **Requests** you then see **Instant** and the number of steps.
 
-Pirx remembers the names of buttons, not places on the screen. When it cannot find one, the model takes over. **Forget the way** deletes the steps.
+Pirx remembers the names of buttons, not places on the screen. When it cannot find one, the model takes over and corrects the way for the next time. A way you have shown yourself is never thrown away. **Forget the way** deletes the steps.
 
 Requests that need reading each time, such as summaries or tidying your mail, always go through the model.

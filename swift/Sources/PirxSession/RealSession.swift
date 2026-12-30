@@ -4931,11 +4931,16 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             guard let recipe = turn.recipe, let brain = withLock({ claudeBrain }) else { return finish(active, .cancelled) }
             let added = turn.endReplay()
             if done == recipe.count, added.isEmpty {
+                recipes.noteSuccess(of: recipe.request)
                 turn.put(.finished(L("Gotowe.")))
                 return await nextClaudeStep(active, turn: turn)
             }
-            // The place has changed since: the model goes on from here, and the next time a new way is learned.
-            if added.isEmpty { recipes.forget(recipe.request) }
+            // The model goes on from here. What it does then mends the way for the next time.
+            if added.isEmpty {
+                recipes.noteFailure(of: recipe.request)
+                turn.startRecording()
+                recipe.steps.prefix(done).forEach(turn.record)
+            }
             let window = await lookAround(AgentCall(tool: .look, client: "", session: brain.token), settings: AgentSettings(isOn: true))
             guard !active.cancelled.isSet else { return finish(active, .cancelled) }
             turn.noteShown(window.text)
@@ -4943,12 +4948,16 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 active, turn: turn, target: await agentTarget(), window: window, brain: brain,
                 more: "\n\nTo zapisane polecenie. Bez Twojego udziału zrobiono już \(done) z \(recipe.count) kroków zapamiętanej drogi\(added.isEmpty ? ", a dalej ekran się nie zgadza" : ""). Sprawdź, co jest zrobione, i dokończ, nie powtarzając tego."
                     + added.map { "\nUżytkownik dopowiada w trakcie pracy: \($0)" }.joined()
+                    + (added.isEmpty ? turn.form.map(Recipes.question) ?? "" : "")
             )
         case .finished(let said):
             var (text, isRepeatable) = Recipes.split(said)
             if turn.isRecording, isRepeatable, case let steps = turn.recipeSteps, (1...Recipes.maxSteps).contains(steps.count) {
                 let form = turn.form ?? SavedForm(template: active.info.text)
-                if let recipe = Recipe(request: form.template, start: turn.startPlace, steps: steps).opened(for: form) { recipes.keep(recipe) }
+                if var recipe = Recipe(request: form.template, start: turn.recipe == nil ? turn.startPlace : turn.recipe?.start, steps: steps).opened(for: form) {
+                    recipe.isShown = turn.recipe?.isShown
+                    recipes.keep(recipe)
+                }
             }
             if let place = turn.calibrates {
                 let lines = AppMaps.lines(in: said, of: place)

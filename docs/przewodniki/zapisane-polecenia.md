@@ -96,6 +96,6 @@ Powiedz: `Gdy w Pobranych pojawi się nowy PDF, dodaj go w portalu dostawcy`. Al
 
 Przy pierwszym uruchomieniu zapisanego polecenia model szuka drogi. Jeśli uzna, że następnym razem wystarczą te same kroki, Pirx je zapamięta i powtórzy sam, bez pytania modelu. W Konfiguracji zobaczysz wtedy znaczek **Od ręki** i liczbę kroków.
 
-Pirx pamięta nazwy przycisków, a nie miejsca na ekranie. Gdy czegoś nie znajdzie albo krok nic nie zmieni, dalej prowadzi model. Drogę skasujesz przyciskiem **Zapomnij drogę**.
+Pirx pamięta nazwy przycisków, a nie miejsca na ekranie. Gdy czegoś nie znajdzie albo krok nic nie zmieni, dalej prowadzi model i poprawia drogę na następny raz. Drogi, którą pokazałeś sam, Pirx nie wyrzuca. Drogę skasujesz przyciskiem **Zapomnij drogę**.
 
 Polecenia, które za każdym razem wymagają czytania (streszczenia, sprzątanie poczty), zawsze idą przez model. Tak samo jednorazowe.

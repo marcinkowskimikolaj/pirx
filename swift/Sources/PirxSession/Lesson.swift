@@ -371,7 +371,7 @@ extension RealSession {
         guard let open = Recipe(request: "", start: nil, steps: steps).opened(for: form) else { return (false, name, L("Nie wiem, co ma się zmieniać. Podaj nazwę bez tego, co wpisywałeś.")) }
         let text = (form.template + "\n" + L("Kroki: ") + open.steps.filter { $0.call.tool != .open || $0.call.url != nil || $0.call.file != nil }.map(\.words).joined(separator: "; ") + ".")
         var recipe = open
-        recipe.request = text
+        (recipe.request, recipe.isShown) = (text, true)
         recipes.keep(recipe)
         requestMade?(name, text)
         let example = Gaps.names(in: form.template).isEmpty ? L("Od teraz wystarczy „\(name)”.") : L("Od teraz powiedz „\(name)” i to, co ma być w miejscu: \(Gaps.names(in: form.template).joined(separator: ", ")).")

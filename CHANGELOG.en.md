@@ -33,6 +33,7 @@
 - **Requests at a set time and remembered ways keep their page awake** when other windows cover it.
 - **The first page of a session no longer waits for the browser to describe it anew.**
 - **The same on many pages in one call.** `steps` can now open pages and choose a file, and `scroll` goes down a long list until the text you want shows.
+- **A remembered way mends itself.** When a page changes a button, the model finishes the task and corrects the way for the next time. One slip does not delete it, and Pirx never throws away what you have shown it yourself.
 - **Buttons further down a page are there at once**, without scrolling, and opening a page gives its contents right away. Work on many similar pages, such as changing the prices of your ads, takes clearly fewer steps.
 - **A long text arrives whole and in the right order.** When the editor of a page moves the cursor back or loses words, Pirx notices and types the text again, piece by piece.
 - A page always hears of the text typed into it, in an empty editor too.

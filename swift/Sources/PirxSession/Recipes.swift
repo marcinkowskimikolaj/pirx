@@ -48,6 +48,10 @@ public struct Recipe: Codable, Sendable, Equatable {
     /// The app or site it starts in.
     var start: String?
     var steps: [Step]
+    /// How often in a row it did not get to its end.
+    var failures: Int?
+    /// The person has shown it: only they throw it away.
+    var isShown: Bool?
     public var count: Int { steps.count }
 }
 
@@ -76,6 +80,15 @@ public final class Recipes: @unchecked Sendable {
 
     public func recipe(for request: String) -> Recipe? { lock.withLock { read()[Self.key(request)] } }
     func keep(_ recipe: Recipe) { change { $0[Self.key(recipe.request)] = recipe } }
+    /// It stopped on the way. Once can be a slow page or a question of macOS; the second time the place has changed.
+    func noteFailure(of request: String) {
+        change { all in
+            guard var recipe = all[Self.key(request)] else { return }
+            recipe.failures = (recipe.failures ?? 0) + 1
+            all[Self.key(request)] = recipe.isShown != true && recipe.failures! > 1 ? nil : recipe
+        }
+    }
+    func noteSuccess(of request: String) { if recipe(for: request)?.failures != nil { change { $0[Self.key(request)]?.failures = nil } } }
     public func forget(_ request: String) { change { $0[Self.key(request)] = nil } }
 
     /// The answer without the marker, and whether it was there.

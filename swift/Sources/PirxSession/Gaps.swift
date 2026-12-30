@@ -231,6 +231,7 @@ extension RealSession {
         let done = await replay(recipe, turn: turn, settings: settings)
         // The steps are the person's already; the session keeps its own.
         if !recorded { turn.stopRecording() }
+        if done < recipe.steps.count { recipes.noteFailure(of: form.template) } else { recipes.noteSuccess(of: form.template) }
         guard done < recipe.steps.count else {
             let window = await lookAround(AgentCall(tool: .look, client: "", session: brainToken), settings: settings)
             return AgentReply("Done: all \(done) steps, each checked: " + recipe.steps.map(\.words).joined(separator: "; ") + ". Do none of them again, even if the page says nothing about it."
