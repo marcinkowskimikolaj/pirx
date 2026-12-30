@@ -641,8 +641,9 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     }
     private var workWindowValue: WorkWindow?
     var stepStart: StepStart?
-    /// When the last address was opened in the window of the work.
+    /// From when until when a new tab in the window of the work can only be the one Pirx has just opened there.
     var ownSinceMs: Double?
+    var ownUntilMs = 0.0
     /// The window of the person that went behind for a moment when one for the work was opened.
     var windowToGiveBack: AXRef?
     /// The window that was opened for the work, next to those of the person.
@@ -3306,6 +3307,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 scheduleConfirmationTimeout(active)
                 send(.confirmDetails(liveConfirmationDetails(action, appName: expectedName)))
                 send(.statusText(app.question))
+                sharedApp.pause()
                 send(.permissionRequest(app), for: active)
                 return .waitingConfirmation
             }
@@ -3778,7 +3780,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     ) async -> LivePostResult {
         // After a question to the person it is taken again here.
         let shared = liveScreenIsReal ? behindApp?.pid ?? agentMemories.memory(of: brainToken).place?.pid : nil
-        if let shared { await takeApp(shared) }
+        if let shared, await !takeApp(shared) { return LivePostResult(ok: false, message: "another session is working in this app just now: try again in a moment") }
         defer { if shared != nil { sharedApp.leave() } }
         let poster = liveInput().poster as? CGEventPoster
         if let behind = behindApp { poster?.aim(at: behind.pid) }

@@ -263,7 +263,9 @@ extension RealSession {
                     }
                 }
             } catch { return AgentReply((error as? Mailbox.Failure)?.text ?? "The mailbox could not be read.", isError: true) }
+            sharedApp.pause()
             try? await Task.sleep(for: .seconds(4))
+            await goOnInApp()
         } while Date().timeIntervalSince(began) < 45 && runningClaudeTurn?.ended == false && !Task.isCancelled
         return AgentReply("No mail of \(Mail.site(host)) with a code or a link has come in the last 15 minutes. Call it again to wait longer.", isError: true)
     }

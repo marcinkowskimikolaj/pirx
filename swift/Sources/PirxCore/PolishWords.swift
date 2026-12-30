@@ -51,7 +51,7 @@ private let ordinaryLabels: Set<String> = ["przeslij dalej", "przywroc", "cofnij
 private func asksAbout(_ text: String, _ said: [String]) -> Bool {
     guard let first = said.first, (2...6).contains(said.count), !text.contains("?") else { return false }
     // "Jak wyżej, kup teraz" tells to do it.
-    guard Set(said).isDisjoint(with: ["kup", "kupuj", "zaplac", "zamow", "zamawiam", "wyslij", "usun", "skasuj", "potwierdz", "zatwierdz", "teraz", "buy", "now"]) else { return false }
+    guard Set(said).isDisjoint(with: ["kup", "kupuj", "zaplac", "zamow", "zamawiam", "wyslij", "usun", "skasuj", "potwierdz", "zatwierdz", "place", "oplac", "przelej", "doladuj", "subskrybuj", "wykup", "teraz", "buy", "now", "order", "subscribe", "delete"]) else { return false }
     return ["ile", "jak", "kiedy", "gdzie", "dlaczego", "how", "when", "where", "why"].contains(first)
 }
 

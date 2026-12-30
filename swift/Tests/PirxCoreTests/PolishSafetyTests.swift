@@ -215,7 +215,7 @@ func settingsSteps() {
 @Test("Even in a task money and accounts ask", arguments: [
     ("Zapłać", true), ("Kup teraz", true), ("Złóż zamówienie", true), ("Wykup dostęp", true), ("Doładuj konto", true), ("Potwierdź zamówienie", true), ("Zamówienie z obowiązkiem zapłaty", true), ("Płacę", true), ("Complete order", true), ("Confirm and pay", true), ("Zahlungspflichtig bestellen", true),
     ("Zamówienia", false), ("Potwierdzenie płatności", false), ("Zakupy", false), ("Historia zakupów", false), ("Orders", false), ("Place pin", false), ("Status zamówienia", false), ("Zamawiam i płacę", true), ("Potwierdź płatność", true), ("Przejdź do kasy", true), ("Subskrybuj", true), ("Pay now", true), ("Place order", true), ("Usuń konto", true), ("Delete account", true),
-    ("Ile zapłacisz", false), ("Jak zapłacić", false), ("How to pay", false), ("Jak chcesz zapłacić 300 zł?", true), ("Jak wyżej, kup teraz", true), ("Ile zapłacisz i kup teraz za jednym razem dzisiaj", true),
+    ("Ile zapłacisz", false), ("Jak zapłacić", false), ("How to pay", false), ("Jak chcesz zapłacić 300 zł?", true), ("Jak wyżej, kup teraz", true), ("Jak wyżej, opłać", true), ("Jak wyżej, płacę", true), ("Ile zapłacisz i kup teraz za jednym razem dzisiaj", true),
     ("Anuluj subskrypcję", false), ("Wejdź na stronę", false), ("Usuń", false), ("Wyślij", false), ("Opróżnij kosz", false), ("Unsubscribe", false), ("Moje zamówienia", false), ("Usuń etykietę", false), ("Archiwizuj", false), ("Cancel order", false),
 ])
 func moneyAndAccounts(label: String, asks: Bool) { #expect(costsMoneyOrAccount(label) == asks)

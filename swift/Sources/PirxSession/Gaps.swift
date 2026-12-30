@@ -227,7 +227,7 @@ extension RealSession {
         guard let recipe = recipes.recipe(for: form.template)?.filled(with: form.values) else {
             return AgentReply("Pirx does not know the steps of it yet. Do it yourself; this is what the person wrote: \(Gaps.fill(form.template, with: form.values))")
         }
-        if let start = recipe.start, start != agentMemories.memory(of: call.session).place.flatMap({ place(pid: $0.pid)?.key }) {
+        if recipe.steps.first?.call.tool != .open, let start = recipe.start, start != agentMemories.memory(of: call.session).place.flatMap({ place(pid: $0.pid)?.key }) {
             return AgentReply("Not done: it begins in \(start). Go there first with `open`, then ask for it again.", isError: true)
         }
         let recorded = turn.isRecording

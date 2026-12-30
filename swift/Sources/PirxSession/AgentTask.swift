@@ -319,7 +319,7 @@ extension RealSession {
             }
             guard let point = place(of: call, pid: front.pid) else { throw Refusal("Give `x` and `y` from 0 to 1.") }
             // The name on the screen counts too: the model's own could be wrong.
-            let found = screenProbeOverride == nil ? AXActions.clickedElement(at: point, ownPid: ownPid) : nil
+            let found = screenProbeOverride == nil ? AXActions.clickedElement(at: point, ownPid: ownPid, in: front.pid) : nil
             selectsItem = found.map { namesListItem($0) } ?? false
             let there = found?.label
             let target = there.map { $0.caseInsensitiveCompare(name) == .orderedSame ? name : "\(name) (\($0))" } ?? name
@@ -338,7 +338,7 @@ extension RealSession {
             title = (element.menu == nil ? "Click" : "Choose") + " \u{201C}\(element.shownName)\u{201D}"
             // The words may be on a button that is called something else.
             let found = element.role == PLACE_ROLE && screenProbeOverride == nil
-                ? AXActions.clickedElement(at: CGPoint(x: element.center.x, y: element.center.y), ownPid: ownPid) : nil
+                ? AXActions.clickedElement(at: CGPoint(x: element.center.x, y: element.center.y), ownPid: ownPid, in: front.pid) : nil
             selectsItem = found.map { namesListItem($0) } ?? false
             let there = found?.label
             let name = there.map { $0.caseInsensitiveCompare(element.label) == .orderedSame ? element.label : "\(element.label) (\($0))" } ?? element.label

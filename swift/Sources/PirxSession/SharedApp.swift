@@ -10,7 +10,9 @@ final class SharedApp: @unchecked Sendable {
     private var file: Int32 = -1, depth = 0, pid: Int32 = 0
     static let me = "\(copySlot ?? 0)"
 
-    private static func path(_ pid: Int32) -> String { dataFolder.appendingPathComponent("kolej-\(pid).lock").path }
+    private static func path(_ pid: Int32) -> String {
+        dataFolder.appendingPathComponent("kolej-\(NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? "\(pid)").lock").path
+    }
 
     /// Whether the last call in this app came from another copy.
     static func isWithAnother(_ pid: Int32) -> Bool {
@@ -18,25 +20,30 @@ final class SharedApp: @unchecked Sendable {
         return last != me
     }
 
-    /// True when another copy has acted in the app since. Waits for it, but not forever: a copy can hang.
-    @discardableResult
-    func take(_ pid: Int32, while goesOn: () -> Bool = { true }) async -> Bool {
-        let app = lock.withLock {
+    enum Taken { case ours, afterAnother, busy }
+
+    /// Waits for another copy, but not forever. One app at a time: with a step into the next one the first is free.
+    func take(_ pid: Int32, while goesOn: () -> Bool = { true }) async -> Taken {
+        lock.withLock {
             depth += 1
-            if depth == 1 { self.pid = pid }
-            return self.pid
+            if self.pid != pid, file >= 0 {
+                close(file)
+                file = -1
+            }
+            self.pid = pid
         }
-        return await hold(app, while: goesOn)
+        return await hold(pid, while: goesOn)
     }
 
-    private func hold(_ pid: Int32, while goesOn: () -> Bool) async -> Bool {
-        guard lock.withLock({ file < 0 }) else { return false }
+    private func hold(_ pid: Int32, while goesOn: () -> Bool) async -> Taken {
+        guard lock.withLock({ file < 0 }) else { return .ours }
         let new = open(Self.path(pid), O_RDWR | O_CREAT | O_CLOEXEC, 0o600), began = LiveClock.nowMs()
-        guard new >= 0 else { return false }
+        // A full disk is no reason to stop working.
+        guard new >= 0 else { return .ours }
         while flock(new, LOCK_EX | LOCK_NB) != 0 {
-            guard goesOn(), !Task.isCancelled, LiveClock.nowMs() - began < 60_000 else {
+            guard goesOn(), !Task.isCancelled, LiveClock.nowMs() - began < 40_000, lock.withLock({ file < 0 }) else {
                 close(new)
-                return false
+                return lock.withLock { file < 0 } ? .busy : .ours
             }
             try? await Task.sleep(for: .milliseconds(40))
         }
@@ -49,7 +56,7 @@ final class SharedApp: @unchecked Sendable {
             return false
         }
         if isLate { close(new) }
-        return others
+        return others ? .afterAnother : .ours
     }
 
     /// While the person is asked, or the work only waits, the other copy goes on.
@@ -60,9 +67,8 @@ final class SharedApp: @unchecked Sendable {
         }
     }
 
-    @discardableResult
-    func resume() async -> Bool {
-        guard let app = lock.withLock({ depth > 0 && file < 0 ? pid : nil }) else { return false }
+    func resume() async -> Taken {
+        guard let app = lock.withLock({ depth > 0 && file < 0 ? pid : nil }) else { return .ours }
         return await hold(app, while: { true })
     }
 
@@ -78,12 +84,23 @@ final class SharedApp: @unchecked Sendable {
 }
 
 extension RealSession {
-    /// Have the app for this one piece of work. Balanced by `sharedApp.leave()`.
-    func takeApp(_ pid: Int32) async {
+    static let appIsBusy = "Not done: another session is working in this app just now. Try again in a moment."
+
+    /// Have the app for this one piece of work, balanced by `sharedApp.leave()`. False: another copy did not let go of it, and nothing is to be left.
+    func takeApp(_ pid: Int32) async -> Bool {
         let turn = runningClaudeTurn
-        if await sharedApp.take(pid, while: { turn?.ended != true }) { forgetStepStart() }
+        switch await sharedApp.take(pid, while: { turn?.ended != true }) {
+        case .ours: return true
+        case .afterAnother:
+            forgetStepStart()
+            return true
+        case .busy:
+            sharedApp.leave()
+            return false
+        }
     }
-    func goOnInApp() async { if await sharedApp.resume() { forgetStepStart() } }
+    /// Busy still: the next step asks for it again, and is not done without it.
+    func goOnInApp() async { if await sharedApp.resume() == .afterAnother { forgetStepStart() } }
     /// What changed in the app since our last step is the work of another copy, so it leads nowhere.
     private func forgetStepStart() { withLock { stepStart = nil } }
 

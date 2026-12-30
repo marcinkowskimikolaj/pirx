@@ -93,7 +93,7 @@ extension RealSession {
             // In the window Pirx has opened, a tab of the work is one whoever turned to it.
             let isOwn = withLock { openedWindow }.map(work.ref.isSame) == true
             // Nobody but Pirx has touched that window since: a browser can name the tab from before for a moment after a new one is open.
-            let isUntouched = isOwn && withLock { ownSinceMs }.map { lastPress(in: pid) < $0 } == true && !SharedApp.isWithAnother(pid)
+            let isUntouched = isOwn && LiveClock.nowMs() < withLock { ownUntilMs } && withLock { ownSinceMs }.map { lastPress(in: pid) < $0 } == true && !SharedApp.isWithAnother(pid)
             guard isUntouched || isKnown && isOwn || isOurs && (AXActions.exists(tab) || isKnown) else { return .tab(windowTitle(now)) }
             stay(in: now, pid: pid)
         }
@@ -107,6 +107,7 @@ extension RealSession {
     /// Its window comes up for a moment, and theirs is put back by `giveWindowBack`.
     func openOwnWindow(pid: Int32) async -> Bool {
         await waitForPause(in: pid)
+        withLock { ownSinceMs = LiveClock.nowMs() }
         // Next to a film on the whole screen the new window gets a screen of its own and is hidden as soon as the film is
         // back. Chrome describes a hidden page only when it has described others before.
         if watchesFullScreen(in: pid) { for _ in 0..<25 where pageHost(pid: pid) == nil { try? await Task.sleep(for: .milliseconds(100)) } }
@@ -141,6 +142,7 @@ extension RealSession {
     func useOwnWindow(pid: Int32) async -> Bool {
         guard let own = withLock({ openedWindow }), AXActions.exists(own), workWindow?.pid ?? pid == pid else { return false }
         await waitForPause(in: pid)
+        withLock { ownSinceMs = LiveClock.nowMs() }
         let theirs = focusedWindow(of: pid)
         guard await makeMain(own, pid: pid) else { return false }
         workWindow = WorkWindow(pid: pid, ref: own, tab: nil)
@@ -332,7 +334,7 @@ extension RealSession {
     func workIn(page address: String, pid: Int32) async -> Bool {
         guard liveScreenIsReal, targetOverride == nil, let turn = runningClaudeTurn, guest != nil || turn.staysBehind || turn.behind != nil, let host = URL(string: address)?.host().map(Vault.plainHost) else { return false }
         let own = withLock { defer { (justOpened, closedIn) = (nil, nil) }; return justOpened }, before = withLock { own == nil ? nil : tabBefore }
-        if own != nil { withLock { ownSinceMs = LiveClock.nowMs() } }
+        if own != nil { withLock { ownUntilMs = LiveClock.nowMs() + 3000 } }
         // The browser puts it into the window that was last used, which is the one with the focus.
         guard let mine = own ?? focusedWindow(of: pid) else { return false }
         // A site can send one on to another, so this is no more than a wait.

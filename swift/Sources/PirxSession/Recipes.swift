@@ -185,7 +185,11 @@ extension RealSession {
             let reply = await doAgain(call, turn: turn, settings: settings)
             if reply.isError { BrainTrace.note("  krok \(index + 1): \(reply.text.prefix(160))", since: LiveClock.nowMs()) }
             // "Done" is only said of what can be seen to have worked.
-            guard !reply.isError else { return index }
+            guard !reply.isError else {
+                // A no of the person, a question of macOS or another session say nothing about the way.
+                if !turn.ended, turn.additions == additions, !["person", "macOS", "another session"].contains(where: reply.text.contains) { turn.wayStop = .still }
+                return index
+            }
             guard step.showsNothing == true || !reply.text.contains(NOTHING_CHANGED) else {
                 turn.wayStop = .still
                 return index

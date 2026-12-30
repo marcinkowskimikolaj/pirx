@@ -815,8 +815,9 @@ public enum AXActions {
         return AXUIElementGetPid(ref.element, &pid) == .success ? (element.label, pid) : nil
     }
 
-    static func clickedElement(at point: CGPoint, ownPid: pid_t) -> Element? {
-        guard AXIsProcessTrusted(), var element = elementOnScreen(at: point) else { return nil }
+    /// `app`: asked in that one, which can lie behind the one the person is in.
+    static func clickedElement(at point: CGPoint, ownPid: pid_t, in app: pid_t? = nil) -> Element? {
+        guard AXIsProcessTrusted(), var element = elementOnScreen(at: point, in: app) else { return nil }
         var pid: pid_t = 0
         guard AXUIElementGetPid(element, &pid) == .success, pid != ownPid else { return nil }
         for _ in 0..<3 {

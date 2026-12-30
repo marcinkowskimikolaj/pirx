@@ -586,6 +586,7 @@ extension RealSession {
             _ = await workIn(page: url, pid: place.pid)
             // The person's app is over it again only by now.
             await stayAwake()
+            followWindow(pid: place.pid)
         }
         return reply
     }
@@ -656,10 +657,10 @@ extension RealSession {
     }
 
     private func answerStep(_ call: AgentCall, token: String, isInternal: Bool) async -> AgentReply {
-        guard liveScreenIsReal, call.session == token, [.click, .type, .press, .scroll, .drag, .open, .set, .select, .steps, .chooseFile, .saved, .signIn, .done].contains(call.tool), let pid = appToTake(for: call) else {
+        guard liveScreenIsReal, call.session == token, [.click, .type, .press, .scroll, .drag, .open, .set, .select, .steps, .chooseFile, .saved, .signIn, .newAccount, .confirm, .done].contains(call.tool), let pid = appToTake(for: call) else {
             return await answerInTurn(call, token: token, isInternal: isInternal)
         }
-        await takeApp(pid)
+        guard await takeApp(pid) else { return AgentReply(Self.appIsBusy, isError: true) }
         defer { sharedApp.leave() }
         return await answerInTurn(call, token: token, isInternal: isInternal)
     }
@@ -825,6 +826,8 @@ extension RealSession {
             }
             if call.tool == .open, let url = call.url, !reply.isError, let place = agentMemories.memory(of: call.session).place, await workIn(page: url, pid: place.pid) {
                 let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)
+                // The browser may have named the tab from before until now.
+                followWindow(pid: place.pid)
                 // The step has noted it as shown already, so what is new says nothing.
                 let news = window.isError ? "`look` to read it." : ClaudeTurn.cut(window.text)
                 return AgentReply("Done: the page is open in a window of your own.\n" + news + AppHints.shared.words(for: nil, site: URL(string: url)?.host()?.lowercased()))
@@ -914,9 +917,7 @@ extension RealSession {
                 reply = await answerStep(step, token: call.session ?? "", isInternal: turn.followsRecipe)
             case .wait:
                 await returnFocus()
-                sharedApp.pause()
                 reply = await waitForText(step, turn: turn)
-                await goOnInApp()
                 if !reply.isError { noteForRecipe(step, on: nil, turn: turn) }
             default: reply = AgentReply("Unknown step.", isError: true)
             }
@@ -942,6 +943,13 @@ extension RealSession {
 
     /// Until the window says something, or no longer does. No model waits meanwhile.
     private func waitForText(_ step: AgentCall, turn: ClaudeTurn) async -> AgentReply {
+        sharedApp.pause()
+        let reply = await untilText(step, turn: turn)
+        await goOnInApp()
+        return reply
+    }
+
+    private func untilText(_ step: AgentCall, turn: ClaudeTurn) async -> AgentReply {
         guard let text = step.text, !text.isEmpty, let place = agentMemories.memory(of: step.session).place else {
             return AgentReply("Give the `text` to wait for.", isError: true)
         }
@@ -1062,7 +1070,8 @@ extension RealSession {
             guard let ref = element.ref else { return AgentReply("Look again.", isError: true) }
             guard let date = DateParts(value) else { return AgentReply("Give the date or the time as \(DateParts.formats).", isError: true) }
             if let refusal = directRefusal(control.place, turn: turn) { return refusal }
-            let problem = await setDate(date, in: ref.element, place: control.place, turn: turn)
+            let field = element.role == "AXDateTimeArea" ? ref : await describedField(element, ref, pid: control.place.pid, turn: turn)
+            let problem = await setDate(date, in: field.element, place: control.place, turn: turn)
             if !turn.isInBatch { await returnFocus() }
             if let problem { return AgentReply(problem, isError: true) }
             return await valueIsSet(element, to: value, place: control.place, call: call, turn: turn, settings: settings, readsAfter: readsAfter)
@@ -1088,6 +1097,17 @@ extension RealSession {
         let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)
         if !window.isError { reply.text += "\n" + turn.news(in: window.text) }
         return reply
+    }
+
+    /// A browser describes its page anew after a list was open, and for a moment a date field has no parts, or is another element.
+    private func describedField(_ field: Element, _ ref: AXRef, pid: Int32, turn: ClaudeTurn) async -> AXRef {
+        for _ in 0..<12 where !turn.ended {
+            if !AXActions.dateParts(ref.element).isEmpty { return ref }
+            let same = ((try? PirxCore.liveTree(frontPid: pid))?.elements ?? []).filter { $0.role == field.role && $0.label == field.label }
+            if same.count == 1, let new = same[0].ref, !AXActions.dateParts(new.element).isEmpty { return new }
+            try? await Task.sleep(for: .milliseconds(80))
+        }
+        return ref
     }
 
     /// Each part gets the focus and its digits, as by hand. nil: all of it stands there; otherwise what went wrong.
@@ -1120,6 +1140,9 @@ extension RealSession {
     /// Open a list and click one of its options, both with all the checks of a click.
     private func choose(_ option: String, from call: AgentCall, turn: ClaudeTurn, settings: AgentSettings, readsAfter: Bool) async -> AgentReply {
         if let quiet = await chooseWithKeys(option, from: call, turn: turn, readsAfter: readsAfter, settings: settings) { return quiet }
+        let known = agentMemories.memory(of: call.session)
+        // What said so before the list was opened is none of its options.
+        let before = Set(known.shownIds { plainBlanks($0.label).caseInsensitiveCompare(plainBlanks(option)) == .orderedSame })
         var open = call
         open.tool = .click
         let wasInBatch = turn.isInBatch
@@ -1169,7 +1192,7 @@ extension RealSession {
         // A button of a page that opens a list of plain texts.
         if let list, isInWebArea(list), liveScreenIsReal, !turn.ended, case let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings), !window.isError {
             guard turn.additions == additions else { return ClaudeTurn.addedMeanwhile }
-            let found = memory.shownIds { $0.label != list.label && plainBlanks($0.label).caseInsensitiveCompare(plainBlanks(option)) == .orderedSame }
+            let found = memory.shownIds { $0.label != list.label && plainBlanks($0.label).caseInsensitiveCompare(plainBlanks(option)) == .orderedSame }.filter { !before.contains($0) }
             if found.count == 1 {
                 var pick = call
                 (pick.tool, pick.id, pick.value) = (.click, found[0], nil)
@@ -1218,7 +1241,7 @@ extension RealSession {
     /// when the options are known from the last time, and the first letter leads straight there. nil: chosen as before.
     private func chooseWithKeys(_ option: String, from call: AgentCall, turn: ClaudeTurn, readsAfter: Bool, settings: AgentSettings) async -> AgentReply? {
         // An option that pays or deletes is a step with a question, as when it is clicked.
-        guard !PirxCore.needsConfirmation(task: "", label: option), !costsMoneyOrAccount(option) else { return nil }
+        guard call.risky != true, !PirxCore.needsConfirmation(task: "", label: option), !costsMoneyOrAccount(option) else { return nil }
         let memory = agentMemories.memory(of: call.session)
         guard behindApp != nil, option.count <= 60, let place = memory.place, let id = call.id, let list = memory.control(id.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")))?.element, isInWebArea(list), let ref = list.ref,
             let browser = bundleIdentifier(pid: place.pid)?.lowercased(), WebAccessibility.chromiumBrowsers.contains(where: browser.hasPrefix), !browser.hasPrefix("org.mozilla"),
