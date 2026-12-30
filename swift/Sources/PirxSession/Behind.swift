@@ -50,7 +50,8 @@ enum Behind {
     }
 
     /// Whether windows in front of it hide all of the window.
-    static func isCovered(_ number: Int) -> Bool {
+    /// `now`: where it has just been moved to, which the list of windows learns a moment later.
+    static func isCovered(_ number: Int, now: CGRect? = nil) -> Bool {
         let all = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []).compactMap { row -> Window? in
             guard row[kCGWindowLayer as String] as? Int == 0, row[kCGWindowAlpha as String] as? Double ?? 1 > 0.9, let id = row[kCGWindowNumber as String] as? Int,
                 let bounds = row[kCGWindowBounds as String] as? NSDictionary, let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return nil }
@@ -59,7 +60,7 @@ enum Behind {
         guard let at = all.firstIndex(where: { $0.id == number }) else { return false }
         var screens = [CGDirectDisplayID](repeating: 0, count: 16), count: UInt32 = 0
         CGGetActiveDisplayList(16, &screens, &count)
-        return isHidden(all[at].frame, under: all[..<at].map(\.frame), on: screens.prefix(Int(count)).map(CGDisplayBounds))
+        return isHidden(now ?? all[at].frame, under: all[..<at].map(\.frame), on: screens.prefix(Int(count)).map(CGDisplayBounds))
     }
 
     /// Looked at in a grid: a strip thinner than a step of it does not count.

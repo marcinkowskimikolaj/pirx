@@ -561,6 +561,8 @@ extension RealSession {
     func doAgain(_ call: AgentCall, turn: ClaudeTurn, settings: AgentSettings) async -> AgentReply {
         switch call.tool {
         case .open where call.file != nil: await openFile(call.file ?? "", turn: turn)
+        case .open where call.url != nil:
+            await openAgain(call, turn: turn, settings: settings)
         case .chooseFile: await chooseFile(call, turn: turn)
         case .wait: await waitForText(call, turn: turn)
         case .click, .type, .press, .scroll, .open: await runStep(call, turn: turn, settings: settings, readsAfter: false)
@@ -569,6 +571,17 @@ extension RealSession {
         case .script: await runScript(call, turn: turn, settings: settings)
         default: AgentReply("No step.", isError: true)
         }
+    }
+
+    /// A page of a known way, with its window awake as in any other work.
+    private func openAgain(_ call: AgentCall, turn: ClaudeTurn, settings: AgentSettings) async -> AgentReply {
+        let reply = await runStep(call, turn: turn, settings: settings, readsAfter: false)
+        if !reply.isError, let url = call.url, let place = agentMemories.memory(of: call.session).place {
+            _ = await workIn(page: url, pid: place.pid)
+            // The person's app is over it again only by now.
+            await stayAwake()
+        }
+        return reply
     }
 
     /// Why a value may not be set or a text selected directly, without the live

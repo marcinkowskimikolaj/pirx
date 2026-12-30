@@ -24,7 +24,7 @@ public final class LessonWatcher: @unchecked Sendable {
     private var lesson = Lesson(), window = Window(), hover: Hover?
     private var monitors: [Any] = [], timers: [DispatchSourceTimer] = []
     /// Letters typed since the field was read last.
-    private var unread = "", checksAfter: (when: Date, texts: Set<String>)?, hasPanel = false, chosen: String?, pageSince: (String, Date)?, finderClick: Date?
+    private var unread = "", checksAfter: (when: Date, texts: Set<String>)?, hasPanel = false, panelSince = Date.distantPast, chosen: String?, pageSince: (String, Date)?, finderClick: Date?
     private var hasEnded = false, state = State()
     private let mayWatch: @Sendable (String, String) -> Bool
     public var changed: (@Sendable (State) -> Void)?
@@ -44,7 +44,8 @@ public final class LessonWatcher: @unchecked Sendable {
                     // macOS tells of the click that brings a window forward twice, a few milliseconds apart. A second click of a hand has the count 2.
                     guard times > 1 || self.down != point || event.timestamp - self.downAt > 0.1 else { return }
                     (self.down, self.downAt) = (point, event.timestamp)
-                    queue.async { self.clicked(at: point, ahead: ahead, times: times, flags: flags) }
+                    let when = Date()
+                    queue.async { self.clicked(at: point, when: when, ahead: ahead, times: times, flags: flags) }
                 case .leftMouseUp: if let down = self.down, hypot(down.x - point.x, down.y - point.y) > 12 { queue.async { self.dragged(from: down, to: point) } }
                 case .rightMouseDown: queue.async { self.edit { $0.fail(.rightClick) } }
                 default:
@@ -165,8 +166,9 @@ public final class LessonWatcher: @unchecked Sendable {
 
     // MARK: What was done
 
-    private func clicked(at point: CGPoint, ahead: Hover?, times: Int, flags: NSEvent.ModifierFlags) {
-        guard !hasEnded, !hasPanel else { return }
+    private func clicked(at point: CGPoint, when: Date, ahead: Hover?, times: Int, flags: NSEvent.ModifierFlags) {
+        // A click in the window for files is about the file. The one that opened it can be heard of only after it.
+        guard !hasEnded, !hasPanel || when < panelSince else { return }
         // The first of two was noted already.
         if times == 2 {
             if window.app == "com.apple.finder" { finderClick = Date() }
@@ -179,7 +181,14 @@ public final class LessonWatcher: @unchecked Sendable {
             let now = pointed(at: point)
             (control, pid) = (now?.element, now?.pid ?? 0)
         }
+        // Not everything answers for its place, such as the button for a file: then the smallest one the window has there.
+        if control == nil, -window.at.timeIntervalSinceNow < 4 {
+            let there = window.reading.controls.map(\.element).filter { $0.width > 0 && CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height).contains(point) }
+            (control, pid) = (there.min { $0.width * $0.height < $1.width * $1.height }, window.pid)
+        }
+        if let id = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier, id.contains("openAndSavePanelService") { return }
         guard let control, let app = NSRunningApplication(processIdentifier: pid), let id = app.bundleIdentifier, let name = app.localizedName, !isOffLimitsForAgents(name: name, bundleId: id), mayWatch(name, id) else {
+            BrainTrace.note("  POKAZ klik bez elementu, punkt \(point)", since: LiveClock.nowMs())
             return edit { $0.click(nil) }
         }
         let seen = known(control, pid: pid, app: id, name: name), held = [(NSEvent.ModifierFlags.command, "cmd"), (.shift, "shift"), (.option, "option")].filter { flags.contains($0.0) }.map(\.1).joined(separator: "+")
@@ -287,7 +296,8 @@ public final class LessonWatcher: @unchecked Sendable {
             seen.isList = !AXActions.isTextField(control)
             if seen.value == nil { seen.value = control.ref.flatMap { axText($0.element, "AXValue") } }
         }
-        seen.isInPage = isInWebArea(control)
+        // By the reading: an app that has just opened a window for files answers nothing.
+        seen.isInPage = there.map { window.reading.aroundPage.isEmpty ? isInWebArea(control) : !window.reading.aroundPage.contains($0.index) } ?? isInWebArea(control)
         seen.isInBrowser = isBrowserApp(name)
         return seen
     }
@@ -318,7 +328,7 @@ public final class LessonWatcher: @unchecked Sendable {
             if let file { edit { $0.chose(file: file, app: app) } }
             return
         }
-        hasPanel = true
+        if !hasPanel { (hasPanel, panelSince) = (true, Date()) }
         if panel.saves { return edit { $0.fail(.saving) } }
         if let name = panel.selectedFile() { chosen = name }
     }

@@ -193,6 +193,9 @@ extension RealSession {
             if found.count > 1 { return nil }
             try? await Task.sleep(for: .milliseconds(80))
         } while LiveClock.nowMs() - began < 2500 && !turn.ended
+        if BrainTrace.isOn, let place = memory.place, let reading = await readWindow(TargetInfo(appName: place.app, pid: place.pid))?.reading {
+            BrainTrace.note("  nie ma „\(label)” (\(role)); jest: \(reading.controls.map { "\($0.element.role) „\($0.element.label.prefix(40))”\($0.element.enabled ? "" : " nieaktywny")" }.suffix(20).joined(separator: ", "))", since: LiveClock.nowMs())
+        }
         return nil
     }
 }
@@ -215,9 +218,18 @@ extension Recipes {
 extension WindowReading {
     var controls: [(index: Int, element: Element)] { items.enumerated().compactMap { index, item in if case .control(let element, _) = item { (index, element) } else { nil } } }
 
-    /// What stands in the same row of a table or list.
+    /// What stands in the same row of a table or list. Many pages draw their rows and call them nothing: there it is what stands on the same line.
     func texts(inRowOf index: Int) -> [String] {
-        guard let start = rowStarts.filter({ $0 <= index }).max() else { return [] }
+        guard let start = rowStarts.filter({ $0 <= index }).max() else {
+            guard case .control(let control, _) = items[index], control.height > 0 else { return [] }
+            let line = (control.y - 4)...(control.y + control.height + 4)
+            return items.enumerated().compactMap { other, item in
+                switch item {
+                case .text(let text, let place): place.map { line.contains($0.midY) } == true ? text : nil
+                case .control(let element, _): other != index && element.role == "AXLink" && element.height > 0 && line.contains(element.center.y) ? element.label : nil
+                }
+            }
+        }
         let end = rowStarts.filter { $0 > index }.min() ?? items.count
         return items[start..<end].compactMap { item in
             switch item {

@@ -669,6 +669,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// The app the person was in when the last address was opened.
     private var frontBeforeOpening: Int32 = 0
     private var openingMs = 0.0
+    private var lastPageClickMs = 0.0
     /// The app that showed a page the last time it was read.
     private var pidWithPage: Int32 = 0
     /// The next request is about this part of the screen, which the person marked.
@@ -3803,7 +3804,10 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         guard !["AXPopUpButton", "AXMenuItem", "AXSlider", "AXIncrementor"].contains(element.role), let poster = liveInput().poster as? CGEventPoster,
             // shortcut: Safari is pressed as before, until such a click has been tried there behind another app.
             bundleIdentifier(pid: pid) != "com.apple.Safari",
-            isInWebArea(element), AXActions.isInView(element, pid: pid), let ref = element.ref, let frame = AXActions.unclippedFrame(of: ref) else { return nil }
+            isInWebArea(element), AXActions.isInView(element, pid: pid), let ref = element.ref, var frame = AXActions.unclippedFrame(of: ref) else { return nil }
+        // The click before this one can have moved the page, and a browser tells of it a moment later.
+        if let still = AXActions.stillFrame(of: ref, from: frame, pid: pid, since: withLock { lastPageClickMs }) { frame = still } else { return nil }
+        defer { withLock { lastPageClickMs = LiveClock.nowMs() } }
         let places = [PageInput.place(on: frame), CGPoint(x: frame.midX, y: frame.midY)]
         guard let point = places.first(where: { AXActions.isOnTop(element, at: $0, pid: pid) }) else {
             BrainTrace.note("  coś leży na „\(element.label.prefix(40))”, naciskam bez myszy", since: LiveClock.nowMs())
@@ -4252,7 +4256,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         // Chrome takes two seconds to describe its pages after it is asked: they pass while the window opens.
         if runningClaudeTurn != nil, let running = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL == app }) { wakePage(pid: running.processIdentifier) }
         var keeper: Task<Void, Never>?
-        if opensBehind, let running = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL == app }), guest != nil || isInFront(running.processIdentifier) || focusedWindow(of: running.processIdentifier).flatMap(windowNumber).map(Behind.isCovered) == true
+        if opensBehind, let running = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL == app }), guest != nil || isInFront(running.processIdentifier) || focusedWindow(of: running.processIdentifier).flatMap(windowNumber).map { Behind.isCovered($0) } == true
             || workWindow?.pid == running.processIdentifier && followWindow(pid: running.processIdentifier) != nil {
             keeper = keepBehind(running.processIdentifier)
             let began = LiveClock.nowMs()

@@ -43,6 +43,17 @@ import Testing
         #expect(Recipe(request: "", start: nil, steps: invoice().steps).opened(for: named.form) != nil)
     }
 
+    @Test("A file is called without its ending, and the next one is found with or without it")
+    func files() throws {
+        var lesson = Lesson()
+        lesson.click(control("AXButton", "Archiwizuj", namesakes: 3, row: "Klient B"))
+        lesson.chose(file: "raport styczen.txt", app: "b.r")
+        let named = try #require(lesson.named("Dodaj raport styczen u Klient B")), open = try #require(Recipe(request: "", start: nil, steps: lesson.steps).opened(for: named.form))
+        #expect(named.name == "Dodaj" && named.form.template == "Dodaj {plik} u {wiersz}" && open.steps[1].call.file == "{plik}.txt")
+        for said in ["raport luty", "raport luty.txt"] { #expect(open.filled(with: ["plik": said, "wiersz": "Klient C"]).steps[1].call.file == "raport luty.txt") }
+        #expect(Gaps.values(after: "Dodaj", in: "dodaj raport luty u Klient C", for: named.form.template + "\nKroki: kliknij {wiersz}") == ["plik": "raport luty", "wiersz": "Klient C"])
+    }
+
     @Test("Only the value is no name") func noName() { #expect(invoice().named("Nowak") == nil) }
 
     @Test("A password, a button without a name and one of several are not kept")
@@ -51,6 +62,10 @@ import Testing
         password.click(control(SECURE_TEXT_ROLE, "Hasło"))
         unnamed.click(control("AXButton", ""))
         several.click(control("AXButton", "Usuń", namesakes: 3))
+        var file = Lesson()
+        file.click(nil)
+        file.chose(file: "/a/b.txt", app: "b.r")
+        #expect(file.problem == .unnamed)
         inRow.click(control("AXButton", "Usuń", namesakes: 3, row: "Klient 5"))
         #expect(password.problem == .password && unnamed.problem == .unnamed && several.problem == .namesakes)
         #expect(inRow.problem == nil && inRow.steps[0].row == "Klient 5" && inRow.named("Usuń Klient 5")?.form.template == "Usuń {wiersz}")

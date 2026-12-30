@@ -62,7 +62,10 @@ public enum Gaps {
 
     /// "Faktura: Nowak, 1200" for a request called "Faktura" with two gaps. What is missing is not in the answer; nil: something else was said.
     public static func values(after name: String, in said: String, for template: String) -> [String: String]? {
-        let gaps = names(in: template), called = foldedWords(name), all = said.split(whereSeparator: \.isWhitespace)
+        // The whole sentence, when the way to do it stands on the lines after it: "Dodaj raport u Klienta C".
+        let gaps = names(in: template)
+        if let sentence = template.split(separator: "\n").first.map(String.init), sentence.count < template.count, names(in: sentence).count == gaps.count, let all = values(of: said, in: sentence) { return all }
+        let called = foldedWords(name), all = said.split(whereSeparator: \.isWhitespace)
         guard !gaps.isEmpty, !called.isEmpty, foldedWords(all.prefix(called.count).joined(separator: " ")) == called else { return nil }
         var rest = trimmed(all.dropFirst(called.count).joined(separator: " "))
         // "Faktura dla Nowak"
@@ -118,6 +121,10 @@ extension Recipe {
                 // A gap can be the whole address.
                 let isAddress = given && Gaps.fill(text, with: values.mapValues { _ in "" }).contains("://")
                 return Gaps.fill(text, with: isAddress ? values.mapValues { $0.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? $0 } : values)
+            }
+            // "{plik}.pdf" given a name that has its ending already.
+            if let full = recipe.steps[index].call.file, case let ending = "." + (full as NSString).pathExtension, ending.count > 1, full.lowercased().hasSuffix((ending + ending).lowercased()) {
+                recipe.steps[index].call.file = String(full.dropLast(ending.count))
             }
         }
         return recipe

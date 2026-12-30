@@ -274,7 +274,7 @@ extension RealSession {
         for point in places {
             AXActions.move(own, to: point)
             try? await Task.sleep(for: .milliseconds(120))
-            if !Behind.isCovered(number) { return }
+            if !Behind.isCovered(number, now: AXActions.frame(of: own)) { return }
         }
         AXActions.move(own, to: frame.origin)
     }

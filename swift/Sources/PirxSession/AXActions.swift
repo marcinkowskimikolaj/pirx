@@ -268,6 +268,22 @@ public enum AXActions {
         return nil
     }
 
+    /// Where a control stands once the page has come to rest after the click at `since`; nil when it is gone.
+    static func stillFrame(of ref: AXRef, from first: CGRect, pid: pid_t, since: Double) -> CGRect? {
+        let app = AXUIElementCreateApplication(pid), began = LiveClock.nowMs()
+        AXUIElementSetMessagingTimeout(app, 0.3)
+        var frame = first, unchangedSince = max(since, began - 100)
+        while LiveClock.nowMs() - since < 1000, LiveClock.nowMs() - unchangedSince < 170 {
+            // Asked what is there, a browser looks again.
+            var hit: AXUIElement?
+            AXUIElementCopyElementAtPosition(app, Float(frame.midX), Float(frame.midY), &hit)
+            usleep(30_000)
+            guard let now = Self.frame(of: ref) else { return nil }
+            if now != frame { (frame, unchangedSince) = (now, LiveClock.nowMs()) }
+        }
+        return frame
+    }
+
     /// Whether anything can be typed into this combo box. A page also calls a list so that it has drawn itself; Chrome and
     /// Safari say of the other kind what can be edited in it. Firefox does not tell, so there it counts as a field.
     static func takesText(_ field: AXRef) -> Bool {

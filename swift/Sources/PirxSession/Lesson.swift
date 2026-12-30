@@ -38,7 +38,7 @@ public struct Lesson: Sendable {
             switch self {
             case .password: L("Haseł nie zapamiętuję. Zaloguj się najpierw, a potem pokaż resztę.")
             case .unnamed: L("Kliknąłeś coś, co nie ma nazwy, więc następnym razem bym tego nie znalazł.")
-            case .namesakes: L("W oknie jest kilka tak samo nazwanych przycisków i nie wiem, który wybrać następnym razem.")
+            case .namesakes: L("Kilka przycisków nazywa się tak samo i nie wiem, który wybrać.")
             case .drag: L("Przeciągania nie umiem jeszcze powtórzyć.")
             case .rightClick: L("Menu pod prawym przyciskiem nie umiem jeszcze powtórzyć. Spróbuj tego samego z paska menu.")
             case .saving: L("Zapisywania w nowym miejscu nie umiem jeszcze powtórzyć.")
@@ -64,6 +64,8 @@ public struct Lesson: Sendable {
     private var address: String?
     /// ⌘C was pressed here, so ⌘V puts in something else each time.
     private var hasCopied = false
+    /// The last click was on nothing that has a name.
+    private var hasMissed = false
 
     public init() {}
     public var count: Int { steps.count }
@@ -72,7 +74,7 @@ public struct Lesson: Sendable {
 
     mutating func click(_ control: SeenControl?, times: Int = 1, holding: String? = nil) {
         leaveField()
-        guard let control else { return }
+        guard let control else { return hasMissed = true }
         if control.element.role == SECURE_TEXT_ROLE { return fail(.password) }
         if control.isInBrowser, !control.isInPage, control.element.menu == nil {
             leavesPage = true
@@ -167,7 +169,10 @@ public struct Lesson: Sendable {
     /// The window for files is gone, and `file` was chosen in it.
     mutating func chose(file: String?, app: String) {
         guard let file else { return fail(.file) }
-        // What was clicked in that window led to the file and to nothing else.
+        // Without the click that opens it the way leads nowhere.
+        guard !hasMissed else { return fail(.unnamed) }
+        // The window for files is one of macOS: the app itself looks the same after the click that opens it.
+        nothingChanged()
         append(.init(call: Self.call(.chooseFile) { $0.file = file }, app: app))
         values.append((L("plik"), (file as NSString).lastPathComponent))
     }
@@ -232,6 +237,7 @@ public struct Lesson: Sendable {
     private mutating func append(_ step: Recipe.Step) {
         guard steps.count < Recipes.maxSteps else { return fail(.tooLong) }
         steps.append(step)
+        hasMissed = false
     }
 
     private static func call(_ tool: AgentCall.Tool, _ fill: (inout AgentCall) -> Void) -> AgentCall {
@@ -263,19 +269,19 @@ public struct Lesson: Sendable {
         // The longest first: "Nowak i Syn" before "Nowak".
         for one in values.sorted(by: { $0.value.count > $1.value.count }) where one.value.count > 1 {
             // A file is called without its ending: "Dodaj raport".
-            for value in [one.value, (one.value as NSString).deletingPathExtension] {
+            for value in one.name == L("plik") ? [one.value, (one.value as NSString).deletingPathExtension] : [one.value] {
                 let pattern = "(?<![\\p{L}\\p{N}{])" + NSRegularExpression.escapedPattern(for: value) + "(?![\\p{L}\\p{N}}])"
-                guard value.count > 1, !given.values.contains(one.value), let place = template.range(of: pattern, options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) else { continue }
+                guard value.count > 1, !given.values.contains(one.value), !given.values.contains(value), let place = template.range(of: pattern, options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) else { continue }
                 var gap = Self.gapName(one.name), number = 2
                 while given[gap] != nil { (gap, number) = ("\(Self.gapName(one.name)) \(number)", number + 1) }
-                given[gap] = one.value
+                given[gap] = value
                 template.replaceSubrange(place, with: "{\(gap)}")
                 if let there = name.range(of: pattern, options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) { name.removeSubrange(there) }
                 break
             }
         }
         var words = name.split { $0.isWhitespace || ",;:".contains($0) }.map(String.init)
-        while let last = words.last, words.count > 1, ["dla", "do", "na", "od", "z", "za", "for", "to", "of", "from", "i", "and"].contains(last.lowercased()) { words.removeLast() }
+        while let last = words.last, words.count > 1, ["dla", "do", "na", "od", "z", "za", "for", "to", "of", "from", "i", "and", "u", "w", "we", "przy", "at", "in", "by", "with", "ze", "o"].contains(last.lowercased()) { words.removeLast() }
         name = words.joined(separator: " ")
         return (2...60).contains(name.count) ? (name, SavedForm(template: template, values: given)) : nil
     }
@@ -322,7 +328,7 @@ extension RealSession {
         let steps = Self.withApps(lesson.steps)
         // One sentence for the person, and after it the way for a model that has to go on from where the known one stopped.
         guard let open = Recipe(request: "", start: nil, steps: steps).opened(for: form) else { return (false, name, L("Nie wiem, co ma się zmieniać. Podaj nazwę bez tego, co wpisywałeś.")) }
-        let text = (form.template + ". " + L("Kroki: ") + open.steps.filter { $0.call.tool != .open || $0.call.url != nil || $0.call.file != nil }.map(\.words).joined(separator: "; ") + ".")
+        let text = (form.template + "\n" + L("Kroki: ") + open.steps.filter { $0.call.tool != .open || $0.call.url != nil || $0.call.file != nil }.map(\.words).joined(separator: "; ") + ".")
         var recipe = open
         recipe.request = text
         recipes.keep(recipe)

@@ -62,22 +62,17 @@ struct FilePanel: @unchecked Sendable {
     }
 
     /// Up to the button, which is awake then. nil: done.
-    /// The name of the one file that is marked in the list now.
+    /// The one file that is marked in the list now.
     func selectedFile() -> String? {
-        var pending = [(panel, false)], names: [String] = [], reads = 0
+        var pending = [(panel, false)], reads = 0
         while let (element, isIn) = pending.popLast(), reads < 1500 {
             reads += 1
-            let role = TargetReader.text(element, "AXRole"), isMarked = isIn || (Self.value(element, "AXSelected") as? Bool) == true
-            if isMarked, role == "AXTextField" || role == "AXStaticText" || role == "AXImage" {
-                let name = Self.value(element, "AXFilename") as? String ?? (role == "AXImage" ? "" : TargetReader.text(element, "AXValue"))
-                if !name.isEmpty { names.append(name) }
-                if role != "AXImage" { continue }
-            }
-            // The sidebar has a marked row too.
-            if role == "AXOutline", TargetReader.text(element, "AXIdentifier").lowercased().contains("sidebar") { continue }
+            let isMarked = isIn || (Self.value(element, "AXSelected") as? Bool) == true
+            // The sidebar has a marked row too, but no file there.
+            if isMarked, let url = Self.value(element, "AXURL") as? NSURL, let file = url.filePathURL, !file.hasDirectoryPath { return file.path }
             pending += Self.elements(element, "AXChildren").reversed().map { ($0, isMarked) }
         }
-        return names.first { ($0 as NSString).pathExtension.count > 1 } ?? names.first
+        return nil
     }
 
     private func fill(_ name: AXUIElement?, with file: URL, in folder: URL) -> String? {
