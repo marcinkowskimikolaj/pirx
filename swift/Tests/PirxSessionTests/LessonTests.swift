@@ -100,6 +100,19 @@ import Testing
         #expect(lesson.steps.count == 2 && lesson.steps[0].call.submit == true && lesson.steps[1].call.at == "end" && lesson.steps[1].call.text == "\ni jest")
     }
 
+    @Test("The document something was done in is opened first the next time")
+    func documents() {
+        var lesson = Lesson(), note = control("AXTextArea", "")
+        (note.isInBrowser, note.isOnly, note.app) = (false, true, "t.e")
+        lesson.isAt(document: "/a/lista.txt", app: "t.e", appName: "TextEdit")
+        #expect(lesson.steps.isEmpty)
+        lesson.enter(note)
+        lesson.says("mleko")
+        lesson.press("cmd+s", app: "t.e", isBrowser: false)
+        #expect(lesson.steps.map(\.call.tool) == [.open, .type, .press] && lesson.steps[0].call.file == "/a/lista.txt")
+        #expect(lesson.named("Dopisz mleko")?.form.template == "Dopisz {\(L("tekst"))}")
+    }
+
     @Test("A date as a page shows it", arguments: [("21.01.2027", "2027-01-21"), ("3.2.2027, 14:05", "2027-02-03 14:05"), ("09:30", "09:30"), ("2027-02-03", "2027-02-03"), ("__.01.2027", nil)] as [(String, String?)])
     func dates(said: String, iso: String?) { #expect(Lesson.isoDate(said) == iso) }
 }

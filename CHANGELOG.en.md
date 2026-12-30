@@ -8,6 +8,7 @@
 - **Saved requests with a gap.** You save "Make an invoice for {client}" once and then say "Invoice Nowak". Once the way is remembered, the next client or file needs no model.
 - **The work of Claude Code and Codex as a request of yours.** Ask the session to save what it did. The request joins your list and runs without the session.
 - **More times:** "every Monday at 9", "on Wednesdays and Fridays at 5 pm", "every hour", "every 30 minutes", in Polish too, and in Settings.
+- **"Watch me do it".** You do something once, and Pirx keeps the steps and repeats them for the next client or file. No model takes part.
 - **A new file in a folder starts a request.** "When a new PDF appears in Downloads, add it in the supplier portal". You can also choose the folder next to a saved request.
 - **"Show numbers".** Every button in the window gets a number, and you say "seven". It works for icons without a name, without the mouse and without a model.
 - **A demo without an account.** In the first step and under About Pirx, **Show me** opens a trial file, adds three lines and saves it. No model takes part.
@@ -25,6 +26,8 @@
 - **On pages it clicks and types as one does at a keyboard.** The click lands on the button with the mouse of that page, and text goes in letter by letter, so suggestions, codes with a box per digit and fields with a format work. Between pages of one site Pirx keeps a calm pace.
 - **The "I am not a robot" test is left to you.** Pirx recognises it, stops and says where it waits for you. The same when a site asks to slow down.
 - **Lists that a page draws itself** take a choice like ordinary ones. A button hidden in a scrolling panel is brought into view first.
+- **Quick steps in a row land right even while the page moves.** Pirx waits until it has come to rest.
+- **Requests at a set time and remembered ways keep their page awake** when other windows cover it.
 - **The first page of a session opens clearly faster.**
 - **The same on many pages in one call.** `steps` can now open pages and choose a file, and `scroll` goes down a long list until the text you want shows.
 - **Buttons further down a page are there at once**, without scrolling, and opening a page gives its contents right away. Work on many similar pages, such as changing the prices of your ads, takes clearly fewer steps.

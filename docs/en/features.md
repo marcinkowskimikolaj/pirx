@@ -142,6 +142,7 @@ Guides: [Saved requests](saved-requests.md), [Keeping watch](keeping-watch.md)
 | Feature | How to use it | How it works |
 |---|---|---|
 | **A request with a gap.** One request for many clients and many files. | under **Requests** type `Make an invoice for {client}`, then say "Invoice Nowak" | The remembered way has the same gap, so the next value needs no model. |
+| **"Watch me do it".** You show it once, Pirx repeats it. | "watch me do it" or **Requests › Show Pirx**, then **Done** and a name | It keeps buttons and fields by their names. What you typed and used in the name is a gap for the next one. No model. |
 | **The work of a session as a request.** | in Claude Code: "save this in Pirx as Invoice" | The session's steps become your request and run without it. |
 | **A request under a name.** | "save this as Report", then just "report"; or **Requests › Add** | Pirx turns the name into the whole request. |
 | **A way without the model.** A saved request repeats the same steps. | happens by itself; the **Instant** badge and **Forget the way** on the **Requests** tab | Pirx looks for buttons by name. When it cannot find something, the model takes over. |

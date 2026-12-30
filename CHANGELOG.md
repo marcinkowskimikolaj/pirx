@@ -8,6 +8,7 @@
 - **Zapisane polecenia z luką.** „Wystaw fakturę dla {klient}” zapisujesz raz, a potem mówisz „Faktura Nowak”. Gdy droga jest zapamiętana, następny klient albo plik nie wymaga pytania modelu.
 - **Praca Claude Code i Codexa jako Twoje polecenie.** Poproś sesję, żeby zapisała to, co zrobiła. Polecenie trafia na listę i działa bez niej.
 - **Więcej pór:** „w każdy poniedziałek o 9”, „w środy i piątki o 17”, „co godzinę”, „co 30 minut”, także po angielsku i w Konfiguracji.
+- **„Patrz, jak to robię”.** Robisz coś raz, a Pirx zapamiętuje kroki i powtarza je dla następnego klienta albo pliku. Model nie bierze w tym udziału.
 - **Nowy plik w folderze uruchamia polecenie.** „Gdy w Pobranych pojawi się nowy PDF, dodaj go w portalu dostawcy”. Folder ustawisz też przy zapisanym poleceniu.
 - **„Pokaż numery”.** Każdy przycisk w oknie dostaje numer, a Ty mówisz „siedem”. Działa też na ikonach bez nazwy, bez myszy i bez modelu.
 - **Pokaz bez konta.** W pierwszym kroku i w O Pirxie przycisk **Pokaż pracę** otwiera próbny plik, dopisuje trzy wiersze i zapisuje. Żaden model nie bierze w tym udziału.
@@ -25,6 +26,8 @@
 - **Na stronach klika i pisze jak przy klawiaturze.** Klik trafia w przycisk myszą tej strony, a tekst wchodzi litera po literze, więc działają podpowiedzi, kody po cyfrze i pola z formatem. Między stronami tej samej witryny Pirx zachowuje spokojne tempo.
 - **Test „nie jestem robotem” zostaje dla Ciebie.** Pirx go rozpoznaje, zatrzymuje się i mówi, gdzie na Ciebie czeka. Tak samo, gdy strona prosi, żeby zwolnić.
 - **Listy, które strona rysuje sama,** przyjmują wybór tak jak zwykłe. Przycisk schowany w przewijanym panelu Pirx najpierw przewija do widoku.
+- **Seria szybkich kroków trafia także wtedy, gdy strona się przesuwa.** Pirx czeka, aż się uspokoi.
+- **Polecenia o stałej porze i znane drogi nie usypiają swojej strony,** gdy inne okna ją zasłaniają.
 - **Pierwsza strona sesji otwiera się wyraźnie szybciej.**
 - **To samo na wielu stronach w jednym wywołaniu.** `steps` umie teraz otwierać strony i wybierać plik, a `scroll` przewija długą listę, aż pojawi się szukany tekst.
 - **Przyciski niżej na stronie widać od razu**, bez przewijania, a otwarcie strony od razu oddaje jej treść. Praca na wielu podobnych stronach, na przykład zmiana cen w ogłoszeniach, potrzebuje dzięki temu wyraźnie mniej kroków.

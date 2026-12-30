@@ -131,6 +131,7 @@ Tu są najważniejsze rzeczy. [Wszystkie funkcje](docs/funkcje.md)
 | **Załącza i zapisuje pliki** | „Załącz do maila umowę najmu”, „zapisz to w Dokumentach”. Też w tle. [Jak](docs/przewodniki/codzienne-drobiazgi.md#pliki) |
 | **Loguje się i zakłada konta** | Hasło wpisuje z własnego pęku kluczy, a model go nie widzi. [Jak](docs/przewodniki/konta.md) |
 | **Słucha i mówi** | Przepisuje mowę na Macu, bez internetu. [Jak](docs/przewodniki/glos.md) |
+| **Uczy się od Ciebie** | „Patrz, jak to robię”: pokazujesz raz, a potem mówisz „Faktura Nowak”. [Jak](docs/przewodniki/zapisane-polecenia.md#pokaż-pirxowi-jak-to-robisz) |
 | **Zapamięta drogę** | Zapisane polecenie za drugim razem idzie bez modelu, także dla następnego klienta albo pliku: „Faktura Nowak”. [Jak](docs/przewodniki/zapisane-polecenia.md) |
 | **Ruszy o stałej porze** | „W każdy poniedziałek o 9 streść pocztę”, „co godzinę sprawdź, czy jest odpowiedź”. [Jak](docs/przewodniki/zapisane-polecenia.md#ustaw-porę) |
 | **Ruszy przy nowym pliku** | „Gdy w Pobranych pojawi się nowy PDF, dodaj go w portalu”. [Jak](docs/przewodniki/zapisane-polecenia.md#uruchamiaj-przy-nowym-pliku) |

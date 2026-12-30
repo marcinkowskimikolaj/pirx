@@ -111,7 +111,8 @@ private let largestPointedControl = CGSize(width: 640, height: 240)
 /// The control at `point`, whichever app it belongs to; nil over a plain area
 /// and over the windows of `ownPid`.
 public func pointedControl(at point: CGPoint, ownPid: pid_t) -> PointedControl? {
-    guard AXIsProcessTrusted() else { return nil }
+    // Asked about its own window away from the main thread, an app stops.
+    guard AXIsProcessTrusted(), !isWindow(of: ownPid, at: point) else { return nil }
     let everything = AXUIElementCreateSystemWide()
     AXUIElementSetMessagingTimeout(everything, axMessagingTimeout)
     var hit: AXUIElement?
@@ -128,6 +129,16 @@ public func pointedControl(at point: CGPoint, ownPid: pid_t) -> PointedControl? 
         next = axCopyAttribute(element, "AXParent").0.flatMap(axElement(of:))
     }
     return nil
+}
+
+private func isWindow(of pid: pid_t, at point: CGPoint) -> Bool {
+    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+    let top = windows.first { window in
+        // The Dock and the menu bar have clear windows over the whole screen.
+        guard (window[kCGWindowLayer as String] as? Int ?? 0) < 20 || window[kCGWindowOwnerPID as String] as? pid_t == pid, window[kCGWindowAlpha as String] as? Double ?? 1 > 0, let bounds = window[kCGWindowBounds as String] as? NSDictionary else { return false }
+        return CGRect(dictionaryRepresentation: bounds as CFDictionary)?.contains(point) == true
+    }
+    return top?[kCGWindowOwnerPID as String] as? pid_t == pid
 }
 
 private func readPointed(_ element: AXUIElement, pid: pid_t) -> PointedControl? {

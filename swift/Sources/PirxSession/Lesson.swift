@@ -66,6 +66,8 @@ public struct Lesson: Sendable {
     private var hasCopied = false
     /// The last click was on nothing that has a name.
     private var hasMissed = false
+    /// The document each app shows; it is opened again before the first step in it.
+    private var documents: [String: (file: String, appName: String, isOpen: Bool)] = [:]
 
     public init() {}
     public var count: Int { steps.count }
@@ -184,6 +186,11 @@ public struct Lesson: Sendable {
         values.append((L("plik"), (file as NSString).lastPathComponent))
     }
 
+    /// The app shows this document. Nothing is noted until something is done in it.
+    mutating func isAt(document file: String, app: String, appName: String) {
+        if documents[app]?.file != file { documents[app] = (file, appName, steps.contains { $0.call.tool == .open && $0.call.file == file }) }
+    }
+
     mutating func fail(_ why: Problem) { if problem == nil { problem = why } }
 
     /// The window said the same after the last step.
@@ -214,7 +221,7 @@ public struct Lesson: Sendable {
         // A long text that only grew: what was there stays, whatever it is next time.
         let isAdded = !before.isEmpty && text.hasPrefix(before) && (field.element.role == "AXTextArea" || field.isOnly), new = isAdded ? String(text.dropFirst(before.count)) : text
         add(.type, field) { ($0.text, $0.at, $0.submit) = (new, isAdded ? "end" : "all", submits ? true : nil) }
-        values.append((field.element.label, new.trimmingCharacters(in: .whitespacesAndNewlines)))
+        values.append((field.isOnly ? "" : field.element.label, new.trimmingCharacters(in: .whitespacesAndNewlines)))
     }
 
     private mutating func choose(_ option: String, in list: SeenControl) {
@@ -236,6 +243,10 @@ public struct Lesson: Sendable {
 
     private mutating func append(_ step: Recipe.Step) {
         guard steps.count < Recipes.maxSteps else { return fail(.tooLong) }
+        if let app = step.app, let there = documents[app], !there.isOpen {
+            documents[app]?.isOpen = true
+            openedDocument(there.file, appName: there.appName)
+        }
         steps.append(step)
         hasMissed = false
     }

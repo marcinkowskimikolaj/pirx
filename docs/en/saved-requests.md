@@ -13,6 +13,21 @@ A request you repeat can have a short name, a set time, and run without asking t
 
 From then on the name is enough: `report`. Capital letters do not matter.
 
+## Show Pirx how you do it
+
+1. Say or type `watch me do it`. The button **Show Pirx** under Settings › **Requests** does the same.
+2. Do the task once, as usual. A strip in the corner of the screen shows what Pirx has just noted.
+3. Click **Done** and give it a name.
+
+If the name has something in it that you typed, that place becomes a gap. After showing an invoice for Nowak, write `Invoice Nowak`; then `Invoice Smith` is enough. The same goes for a file: `Add report January`, then `Add report February`.
+
+- Pirx keeps the names of buttons and fields, and what you typed and chose in them. It keeps no movements of the mouse and no single keys.
+- It watches only between `watch me do it` and **Done** or **Cancel**, and no model gets anything meanwhile. The steps are in a file on this Mac. If something no longer fits when it repeats them, a model goes on and is given the steps in words.
+- It keeps no passwords. Sign in first.
+- It does not watch in Terminal, password managers and blocked apps.
+- It cannot repeat dragging, right-click menus, buttons without a name and saving to a new place. The strip says so at once.
+- Sending, deleting and buying still wait for your click when it repeats them.
+
 ## Leave a gap for what changes
 
 Under Settings › **Requests** put a name in braces into the request:

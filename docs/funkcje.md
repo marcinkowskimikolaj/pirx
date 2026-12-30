@@ -142,6 +142,7 @@ Przewodniki: [Zapisane polecenia](przewodniki/zapisane-polecenia.md), [Pilnowani
 | Funkcja | Jak użyć | Jak działa |
 |---|---|---|
 | **Polecenie z luką.** Jedno polecenie na wielu klientów i wiele plików. | w **Polecenia** wpisz `Wystaw fakturę dla {klient}`, potem powiedz „Faktura Nowak” | Zapamiętana droga ma tę samą lukę, więc następna wartość nie wymaga modelu. |
+| **„Patrz, jak to robię”.** Pokazujesz raz, Pirx powtarza. | „patrz, jak to robię” albo **Polecenia › Pokaż Pirxowi**, potem **Gotowe** i nazwa | Zapamiętuje przyciski i pola po nazwie. To, co wpisałeś i podałeś w nazwie, jest luką na następne. Bez modelu. |
 | **Praca sesji jako polecenie.** | w Claude Code: „zapisz to w Pirxie jako Faktura” | Kroki sesji stają się Twoim poleceniem i działają bez niej. |
 | **Polecenie pod nazwą.** | „Zapisz to jako Raport”, potem samo „raport”; albo **Polecenia › Dodaj** | Pirx zamienia nazwę na całe polecenie. |
 | **Droga bez modelu.** Zapisane polecenie powtarza te same kroki. | dzieje się samo; znaczek **Od ręki** i **Zapomnij drogę** w zakładce **Polecenia** | Pirx szuka przycisków po nazwie. Gdy czegoś nie znajdzie, dalej prowadzi model. |

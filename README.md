@@ -132,6 +132,7 @@ The model has to support tool calling. [The model on this Mac and your own](docs
 | **Signs in and opens accounts** | It fills in passwords from its own keychain; the model never sees them. [How](docs/en/accounts.md) |
 | **Listens and speaks** | Speech to text on your Mac, without the internet. [How](docs/en/voice.md) |
 | **Works for Claude Code, Codex and the Claude app** | They click on your Mac in the middle of a conversation, over MCP. [How](docs/en/claude-code-codex.md) |
+| **Learns from you** | "Watch me do it": you show it once, then say "Invoice Nowak". [How](docs/en/saved-requests.md#show-pirx-how-you-do-it) |
 | **Remembers the way** | A saved request can run without the model the second time, also for the next client or file: "Invoice Nowak". [How](docs/en/saved-requests.md) |
 | **Runs at set times** | "Every Monday at 9 summarise my mail", "every hour check for an answer". [How](docs/en/saved-requests.md#set-a-time) |
 | **Starts with a new file** | "When a new PDF appears in Downloads, add it in the portal". [How](docs/en/saved-requests.md#run-it-for-every-new-file) |

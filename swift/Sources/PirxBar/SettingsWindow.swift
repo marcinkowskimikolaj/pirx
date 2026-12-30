@@ -439,6 +439,7 @@ private struct StartPage: View {
             said(L("Daj znać, gdy pobieranie się skończy"), L("Pilnuje w tle i powie, gdy to się stanie"))
             said(L("Osobno: znajdź hotel w Rzymie"), L("Zacznie drugie zadanie obok tego, które trwa"))
             said(L("Zapisz to jako Raport"), L("Potem wystarczy „Raport”, a znana droga idzie bez modelu"))
+            said(L("Patrz, jak to robię"), L("Zapamięta to, co klikniesz i wpiszesz, i powtórzy sam"))
         }
         Card(title: L("Skróty"), trailing: {
             Segments(options: KeyChoice.allCases.map { ($0, $0.name) }, selection: model.binding({ model.prefs.key }, { model.prefs.key = $0 }))

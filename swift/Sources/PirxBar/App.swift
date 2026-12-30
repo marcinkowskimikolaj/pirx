@@ -112,7 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         ClaudeBrain.removeLeftovers()
         // `kill` i zamykanie kopii obok też mają po sobie sprzątać.
         // Pusta obsługa zamiast SIG_IGN: ignorowanie przeszłoby na uruchamiane programy i nie dałoby się ich zatrzymać.
-        signal(SIGTERM) { _ in }
+        signal(SIGTERM, onSignal)
         termination.setEventHandler { NSApp.terminate(nil) }
         termination.resume()
         NSApp.mainMenu = editMenu()
@@ -1050,3 +1050,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         return main
     }
 }
+
+/// Sygnał przychodzi na dowolnym wątku, więc obsługa nie może należeć do głównego.
+private func onSignal(_: Int32) {}

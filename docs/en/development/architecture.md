@@ -59,6 +59,8 @@ Two of these macOS functions are private. They are loaded by name; when they dis
 
 `Recipes.swift` saves steps by the role and name of an element. A way is lost when a step lands on a place in a picture, a field without a name or a password. Replay goes through `runStep`, so the questions and checks are the same.
 
+What the person shows gives the same steps: `Watching.swift` watches clicks and fields, and `Lesson.swift` makes a way of them. It reads what is under the mouse ahead of time, because it hears of a click only after it.
+
 ## Time
 
 Most of a task is waiting for the model, therefore:

@@ -13,6 +13,21 @@ Polecenie, które powtarzasz, może mieć krótką nazwę, stałą porę i dzia�
 
 Od teraz wystarczy sama nazwa: `raport`. Wielkość liter i polskie znaki nie mają znaczenia.
 
+## Pokaż Pirxowi, jak to robisz
+
+1. Powiedz albo wpisz `patrz, jak to robię`. To samo robi przycisk **Pokaż Pirxowi** w Konfiguracji › **Polecenia**.
+2. Zrób zadanie raz, jak zwykle. W rogu ekranu pasek pokazuje, co Pirx właśnie zapamiętał.
+3. Kliknij **Gotowe** i nadaj nazwę.
+
+Jeśli w nazwie użyjesz czegoś, co wpisałeś, to miejsce stanie się luką. Po pokazaniu faktury dla Nowaka napisz `Faktura Nowak`, a potem wystarczy `Faktura Żak`. Tak samo z plikiem: `Dodaj raport styczeń`, potem `Dodaj raport luty`.
+
+- Pirx zapamiętuje nazwy przycisków i pól oraz to, co w nich wpisałeś i wybrałeś. Nie zapamiętuje ruchów myszy ani pojedynczych klawiszy.
+- Patrzy tylko między `patrz, jak to robię` a **Gotowe** lub **Przerwij**, a model nic w tym czasie nie dostaje. Kroki leżą w pliku na tym Macu. Gdy przy powtarzaniu coś się nie zgadza, dalej prowadzi model i dostaje opis kroków.
+- Haseł nie zapamiętuje. Zaloguj się wcześniej.
+- W terminalu, menedżerach haseł i zablokowanych aplikacjach nie patrzy.
+- Nie powtórzy przeciągania, menu pod prawym przyciskiem, przycisków bez nazwy i zapisywania w nowym miejscu. Mówi o tym od razu na pasku.
+- Wysłanie, usunięcie i zakup przy powtarzaniu nadal czekają na Twoje kliknięcie.
+
 ## Zostaw lukę na to, co się zmienia
 
 W Konfiguracji, w części **Polecenia**, wpisz w treści nazwę w klamrach:

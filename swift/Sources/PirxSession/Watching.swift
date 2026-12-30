@@ -91,7 +91,10 @@ public final class LessonWatcher: @unchecked Sendable {
             state = State(last: lesson.steps.last?.words ?? "", count: lesson.count, problem: lesson.problem, isWriting: lesson.field != nil)
             return (state, state != before)
         }
-        if isNew { changed?(state) }
+        if isNew {
+            if let problem = state.problem { BrainTrace.note("  POKAZ nie powtórzę: \(problem)", since: LiveClock.nowMs()) }
+            changed?(state)
+        }
     }
 
     // MARK: A little ahead
@@ -123,6 +126,8 @@ public final class LessonWatcher: @unchecked Sendable {
         if window.pid != pid { edit { $0.leaveField() } }
         watchPanel(pid: pid, app: id)
         guard !hasPanel else { return }
+        // macOS tells nobody about the keys that go into a password. With ⌘Tab or Tab one gets there without a click, so the field is looked for.
+        if IsSecureEventInputEnabled(), lock.withLock({ lesson.count > 0 || lesson.field != nil }), let field = focused(), field.element.role == SECURE_TEXT_ROLE { edit { $0.enter(field) } }
         readField()
         // While a menu is open the app answers nobody.
         guard lock.withLock({ hover?.control?.role.hasPrefix("AXMenu") != true || hover?.control?.role == "AXMenuButton" }) else { return }
@@ -148,10 +153,11 @@ public final class LessonWatcher: @unchecked Sendable {
             if checks.texts == texts { edit { $0.nothingChanged() } }
             checksAfter = nil
         }
-        // A document opened from Finder.
-        if let click = finderClick, -click.timeIntervalSinceNow < 6, app != "com.apple.finder", let file = workingWindow(of: pid).flatMap({ axText($0.element, "AXDocument") }).flatMap(URL.init(string:)), file.isFileURL {
+        if !isBrowser, app != "com.apple.finder", let file = workingWindow(of: pid).flatMap({ axText($0.element, "AXDocument") }).flatMap(URL.init(string:)), file.isFileURL, !file.hasDirectoryPath {
+            // The double click in Finder has led here.
+            if let click = finderClick, -click.timeIntervalSinceNow < 6 { edit { $0.openedDocument(file.path, appName: name) } }
             finderClick = nil
-            edit { $0.openedDocument(file.path, appName: name) }
+            edit { $0.isAt(document: file.path, app: app, appName: name) }
         }
     }
 
@@ -211,7 +217,11 @@ public final class LessonWatcher: @unchecked Sendable {
         let keys = Self.keys(code, plain: plain, flags: flags), (app, isBrowser) = (window.app, window.isBrowser)
         guard let keys else {
             // A letter: which field it goes to is known by the first one.
-            if lock.withLock({ lesson.field == nil && lesson.list == nil }), let field = focused() { edit { $0.enter(field) } }
+            if lock.withLock({ lesson.field == nil && lesson.list == nil }), var field = focused() {
+                // It has the letter already by now, and that one is new as well.
+                if field.isOnly, let now = field.value, !letters.isEmpty, now.hasSuffix(letters) { field.value = String(now.dropLast(letters.count)) }
+                edit { $0.enter(field) }
+            }
             unread += letters
             return
         }
@@ -221,8 +231,8 @@ public final class LessonWatcher: @unchecked Sendable {
             return edit { $0.leaveField() }
         }
         // Moving about and mending in a field: what it says in the end is what counts.
-        let mends = ["left", "right", "up", "down", "delete", "cmd+a", "cmd+z", "cmd+left", "cmd+right", "option+left", "option+right", "home", "end", "forwarddelete", "option+delete", "cmd+delete", "cmd+shift+z"]
-        if isIn != nil || focused() != nil, mends.contains(keys) || keys == "cmd+v" && !lock.withLock({ lesson.copies }) || ["cmd+c"].contains(keys) && isIn != nil {
+        let bare = keys.split(separator: "+").last.map(String.init) ?? "", mends = ["left", "right", "up", "down", "delete", "home", "end", "forwarddelete", "pageup", "pagedown"].contains(bare) || ["cmd+a", "cmd+z", "cmd+shift+z"].contains(keys)
+        if isIn != nil || focused() != nil, mends || keys == "cmd+v" && !lock.withLock({ lesson.copies }) || ["cmd+c"].contains(keys) && isIn != nil {
             if isIn == nil, let field = focused() { edit { $0.enter(field) } }
             return unread = ""
         }
@@ -290,6 +300,12 @@ public final class LessonWatcher: @unchecked Sendable {
             }
         } else if control.role == "AXMenuItem", let menu = control.ref.flatMap({ Self.menuPath(of: $0.element) }) {
             seen.element.menu = menu
+        }
+        // Whatever the reading calls it: a field for a password says so itself.
+        if let ref = control.ref, isSecureField(role: control.role, subrole: axText(ref.element, "AXSubrole")) {
+            seen.element.role = SECURE_TEXT_ROLE
+            seen.value = nil
+            return seen
         }
         if fieldRoles.contains(control.role) {
             seen.isOnly = AXActions.isNamedByContent(control) || control.label.isEmpty && AXActions.hasNoName(control)

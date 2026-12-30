@@ -59,6 +59,8 @@ Dwie z tych funkcji macOS są prywatne. Są ładowane po nazwie; gdy znikną z s
 
 `Recipes.swift` zapisuje kroki po roli i nazwie elementu. Droga przepada, gdy krok trafia w miejsce na obrazie, w pole bez nazwy albo w hasło. Odtwarzanie idzie przez `runStep`, więc pytania i kontrole są te same.
 
+Pokaz człowieka daje te same kroki: `Watching.swift` patrzy na kliknięcia i pola, `Lesson.swift` robi z nich drogę. To, co jest pod myszą, czyta z wyprzedzeniem, bo o kliknięciu dowiaduje się dopiero po fakcie.
+
 ## Czas
 
 Większość zadania to czekanie na model, dlatego:
