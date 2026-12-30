@@ -5,6 +5,7 @@
   python3 bench/ten-tasks/run.py --only prices,upload --agent codex --browser Safari
 
 Pirx has to run and to be connected in the agent. In Pirx, let agents work alone (Add-ons), or answer its questions.
+Codex asks about every tool, and here nobody answers: put default_tools_approval_mode = "approve" under [mcp_servers.pirx] in its config.toml for the time of the tasks.
 Nothing leaves this Mac but what the agent reads. A file for the upload is made in Documents and removed afterwards.
 """
 import argparse, html, http.server, json, os, pathlib, re, subprocess, sys, threading, time, urllib.parse
@@ -124,14 +125,14 @@ def ask(agent, model, prompt, limit, name=""):
         command = ["claude", "-p", "--output-format", "stream-json", "--verbose", "--tools", "", "--allowedTools", "mcp__pirx", "--no-session-persistence"]
         command += ["--strict-mcp-config", "--mcp-config", config, "--setting-sources", ""] if config else []
         command += ["--model", model] if model else []
-        done = subprocess.run(command + [prompt], capture_output=True, text=True, timeout=limit)
+        done = subprocess.run(command + [prompt], capture_output=True, text=True, timeout=limit, stdin=subprocess.DEVNULL)
         lines = [json.loads(x) for x in done.stdout.splitlines() if x.startswith("{")]
         if os.environ.get("TEN_KEEP"): pathlib.Path(os.environ["TEN_KEEP"], f"{name}.json").write_text(json.dumps(lines))
         end = next((x for x in lines if x["type"] == "result"), {})
         calls = sum(c["type"] == "tool_use" for x in lines if x["type"] == "assistant" for c in x["message"]["content"])
         return end.get("result", done.stderr[-300:]), calls, end.get("total_cost_usd")
     command = ["codex", "exec", "--json", "--skip-git-repo-check", "--sandbox", "read-only"] + (["--model", model] if model else [])
-    done = subprocess.run(command + ["--", prompt], capture_output=True, text=True, timeout=limit)
+    done = subprocess.run(command + ["--", prompt], capture_output=True, text=True, timeout=limit, stdin=subprocess.DEVNULL)
     items = [json.loads(x).get("item", {}) for x in done.stdout.splitlines() if x.startswith("{") and '"item.completed"' in x]
     return next((x["text"] for x in reversed(items) if x.get("type") == "agent_message"), done.stderr[-300:]), sum(x.get("type") == "mcp_tool_call" for x in items), None
 
