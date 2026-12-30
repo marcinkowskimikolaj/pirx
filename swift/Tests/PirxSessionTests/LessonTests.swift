@@ -1,0 +1,90 @@
+import Foundation
+import Testing
+@testable import PirxCore
+@testable import PirxSession
+
+@Suite struct LessonTests {
+    private func control(_ role: String, _ label: String, value: String? = nil, on: Bool? = nil, namesakes: Int = 1, row: String? = nil, inPage: Bool = true) -> SeenControl {
+        var element = Element(id: "", role: role, label: label, x: 0, y: 0, width: 10, height: 10, enabled: true)
+        element.on = on
+        return SeenControl(element: element, app: "b.r", appName: "Browser", value: value, namesakes: namesakes, row: row, isInPage: inPage, isInBrowser: true)
+    }
+    private func invoice() -> Lesson {
+        var lesson = Lesson()
+        lesson.shows("https://a.pl/f", app: "b.r", appName: "Browser")
+        lesson.click(control("AXButton", "Nowa"))
+        lesson.click(control("AXTextField", "Klient"))
+        lesson.says("Now")
+        lesson.says("Nowak")
+        lesson.click(control("AXPopUpButton", "Termin", value: "7 dni"))
+        lesson.press("down", app: "b.r", isBrowser: true)
+        lesson.listSays("14 dni")
+        lesson.click(control("AXCheckBox", "VAT", on: false))
+        lesson.click(control("AXButton", "Wystaw"))
+        lesson.finish()
+        return lesson
+    }
+
+    @Test("What the person did becomes the steps a model would have taken")
+    func steps() {
+        let steps = invoice().steps
+        #expect(steps.map(\.call.tool) == [.open, .click, .type, .set, .set, .click])
+        #expect(steps[2].call.text == "Nowak" && steps[2].call.at == "all" && steps[3].call.value == "14 dni" && steps[4].call.value == "on")
+        #expect(invoice().problem == nil)
+    }
+
+    @Test("A name with something that was typed in it leaves a gap", arguments: [
+        ("Faktura Nowak", "Faktura", "Faktura {klient}"), ("Faktura dla nowak", "Faktura", "Faktura dla {klient}"), ("Wystaw", "Wystaw", "Wystaw"),
+        ("Faktura Nowak 14 dni", "Faktura", "Faktura {klient} {termin}"),
+    ])
+    func naming(said: String, name: String, template: String) throws {
+        let named = try #require(invoice().named(said))
+        #expect(named.name == name && named.form.template == template)
+        #expect(Recipe(request: "", start: nil, steps: invoice().steps).opened(for: named.form) != nil)
+    }
+
+    @Test("Only the value is no name") func noName() { #expect(invoice().named("Nowak") == nil) }
+
+    @Test("A password, a button without a name and one of several are not kept")
+    func problems() {
+        var password = Lesson(), unnamed = Lesson(), several = Lesson(), inRow = Lesson()
+        password.click(control(SECURE_TEXT_ROLE, "Hasło"))
+        unnamed.click(control("AXButton", ""))
+        several.click(control("AXButton", "Usuń", namesakes: 3))
+        inRow.click(control("AXButton", "Usuń", namesakes: 3, row: "Klient 5"))
+        #expect(password.problem == .password && unnamed.problem == .unnamed && several.problem == .namesakes)
+        #expect(inRow.problem == nil && inRow.steps[0].row == "Klient 5" && inRow.named("Usuń Klient 5")?.form.template == "Usuń {wiersz}")
+    }
+
+    @Test("Of the browser itself only where it leads to counts")
+    func addresses() {
+        var lesson = Lesson()
+        lesson.shows("https://a.pl/", app: "b.r", appName: "Browser")
+        lesson.press("cmd+t", app: "b.r", isBrowser: true)
+        lesson.shows("chrome://newtab/", app: "b.r", appName: "Browser")
+        lesson.click(control("AXTextField", "Pasek adresu", inPage: false))
+        lesson.says("b.pl")
+        lesson.press("return", app: "b.r", isBrowser: true)
+        lesson.shows("https://b.pl/x", app: "b.r", appName: "Browser")
+        lesson.click(control("AXLink", "Dalej"))
+        lesson.shows("https://b.pl/y", app: "b.r", appName: "Browser")
+        lesson.finish()
+        #expect(lesson.steps.map(\.call.tool) == [.open, .click] && lesson.steps[0].call.url == "https://b.pl/x")
+    }
+
+    @Test("Return sends the field, and a text that only grew is added at its end")
+    func fields() {
+        var lesson = Lesson(), note = control("AXTextArea", "Notatka", value: "Było")
+        note.isInBrowser = false
+        lesson.click(control("AXTextField", "Szukaj"))
+        lesson.says("lampa")
+        lesson.press("return", app: "b.r", isBrowser: true)
+        lesson.click(note)
+        lesson.says("Było\ni jest")
+        lesson.finish()
+        #expect(lesson.steps.count == 2 && lesson.steps[0].call.submit == true && lesson.steps[1].call.at == "end" && lesson.steps[1].call.text == "\ni jest")
+    }
+
+    @Test("A date as a page shows it", arguments: [("21.01.2027", "2027-01-21"), ("3.2.2027, 14:05", "2027-02-03 14:05"), ("09:30", "09:30"), ("2027-02-03", "2027-02-03"), ("__.01.2027", nil)] as [(String, String?)])
+    func dates(said: String, iso: String?) { #expect(Lesson.isoDate(said) == iso) }
+}

@@ -168,7 +168,7 @@ extension AXActions {
     private static func role(_ element: AXUIElement) -> String? { TargetReader.text(element, "AXRole") }
 
     /// What `element` lies in, from the inside out.
-    private static func around(_ element: AXUIElement, upTo most: Int = 80) -> [AXUIElement] {
+    static func around(_ element: AXUIElement, upTo most: Int = 80) -> [AXUIElement] {
         var out: [AXUIElement] = [], parent: CFTypeRef?
         while out.count < most, AXUIElementCopyAttributeValue(out.last ?? element, kAXParentAttribute as CFString, &parent) == .success, let next = parent, CFGetTypeID(next) == AXUIElementGetTypeID() {
             out.append(unsafeDowncast(next, to: AXUIElement.self))

@@ -60,6 +60,8 @@ final class SettingsModel: ObservableObject {
     let permissions = Permissions()
     var setPolicy: (ActingPolicy) -> Void = { _ in }
     /// Otwiera pole, z gotowym tekstem albo puste.
+    /// Człowiek pokazuje pracę, a Pirx ją zapamiętuje.
+    var teach: () -> Void = {}
     /// Pokaz na próbnym pliku; zwraca, co stanęło na drodze.
     var showDemo: () -> String? = { nil }
     var tryIt: (String) -> Void = { _ in }
@@ -1112,10 +1114,11 @@ private struct RequestsPage: View {
         let count = model.prefs.saved.count
         PageTitle(title: L("Polecenia"), fact: L("\(count) \(polishCount(count, L("zapisane"), L("zapisane"), L("zapisanych"))). Wpisz albo powiedz samą nazwę, a z porą lub folderem ruszą same"))
         Card(title: L("Zapisane"), trailing: {
+            Button { model.teach() } label: { ButtonText(text: L("Pokaż Pirxowi"), icon: "mouse-pointer-click") }.buttonStyle(.pirx)
             Button { model.prefs.saved.append(SavedRequest()); model.changed() } label: { ButtonText(text: L("Dodaj"), icon: "plus") }.buttonStyle(.pirx)
         }) {
             if model.prefs.saved.isEmpty {
-                Text(L("Pusto. Dodaj tu polecenie albo po udanym zadaniu powiedz „zapisz to jako Raport”."))
+                Text(L("Pusto. Pokaż Pirxowi, jak coś robisz, dodaj polecenie albo po udanym zadaniu powiedz „zapisz to jako Raport”."))
                     .font(Look.sans(13)).foregroundStyle(Look.muted).padding(.horizontal, 20).padding(.bottom, 16)
             }
             ForEach(model.prefs.saved) { item in

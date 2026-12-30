@@ -63,6 +63,12 @@ public func windowTitle(_ window: AXRef) -> String { cfToString(axCopyAttribute(
 
 /// The site a window shows, as `pageHost(pid:)`.
 public func pageHost(in window: AXRef) -> String? {
+    guard let url = pageURL(in: window), ["http", "https"].contains(url.scheme), let host = url.host()?.lowercased() else { return nil }
+    return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+}
+
+/// The address of the page a window shows.
+public func pageURL(in window: AXRef) -> URL? {
     var level = [window.element], seen = 0
     while !level.isEmpty, seen < 400 {
         var next: [AXUIElement] = []
@@ -70,9 +76,7 @@ public func pageHost(in window: AXRef) -> String? {
             seen += 1
             let attrs = axCopyAttributes(element, ["AXRole", "AXChildren", "AXURL"])
             if cfToString(attrs["AXRole"]) == "AXWebArea" {
-                let url = attrs["AXURL"].flatMap { $0 as? URL ?? cfToString($0).flatMap { URL(string: $0) } }
-                guard let url, ["http", "https"].contains(url.scheme), let host = url.host()?.lowercased() else { return nil }
-                return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+                return attrs["AXURL"].flatMap { $0 as? URL ?? cfToString($0).flatMap { URL(string: $0) } }
             }
             next += attrs["AXChildren"].map(cfArrayElements)?.compactMap(axElement(of:)) ?? []
         }

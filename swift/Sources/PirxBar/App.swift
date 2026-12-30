@@ -165,6 +165,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             ActionLog.shared.clear()
             self?.history = []
         }
+        settings.model.teach = { [weak self] in
+            NSApp.hide(nil)
+            self?.startLesson()
+        }
         settings.model.showDemo = { [weak self] in
             guard let self, snapshot.request == nil || snapshot.response != nil else { return nil }
             // Znanych dróg nie robi model na tym Macu.
@@ -360,6 +364,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             return model.state = .answer(request: missing.name, text: L("Dopisz: \(missing.gaps.joined(separator: ", "))"), isError: false, isFinal: true)
         }
         if !model.isAdding, Numbers.asksToShow(text) { return showNumbers() }
+        if !model.isAdding, LessonBar.asks(text) { return startLesson() }
+        if !model.isAdding, let lesson = shown { return name(lesson, text) }
         if !model.isAdding, let said = keepsForLater(text) {
             model.text = ""
             giveKeyboardBack()
@@ -381,6 +387,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             if real.steer(prefs.expanded(text)) { return model.state = .working(L("Myślę")) }
         }
         start(text, about: picture)
+    }
+
+    // MARK: Raz pokazane
+
+    private let lessonBar = LessonBar()
+    /// Pokazane i czeka na nazwę.
+    private var shown: Lesson?
+
+    private func startLesson() {
+        shown = nil
+        model.text = ""
+        marks.clear()
+        guide.stop()
+        snapshot.dismissed = true
+        giveKeyboardBack()
+        panel.hide()
+        lessonBar.start(mayWatch: { [real] _, id in real.liveSettings.blockedApps[id] == nil }) { [weak self] lesson in self?.finish(lesson) }
+    }
+
+    private func finish(_ lesson: Lesson) {
+        let request = L("Patrz, jak to robię")
+        if let problem = lesson.problem {
+            panel.show(typing: false)
+            return model.state = .answer(request: request, text: problem.words, isError: true, isFinal: true)
+        }
+        guard lesson.count > 0 else {
+            panel.show(typing: false)
+            return model.state = .answer(request: request, text: L("Nic nie zapamiętałem: nie było kliknięcia ani wpisanego tekstu."), isError: true, isFinal: true)
+        }
+        shown = lesson
+        if !panel.isKeyWindow { toggle() }
+        model.state = .answer(request: request, text: lesson.summary, isError: false, isFinal: true)
+    }
+
+    private func name(_ lesson: Lesson, _ text: String) {
+        history.append(text)
+        model.text = ""
+        let kept = real.keep(lesson, as: text)
+        if kept.isKept {
+            shown = nil
+            settings.model.changed()
+        }
+        model.state = .answer(request: text, text: kept.text, isError: false, isFinal: true)
     }
 
     /// Potem wystarczy powiedzieć albo wpisać „7”.
@@ -606,6 +655,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Task {
             try? await Task.sleep(for: .seconds(argument("--rozgrzewka").flatMap(Double.init) ?? 1))
             for request in requests {
+                if LessonBar.asks(request) { return startLesson() }
                 let started = Date()
                 await withCheckedContinuation { done in
                     requestDone = { done.resume() }
