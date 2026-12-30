@@ -666,6 +666,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     var endedBehind: (pid: Int32, personApp: Int32?, atMs: Double)?
     private var nextFragment: Data?
     var numbered: NumberedControls?
+    /// The app the person was in when the last address was opened.
+    private var frontBeforeOpening: Int32 = 0
     /// The app that showed a page the last time it was read.
     private var pidWithPage: Int32 = 0
     /// The next request is about this part of the screen, which the person marked.
@@ -3431,7 +3433,13 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 if let pid = browserPid(for: action) {
                     let name = NSRunningApplication(processIdentifier: pid)?.localizedName ?? "the browser"
                     active.withLock { ($0.expectedAppName, $0.expectedPid) = (name, pid) }
-                    turn.behind = isInFront(pid) ? nil : .init(pid: pid, name: name)
+                    // It comes forward for a moment with each new window. Taken for the person's own switch, the next step would wait for their mouse.
+                    let before = withLock { frontBeforeOpening }, cameByItself = before != 0 && before != pid && LiveClock.nowMs() - lastSwitchByPersonMs > 1500
+                    turn.behind = isInFront(pid) && !cameByItself ? nil : .init(pid: pid, name: name)
+                    if isInFront(pid), cameByItself, let theirs = NSRunningApplication(processIdentifier: before), !theirs.isTerminated {
+                        if turn.personApp == nil { turn.personApp = before }
+                        theirs.activate(from: .current)
+                    }
                     treeFreshness.observeApp(pid)
                     return
                 }
@@ -3780,7 +3788,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         guard !["AXPopUpButton", "AXMenuItem", "AXSlider", "AXIncrementor"].contains(element.role), let poster = liveInput().poster as? CGEventPoster,
             // shortcut: Safari is pressed as before, until such a click has been tried there behind another app.
             bundleIdentifier(pid: pid) != "com.apple.Safari",
-            isInWebArea(element), AXActions.isInView(element, pid: pid), let frame = element.ref.flatMap({ AXActions.frame(of: $0) }) else { return nil }
+            isInWebArea(element), AXActions.isInView(element, pid: pid), let ref = element.ref, let frame = AXActions.unclippedFrame(of: ref) else { return nil }
         let places = [PageInput.place(on: frame), CGPoint(x: frame.midX, y: frame.midY)]
         guard let point = places.first(where: { AXActions.isOnTop(element, at: $0, pid: pid) }) else {
             BrainTrace.note("  coś leży na „\(element.label.prefix(40))”, naciskam bez myszy", since: LiveClock.nowMs())
@@ -4207,6 +4215,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// one: the person asked for, and allowed, that very app.
     func openAddress(_ url: URL, in browser: AppRef?) async -> Bool {
         if let host = url.host()?.lowercased() { withLock { _ = openedHosts.insert(host.hasPrefix("www.") ? String(host.dropFirst(4)) : host) } }
+        let front = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
+        withLock { frontBeforeOpening = front }
         if browser == nil, !opensBehind { return NSWorkspace.shared.open(url) }
         guard let app = browser.map({ NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleId) }) ?? NSWorkspace.shared.urlForApplication(toOpen: url) else {
             return false

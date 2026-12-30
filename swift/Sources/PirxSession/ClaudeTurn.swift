@@ -965,6 +965,8 @@ extension RealSession {
             }
             var found = tree.filter(isIt)
             if found.isEmpty, liveScreenIsReal { found = listedControls(pid: place.pid, elements: tree).filter(isIt) }
+            // "Close" of the page, not the one on the tab of the browser.
+            if found.count > 1, PirxCore.isBrowserApp(place.app), case let inPage = found.filter({ isInWebArea($0) }), !inPage.isEmpty { found = inPage }
             count = found.count
             if count == 1 { return .success(memory.id(of: found[0], in: place)) }
             try? await Task.sleep(for: .milliseconds(60))

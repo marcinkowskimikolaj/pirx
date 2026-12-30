@@ -250,6 +250,24 @@ public enum AXActions {
         return beforeSelected == text && afterSelected?.isEmpty == true
     }
 
+    /// Where a control is, once it shows. One scrolled out of a panel of a page is told as a line one point high on the
+    /// edge of that panel, and a click there lands on the edge.
+    static func unclippedFrame(of ref: AXRef) -> CGRect? {
+        func isClipped(_ frame: CGRect) -> Bool { min(frame.width, frame.height) < 4 }
+        guard let first = frame(of: ref) else { return nil }
+        guard isClipped(first) else { return first }
+        AXUIElementPerformAction(ref.element, "AXScrollToVisible" as CFString)
+        var last = first
+        for _ in 0..<12 {
+            usleep(50_000)
+            guard let now = frame(of: ref) else { return nil }
+            // A page can scroll smoothly: it is there once it stands still.
+            if !isClipped(now), now == last { return now }
+            last = now
+        }
+        return nil
+    }
+
     /// Whether anything can be typed into this combo box. A page also calls a list so that it has drawn itself; Chrome and
     /// Safari say of the other kind what can be edited in it. Firefox does not tell, so there it counts as a field.
     static func takesText(_ field: AXRef) -> Bool {
@@ -494,7 +512,9 @@ public enum AXActions {
         AXUIElementSetMessagingTimeout(control, messagingTimeout)
         var settable = DarwinBoolean(false)
         guard AXUIElementIsAttributeSettable(control, kAXValueAttribute as CFString, &settable) == .success, settable.boolValue else { return step(control, to: number) }
-        for value in [number as CFNumber, "\(number)" as CFString] as [CFTypeRef]
+        // A field for a number of a page writes down what it gets: "12", not "12.0".
+        let whole = Int(exactly: number)
+        for value in [whole.map { $0 as CFNumber } ?? number as CFNumber, (whole.map(String.init) ?? "\(number)") as CFString] as [CFTypeRef]
         where AXUIElementSetAttributeValue(control, kAXValueAttribute as CFString, value) == .success {
             for _ in 0..<5 {
                 var now: CFTypeRef?
