@@ -296,6 +296,11 @@ final class ClaudeTurn: @unchecked Sendable {
     var hasMore: Bool { lock.withLock { !queue.isEmpty } }
 
     /// Remember a whole window the model was given.
+    /// What the model has seen last. A page opened in the middle of `steps` is read, but nobody tells the model of it.
+    var shownLines: [Substring] {
+        get { lock.withLock { shown } }
+        set { lock.withLock { shown = newValue } }
+    }
     func noteShown(_ listing: String) { lock.withLock { shown = listing.split(separator: "\n") } }
 
     /// What of `listing` is new since the last time: saves the model a look.
@@ -914,7 +919,9 @@ extension RealSession {
             // One page after another, such as the same change on each of ten.
             case .open where step.url != nil:
                 step.session = call.session
+                let seen = turn.shownLines
                 reply = await answerStep(step, token: call.session ?? "", isInternal: turn.followsRecipe)
+                if !isLast { turn.shownLines = seen }
             case .wait:
                 await returnFocus()
                 reply = await waitForText(step, turn: turn)
