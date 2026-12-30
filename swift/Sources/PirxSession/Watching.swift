@@ -24,7 +24,7 @@ public final class LessonWatcher: @unchecked Sendable {
     private var lesson = Lesson(), window = Window(), hover: Hover?
     private var monitors: [Any] = [], timers: [DispatchSourceTimer] = []
     /// Letters typed since the field was read last.
-    private var unread = "", checksAfter: (when: Date, texts: Set<String>)?, hasPanel = false, panelSince = Date.distantPast, chosen: String?, pageSince: (String, Date)?, finderClick: Date?
+    private var lastKeys = "", unread = "", checksAfter: (when: Date, texts: Set<String>)?, hasPanel = false, panelSince = Date.distantPast, chosen: String?, pageSince: (String, Date)?, finderClick: Date?
     private var hasEnded = false, state = State()
     private let mayWatch: @Sendable (String, String) -> Bool
     public var changed: (@Sendable (State) -> Void)?
@@ -182,6 +182,7 @@ public final class LessonWatcher: @unchecked Sendable {
         // A click in the window for files is about the file. The one that opened it can be heard of only after it.
         guard !hasEnded, !hasPanel || when < panelSince else { return }
         // The first of them was noted already.
+        lastKeys = ""
         if times > 1 {
             if window.app == "com.apple.finder" { finderClick = Date() }
             return edit { $0.again(times: times) }
@@ -242,7 +243,12 @@ public final class LessonWatcher: @unchecked Sendable {
             unread += letters
             return
         }
-        let isIn = lock.withLock { lesson.field }
+        let isIn = lock.withLock { lesson.field }, before = lastKeys
+        lastKeys = keys
+        if keys == "cmd+c", before == "cmd+a", let all = isIn ?? focused() {
+            readField()
+            return edit { $0.copyAll(of: all, app: app) }
+        }
         if keys == "tab" || keys == "shift+tab" {
             readField()
             return edit { $0.leaveField() }

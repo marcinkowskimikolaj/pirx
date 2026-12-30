@@ -25,6 +25,7 @@ Jeśli w nazwie użyjesz czegoś, co wpisałeś, to miejsce stanie się luką. P
 
 Reszta zostaje taka jak w pokazie, także kwota i data. Żeby się zmieniały, dodaj je do nazwy: `Faktura Nowak 1200`.
 
+- Działa przez kilka programów. Gdy w pokazie skopiujesz całe pole przez ⌘A i ⌘C, a potem wkleisz przez ⌘V, następnym razem Pirx skopiuje to, co wtedy tam będzie. Używa do tego Twojego schowka.
 - Pirx zapamiętuje nazwy przycisków i pól oraz to, co w nich wpisałeś i wybrałeś. Ze skrótów zapamiętuje te, które coś robią, na przykład ⌘S. Nie zapisuje ruchów myszy ani liter jedna po drugiej.
 - Patrzy tylko między `patrz, jak to robię` a **Gotowe** lub **Przerwij**, a model nic w tym czasie nie dostaje. Kroki leżą w pliku na tym Macu. Gdy przy powtarzaniu coś się nie zgadza, dalej prowadzi model i dostaje opis kroków.
 - Pól hasła i numerów kart nie zapamiętuje. Zaloguj się wcześniej. Kody i inne dane wpisane w zwykłe pole zapamiętuje, więc ich nie pokazuj.

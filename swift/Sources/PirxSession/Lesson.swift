@@ -152,7 +152,7 @@ public struct Lesson: Sendable {
         if keys == "cmd+v", hasCopied, let field {
             // What was typed there before is a step of its own.
             leaveField()
-            add(.click, field) { _ in }
+            add(.click, field, showsNothing: true) { _ in }
         }
         // Tabs and addresses: only where they lead to matters.
         if isBrowser, ["cmd+t", "cmd+l", "cmd+n", "cmd+w", "cmd+r", "cmd+shift+t", "ctrl+tab", "cmd+[", "cmd+]"].contains(keys) {
@@ -167,6 +167,14 @@ public struct Lesson: Sendable {
         leaveField()
         closeList()
         append(.init(call: Self.call(.press) { $0.keys = keys }, app: app))
+    }
+
+    /// ⌘A and ⌘C in `field`: next time there is something else in it to copy.
+    mutating func copyAll(of control: SeenControl, app: String) {
+        leaveField()
+        add(.click, control, showsNothing: true) { _ in }
+        for keys in ["cmd+a", "cmd+c"] { append(.init(call: Self.call(.press) { $0.keys = keys }, app: app, showsNothing: true)) }
+        hasCopied = true
     }
 
     /// The page the browser shows now, once it stands still.

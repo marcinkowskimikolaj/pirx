@@ -140,6 +140,18 @@ import Testing
         #expect(plus.steps.count == 5 && file.steps.count == 1 && file.steps[0].call.kind == "double" && tick.steps[0].call.value == "off")
     }
 
+    @Test("What is copied from one field into another is copied anew each time")
+    func copying() {
+        var lesson = Lesson()
+        lesson.click(control("AXTextField", "Od", value: "Anna"))
+        lesson.copyAll(of: control("AXTextField", "Od", value: "Anna"), app: "b.r")
+        lesson.click(control("AXTextField", "Do"))
+        lesson.press("cmd+v", app: "b.r", isBrowser: true)
+        lesson.says("Anna")
+        lesson.finish()
+        #expect(lesson.steps.map(\.call.tool) == [.click, .press, .press, .click, .press] && lesson.steps.last?.call.keys == "cmd+v")
+    }
+
     @Test("The only one of a list remembers its row")
     func onlyRow() {
         var lesson = Lesson(), only = control("AXButton", "Usuń", row: "Klient 5")

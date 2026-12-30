@@ -25,6 +25,7 @@ If the name has something in it that you typed, that place becomes a gap. After 
 
 Everything else stays as you showed it, the amount and the date included. To have them change, put them into the name: `Invoice Nowak 1200`.
 
+- It works across apps. When you copy a whole field with ⌘A and ⌘C in the lesson and paste it with ⌘V, next time Pirx copies what is there then. It uses your clipboard for that.
 - Pirx keeps the names of buttons and fields, and what you typed and chose in them. Of the shortcuts it keeps those that do something, such as ⌘S. It keeps no movements of the mouse and no letters one by one.
 - It watches only between `watch me do it` and **Done** or **Cancel**, and no model gets anything meanwhile. The steps are in a file on this Mac. If something no longer fits when it repeats them, a model goes on and is given the steps in words.
 - It keeps no password fields and no card numbers. Sign in first. Codes and other things typed into an ordinary field are kept, so do not show those.
