@@ -884,7 +884,7 @@ public enum AXActions {
     }
 
     /// The texts on it: a page puts them inside of what it wants pressed.
-    private static func words(in element: AXUIElement, depth: Int) -> [String] {
+    static func words(in element: AXUIElement, depth: Int) -> [String] {
         if string(element, kAXRoleAttribute as String) == "AXStaticText" { return [kAXValueAttribute, kAXTitleAttribute].compactMap { string(element, $0 as String) } }
         var children: CFTypeRef?
         guard depth > 0, AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &children) == .success else { return [] }

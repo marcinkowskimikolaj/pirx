@@ -103,6 +103,12 @@ final class AgentMemory: @unchecked Sendable {
     }
 
     /// Short texts get ids as well: for our own model, which can click a place.
+    /// The text the session was last told of that something lies over it.
+    var toldCovered: String? {
+        get { withLock { covered } }
+        set { withLock { covered = newValue } }
+    }
+    private var covered: String?
     var namesTexts: Bool {
         get { withLock { givesTextIds } }
         set { withLock { givesTextIds = newValue } }

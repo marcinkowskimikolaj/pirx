@@ -189,6 +189,8 @@ private let promptNotice = """
     try again.
     """
 
+/// The id of a text of a window, as against one found in its picture.
+let PAGE_TEXT = "text"
 let NOTHING_CHANGED = "Nothing on the screen changed."
 
 let PICTURE_WORDS = "Words in the picture of the window"
@@ -327,6 +329,11 @@ extension RealSession {
             guard let element = try control() else { throw Refusal("Give the `id` of a control.") }
             guard element.enabled else {
                 throw Refusal("\u{201C}\(element.label)\u{201D} is unavailable. Look again if that may have changed.")
+            }
+            if element.id == PAGE_TEXT, screenProbeOverride == nil, memory.toldCovered != element.label, let cover = AXActions.cover(on: element, pid: front.pid) {
+                // Asked for once more, it is clicked: Pirx can be wrong about this.
+                memory.toldCovered = element.label
+                throw Refusal("Not done: another part of the page lies over \u{201C}\(element.label.prefix(60))\u{201D}" + (cover.isEmpty ? "" : ": \u{201C}\(cover)\u{201D}") + ". Answer or close that first. If nothing is there, click again.")
             }
             title = (element.menu == nil ? "Click" : "Choose") + " \u{201C}\(element.shownName)\u{201D}"
             // The words may be on a button that is called something else.
@@ -588,7 +595,7 @@ extension RealSession {
             id: { memory.id(of: $0, in: place) },
             textId: !memory.namesTexts ? nil : { text, frame in
                 memory.id(of: Element(
-                    id: "", role: PLACE_ROLE, label: text, x: frame.minX, y: frame.minY, width: frame.width, height: frame.height, enabled: true
+                    id: PAGE_TEXT, role: PLACE_ROLE, label: text, x: frame.minX, y: frame.minY, width: frame.width, height: frame.height, enabled: true
                 ), in: place)
             },
             isWhole: all

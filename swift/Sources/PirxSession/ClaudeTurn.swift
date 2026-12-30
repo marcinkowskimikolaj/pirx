@@ -1009,6 +1009,12 @@ extension RealSession {
             if count == 1 { return .success(memory.id(of: found[0], in: place)) }
             try? await Task.sleep(for: .milliseconds(60))
         } while LiveClock.nowMs() - started < 1200 && !turn.ended
+        if count == 0, liveScreenIsReal, !turn.ended {
+            // An option of a list a page has drawn is often a plain text.
+            _ = await lookAround(AgentCall(tool: .look, client: "", session: session), settings: AgentSettings(isOn: true))
+            let texts = memory.shownIds { plainBlanks($0.label).caseInsensitiveCompare(plainBlanks(name)) == .orderedSame }
+            if texts.count == 1 { return .success(texts[0]) }
+        }
         return .failure(Refusal(count == 0 ? "Nothing here is called \u{201C}\(name)\u{201D}." : "\(count) controls are called \u{201C}\(name)\u{201D}: use an id."))
     }
 
@@ -1124,16 +1130,18 @@ extension RealSession {
             if !wasInBatch { await returnFocus() }
             return opened
         }
-        let memory = agentMemories.memory(of: call.session), started = LiveClock.nowMs()
+        let memory = agentMemories.memory(of: call.session), started = LiveClock.nowMs(), additions = turn.additions
+        let list = call.id.flatMap { memory.control($0.trimmingCharacters(in: CharacterSet(charactersIn: "[] "))) }?.element
         var options: [Element] = []
         while LiveClock.nowMs() - started < 1200, !turn.ended {
             let tree = (try? PirxCore.liveTree(frontPid: place.pid))?.elements ?? []
             options = tree.filter { $0.role == "AXMenuItem" || $0.role == "AXMenuItemCheckbox" }
-            if options.count > 1, let id = call.id, let list = memory.control(id.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")))?.element, isInWebArea(list) {
-                let key = listKey(list, pid: place.pid)
-                withLock { listOptions[key] = options.map(\.label) }
-            }
             if let found = options.first(where: { $0.label.caseInsensitiveCompare(option) == .orderedSame }) {
+                // Only of the list that has it: a page can have menus of its own at the same time.
+                if options.count > 1, let list, isInWebArea(list) {
+                    let key = listKey(list, pid: place.pid)
+                    withLock { listOptions[key] = options.map(\.label) }
+                }
                 var pick = call
                 (pick.tool, pick.id) = (.click, memory.id(of: found, in: place))
                 let list = call.id.flatMap { memory.control($0.trimmingCharacters(in: CharacterSet(charactersIn: "[] "))) }?.element.ref
@@ -1157,6 +1165,16 @@ extension RealSession {
                 return AgentReply("The list does not show \u{201C}\(option)\u{201D} after choosing it. Look again.", isError: true)
             }
             try? await Task.sleep(for: .milliseconds(40))
+        }
+        // A button of a page that opens a list of plain texts.
+        if let list, isInWebArea(list), liveScreenIsReal, !turn.ended, case let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings), !window.isError {
+            guard turn.additions == additions else { return ClaudeTurn.addedMeanwhile }
+            let found = memory.shownIds { $0.label != list.label && plainBlanks($0.label).caseInsensitiveCompare(plainBlanks(option)) == .orderedSame }
+            if found.count == 1 {
+                var pick = call
+                (pick.tool, pick.id, pick.value) = (.click, found[0], nil)
+                return await runStep(pick, turn: turn, settings: settings, readsAfter: readsAfter)
+            }
         }
         var close = call
         (close.tool, close.keys) = (.press, "escape")

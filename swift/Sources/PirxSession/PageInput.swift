@@ -155,6 +155,54 @@ extension AXActions {
         return CFEqual(top, target) || around(top, upTo: 12).contains { CFEqual($0, target) }
     }
 
+    /// What of the page lies over a plain text that is to be clicked, by its words: a question about cookies takes the click, and
+    /// unlike a button a text cannot be pressed without the mouse. Nil when nothing does, or it is not certain.
+    static func cover(on text: Element, pid: pid_t) -> String? {
+        let app = AXUIElementCreateApplication(pid), point = CGPoint(x: text.center.x, y: text.center.y), wanted = plainBlanks(text.label)
+        AXUIElementSetMessagingTimeout(app, 0.3)
+        var over: [AXUIElement] = []
+        // As in `isOnTop`: the first answer can be the one from before.
+        for round in 0..<2 {
+            if round > 0 { usleep(25_000) }
+            var hit: AXUIElement?
+            guard AXUIElementCopyElementAtPosition(app, Float(point.x), Float(point.y), &hit) == .success, let hit else { return nil }
+            over = [hit] + around(hit)
+            guard let window = workingWindow(of: pid) else { return nil }
+            // Another window of the browser lies over this one: then by the order of the page.
+            if !over.contains(where: { CFEqual($0, window.element) }) {
+                var left = 3000
+                guard let page = page(in: window.element), let top = topmost(in: page, at: point, left: &left, depth: 0) else { return nil }
+                over = [top] + around(top)
+            }
+            guard over.contains(where: { role($0) == "AXWebArea" }) else { return nil }
+            for (index, part) in over.prefix(3).enumerated() {
+                // What lies around it says it as well, but so does the whole page around a cover.
+                if index > 0, (frame(of: AXRef(part))?.height ?? .infinity) > text.height * 3 + 40 { break }
+                if words(in: part, depth: 5).map(plainBlanks).contains(where: { $0.contains(wanted) || $0.count > 2 && wanted.contains($0) }) { return nil }
+            }
+        }
+        for part in over.prefix(6) where role(part) != "AXWebArea" {
+            let said = words(in: part, depth: 4).joined(separator: " ")
+            if !said.isEmpty { return String(said.prefix(120)) }
+        }
+        return ""
+    }
+
+    private static func page(in window: AXUIElement) -> AXUIElement? {
+        var level = [window], seen = 0
+        while !level.isEmpty, seen < 400 {
+            var next: [AXUIElement] = []
+            for element in level {
+                seen += 1
+                if role(element) == "AXWebArea" { return element }
+                var children: CFTypeRef?
+                if AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &children) == .success { next += children as? [AXUIElement] ?? [] }
+            }
+            level = next
+        }
+        return nil
+    }
+
     /// The last thing drawn at `point`, by the order of the page. What lies over the page through its style alone is missed.
     private static func topmost(in node: AXUIElement, at point: CGPoint, left: inout Int, depth: Int) -> AXUIElement? {
         guard depth < 60 else { return nil }

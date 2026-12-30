@@ -36,6 +36,7 @@
 - **Prośba strony o powiadomienia albo lokalizację nie zasłania jej Pirxowi.** Pracuje dalej, a odpowiedź zostawia Tobie.
 - **Kilka rzeczy w jednym spojrzeniu:** `look` z `find: "cena | dostawa"` szuka obu i mówi, czego nie ma.
 - **Nagłówek „Ile zapłacisz” to nie płatność**, więc Pirx o niego nie pyta.
+- **Okno o cookies nie zjada kliknięć po cichu.** Gdy leży na tekście, który ma być kliknięty, Pirx mówi, co zasłania i co z tym zrobić. Listy złożone ze zwykłych tekstów wybiera teraz jednym krokiem.
 - **Dwie sesje naraz w jednej przeglądarce** czekają na siebie przy każdym kroku, więc litery jednej nie trafiają na stronę drugiej.
 - **Zapamiętana droga naprawia się sama.** Gdy strona zmieni przycisk, model dokańcza zadanie i poprawia drogę na następny raz. Jedno potknięcie nie kasuje jej, a tego, co pokazałeś sam, Pirx nie zmienia ani nie wyrzuca.
 - **Przyciski niżej na stronie widać od razu**, bez przewijania, a otwarcie strony od razu oddaje jej treść. Praca na wielu podobnych stronach, na przykład zmiana cen w ogłoszeniach, potrzebuje dzięki temu wyraźnie mniej kroków.

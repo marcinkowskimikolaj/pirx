@@ -36,6 +36,7 @@
 - **A site that asks for notifications or your location no longer hides its page from Pirx.** It works on and leaves the answer to you.
 - **Several things in one look:** `look` with `find: "price | delivery"` looks for both and says which is not there.
 - **A heading such as "How to pay" is no payment**, so Pirx does not ask about it.
+- **A question about cookies no longer swallows clicks in silence.** When it lies over a text that is to be clicked, Pirx says what is in the way. Lists made of plain texts are now chosen from in one step.
 - **Two sessions at once in one browser** wait for each other at every step, so the letters of one never land in the page of the other.
 - **A remembered way mends itself.** When a page changes a button, the model finishes the task and corrects the way for the next time. One slip does not delete it, and what you have shown it yourself Pirx neither changes nor throws away.
 - **Buttons further down a page are there at once**, without scrolling, and opening a page gives its contents right away. Work on many similar pages, such as changing the prices of your ads, takes clearly fewer steps.
