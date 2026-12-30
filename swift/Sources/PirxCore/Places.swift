@@ -10,12 +10,13 @@ public func focusedWindow(of pid: pid_t) -> AXRef? {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, axMessagingTimeout)
     let named = ["AXFocusedWindow", "AXMainWindow"].lazy.compactMap { axCopyAttribute(app, $0).0.flatMap(axElement(of:)) }.first { !SystemPrompts.owns($0) }
-    if let named, isPermissionBubble(named), let main = axCopyAttribute(app, "AXMainWindow").0.flatMap(axElement(of:)) { return AXRef(main) }
+    if let named, let browser = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier, WebAccessibility.chromiumBrowsers.contains(where: { browser.lowercased().hasPrefix($0.lowercased()) }),
+        isPermissionBubble(named), let main = axCopyAttribute(app, "AXMainWindow").0.flatMap(axElement(of:)) { return AXRef(main) }
     return named.map { AXRef($0) }
 }
 
 /// "This site wants to show notifications", from a browser: it takes the focus, but the page goes on without an answer, and that is
-/// the person's to give. A message of the page itself, which holds it up, is a plain dialog.
+/// the person's to give. Keys go to the page meanwhile, not to the bubble (tried with Return, space, Tab and Esc). A message of the page itself, which holds it up, is a plain dialog.
 private func isPermissionBubble(_ window: AXUIElement) -> Bool {
     guard cfToString(axCopyAttribute(window, "AXSubrole").0) == "AXUnknown", let first = axCopyAttribute(window, "AXChildren").0.map(cfArrayElements)?.first.flatMap(axElement(of:)) else { return false }
     return cfToString(axCopyAttribute(first, "AXSubrole").0) == "AXApplicationAlertDialog"

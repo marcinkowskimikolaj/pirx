@@ -53,7 +53,7 @@ Gdy sesja zrobi coś, co będziesz powtarzać, powiedz jej: `zapisz to w Pirxie 
 
 Nie da się tak zapisać pracy, w której było przeciąganie, klikanie w miejsce na obrazie, pole bez nazwy albo logowanie.
 
-Działa to też w drugą stronę: w rozmowie z Claude Code albo Codexem napisz `Faktura Nowak`, a sesja poprosi Pirxa o Twoje zapisane polecenie. Widzi wtedy nazwy poleceń, a treść tego, o które poprosisz, dopiero gdy Pirx nie zna drogi albo coś się nie zgadza.
+Działa to też w drugą stronę: w rozmowie z Claude Code albo Codexem napisz `Faktura Nowak`, a sesja poprosi Pirxa o Twoje zapisane polecenie. Widzi wtedy nazwy poleceń, a po pracy okno, w którym się skończyła. Treść polecenia albo brakujące kroki dostaje tylko wtedy, gdy Pirx nie zna drogi albo coś się nie zgadza.
 
 ## Ustaw porę
 
@@ -96,6 +96,6 @@ Powiedz: `Gdy w Pobranych pojawi się nowy PDF, dodaj go w portalu dostawcy`. Al
 
 Przy pierwszym uruchomieniu zapisanego polecenia model szuka drogi. Jeśli uzna, że następnym razem wystarczą te same kroki, Pirx je zapamięta i powtórzy sam, bez pytania modelu. W Konfiguracji zobaczysz wtedy znaczek **Od ręki** i liczbę kroków.
 
-Pirx pamięta nazwy przycisków, a nie miejsca na ekranie. Gdy czegoś nie znajdzie albo krok nic nie zmieni, dalej prowadzi model i poprawia drogę na następny raz. Drogi, którą pokazałeś sam, Pirx nie wyrzuca. Drogę skasujesz przyciskiem **Zapomnij drogę**.
+Pirx pamięta nazwy przycisków, a nie miejsca na ekranie. Gdy czegoś nie znajdzie albo krok nic nie zmieni, dalej prowadzi model i poprawia drogę na następny raz. Drogi, którą pokazałeś sam, Pirx nie zmienia ani nie wyrzuca: gdy strona się zmieni, pokaż ją jeszcze raz. Drogę skasujesz przyciskiem **Zapomnij drogę**.
 
 Polecenia, które za każdym razem wymagają czytania (streszczenia, sprzątanie poczty), zawsze idą przez model. Tak samo jednorazowe.

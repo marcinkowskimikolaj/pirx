@@ -53,7 +53,7 @@ When a session has done something you will repeat, tell it: `save this in Pirx a
 
 Work with dragging, clicks at a place in a picture, fields without a name or signing in cannot be kept.
 
-It works the other way round as well: write `Invoice Nowak` in a conversation with Claude Code or Codex, and the session asks Pirx for your saved request. It then sees the names of your requests, and the text of the one you ask for only when Pirx does not know the way or something no longer fits.
+It works the other way round as well: write `Invoice Nowak` in a conversation with Claude Code or Codex, and the session asks Pirx for your saved request. It then sees the names of your requests, and after the work the window it ended in. It gets the text of a request, or the steps that are left, only when Pirx does not know the way or something no longer fits.
 
 ## Set a time
 
@@ -93,6 +93,6 @@ Say: `When a new PDF appears in Downloads, add it in the supplier portal`. Or, n
 
 The first time you run a saved request, the model finds the way. If the same steps will do next time, Pirx keeps them and repeats them by itself. Under **Requests** you then see **Instant** and the number of steps.
 
-Pirx remembers the names of buttons, not places on the screen. When it cannot find one, the model takes over and corrects the way for the next time. A way you have shown yourself is never thrown away. **Forget the way** deletes the steps.
+Pirx remembers the names of buttons, not places on the screen. When it cannot find one, the model takes over and corrects the way for the next time. A way you have shown yourself is neither changed nor thrown away: when the page changes, show it once more. **Forget the way** deletes the steps.
 
 Requests that need reading each time, such as summaries or tidying your mail, always go through the model.

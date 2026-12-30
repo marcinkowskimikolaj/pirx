@@ -726,7 +726,6 @@ extension RealSession {
             return await FileSearch.reply(for: call.name ?? "")
         case .saved:
             if brainHasUnread { return ClaudeTurn.addedMeanwhile }
-            guard !isSystemPromptShowing() else { return AgentReply("macOS asks the person for a password or a permission. Tell them to answer it.", isError: true) }
             return await doSaved(call, turn: turn, settings: settings)
         case .watch:
             return await watch(call, turn: turn)
