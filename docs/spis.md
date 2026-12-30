@@ -61,6 +61,10 @@ Dźwięk, okna, zrzut ekranu i notatki o Tobie: [Codzienne drobiazgi](przewodnik
 |---|---|
 | osobno: *polecenie* | drugie zadanie obok bieżącego |
 | zapisz to jako *nazwa* | nadaje nazwę poprzedniemu poleceniu |
+| patrz, jak to robię | zapamiętuje to, co pokażesz, i powtarza |
+| najpierw pokaż: *polecenie* | podaje plan i czeka na „tak” |
+| pokaż numery | numeruje przyciski okna; potem wystarczy numer |
+| gdy w *folder* pojawi się nowy PDF, *polecenie* | robi to przy każdym nowym pliku |
 | codziennie o 8 *polecenie*, w dni robocze o 8:30 *polecenie*, w każdy poniedziałek o 9 *polecenie* | rusza samo o tej porze |
 | co godzinę *polecenie*, co 30 minut *polecenie* | powtarza się, najczęściej co 15 minut |
 | *nazwa* i to, co ma być w luce, np. „Faktura Nowak" | wykonuje zapisane polecenie z luką |

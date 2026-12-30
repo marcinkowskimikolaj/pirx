@@ -113,6 +113,41 @@ import Testing
         #expect(lesson.named("Dopisz mleko")?.form.template == "Dopisz {\(L("tekst"))}")
     }
 
-    @Test("A date as a page shows it", arguments: [("21.01.2027", "2027-01-21"), ("3.2.2027, 14:05", "2027-02-03 14:05"), ("09:30", "09:30"), ("2027-02-03", "2027-02-03"), ("__.01.2027", nil)] as [(String, String?)])
+    @Test("What could do harm the next time is not kept")
+    func harm() {
+        var card = Lesson(), middle = Lesson(), missed = Lesson(), note = control("AXTextArea", "Notatka", value: "Pierwszy. Drugi.")
+        note.isInBrowser = false
+        card.click(control("AXTextField", "Numer karty"))
+        card.says("4111 1111 1111 1111")
+        card.finish()
+        middle.click(note)
+        middle.says("Nowy. Pierwszy. Drugi.")
+        middle.finish()
+        missed.click(nil)
+        missed.missedSomething()
+        #expect(card.problem == .card && card.steps.isEmpty && middle.problem == .middle && middle.steps.isEmpty && missed.problem == .unnamed)
+    }
+
+    @Test("Quick clicks on a button are as many clicks, on a file they open it")
+    func quickClicks() {
+        var plus = Lesson(), file = Lesson(), tick = Lesson()
+        plus.click(control("AXButton", "+"))
+        for times in 2...5 { plus.again(times: times) }
+        file.click(control("AXRow", "umowa.pdf"))
+        file.again(times: 2)
+        tick.click(control("AXCheckBox", "VAT", on: false))
+        tick.again(times: 2)
+        #expect(plus.steps.count == 5 && file.steps.count == 1 && file.steps[0].call.kind == "double" && tick.steps[0].call.value == "off")
+    }
+
+    @Test("The only one of a list remembers its row")
+    func onlyRow() {
+        var lesson = Lesson(), only = control("AXButton", "Usuń", row: "Klient 5")
+        only.isInRow = true
+        lesson.click(only)
+        #expect(lesson.steps[0].row == "Klient 5")
+    }
+
+    @Test("A date as a page shows it", arguments: [("21.01.2027", "2027-01-21"), ("3.2.2027, 14:05", "2027-02-03 14:05"), ("09:30", "09:30"), ("2027-02-03", "2027-02-03"), ("__.01.2027", nil), ("1/2/2027, 02:05 PM", nil), ("03/04/2027", nil), ("12/25/2027", "2027-12-25"), ("25/12/2027", "2027-12-25")] as [(String, String?)])
     func dates(said: String, iso: String?) { #expect(Lesson.isoDate(said) == iso) }
 }

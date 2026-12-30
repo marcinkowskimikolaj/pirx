@@ -35,7 +35,8 @@ public final class LessonWatcher: @unchecked Sendable {
     @MainActor public func start() {
         monitors = [
             NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp, .rightMouseDown, .keyDown]) { [weak self] event in
-                guard let self else { return }
+                guard let self, event.cgEvent?.getIntegerValueField(.eventSourceUserData) != PIRX_EVENT_TAG else { return }
+                let front = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
                 let point = event.cgEvent?.location ?? .zero, times = event.type == .keyDown ? 0 : event.clickCount, flags = event.modifierFlags
                 switch event.type {
                 case .leftMouseDown:
@@ -50,7 +51,7 @@ public final class LessonWatcher: @unchecked Sendable {
                 case .rightMouseDown: queue.async { self.edit { $0.fail(.rightClick) } }
                 default:
                     let code = Int(event.keyCode), letters = event.characters ?? "", plain = event.charactersIgnoringModifiers ?? ""
-                    queue.async { self.pressed(code, letters: letters, plain: plain, flags: flags) }
+                    queue.async { self.pressed(code, in: front, letters: letters, plain: plain, flags: flags) }
                 }
             },
         ].compactMap { $0 }
@@ -67,10 +68,14 @@ public final class LessonWatcher: @unchecked Sendable {
 
     /// What was shown. The window is read once more: the last thing can be a text that was just typed.
     @MainActor public func stop() async -> Lesson {
-        cancel()
+        monitors.forEach(NSEvent.removeMonitor)
+        timers.forEach { $0.cancel() }
+        (monitors, timers) = ([], [])
         return await withCheckedContinuation { done in
             queue.async { [self] in
+                // What waits here was still a part of it.
                 readField()
+                hasEnded = true
                 settle()
                 edit { $0.finish() }
                 done.resume(returning: lock.withLock { lesson })
@@ -81,7 +86,8 @@ public final class LessonWatcher: @unchecked Sendable {
     @MainActor public func cancel() {
         monitors.forEach(NSEvent.removeMonitor)
         timers.forEach { $0.cancel() }
-        (monitors, timers, hasEnded) = ([], [], true)
+        (monitors, timers) = ([], [])
+        queue.async { self.hasEnded = true }
     }
 
     private func edit(_ body: (inout Lesson) -> Void) {
@@ -150,7 +156,7 @@ public final class LessonWatcher: @unchecked Sendable {
         window = Window(pid: pid, app: app, appName: name, isBrowser: isBrowser, reading: reading, page: page, texts: texts, at: Date())
         settle()
         if let checks = checksAfter, checks.when < Date() {
-            if checks.texts == texts { edit { $0.nothingChanged() } }
+            if checks.texts == texts { edit { $0.nothingChanged() } } else { edit { $0.missedSomething() } }
             checksAfter = nil
         }
         if !isBrowser, app != "com.apple.finder", let file = workingWindow(of: pid).flatMap({ axText($0.element, "AXDocument") }).flatMap(URL.init(string:)), file.isFileURL, !file.hasDirectoryPath {
@@ -175,12 +181,11 @@ public final class LessonWatcher: @unchecked Sendable {
     private func clicked(at point: CGPoint, when: Date, ahead: Hover?, times: Int, flags: NSEvent.ModifierFlags) {
         // A click in the window for files is about the file. The one that opened it can be heard of only after it.
         guard !hasEnded, !hasPanel || when < panelSince else { return }
-        // The first of two was noted already.
-        if times == 2 {
+        // The first of them was noted already.
+        if times > 1 {
             if window.app == "com.apple.finder" { finderClick = Date() }
-            return edit { $0.doubled() }
+            return edit { $0.again(times: times) }
         }
-        guard times < 3 else { return }
         readField()
         var control = ahead.flatMap { hypot($0.at.x - point.x, $0.at.y - point.y) < 6 ? $0.control : nil }, pid = ahead?.pid ?? 0
         if control == nil {
@@ -195,9 +200,13 @@ public final class LessonWatcher: @unchecked Sendable {
         if let id = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier, id.contains("openAndSavePanelService") { return }
         guard let control, let app = NSRunningApplication(processIdentifier: pid), let id = app.bundleIdentifier, let name = app.localizedName, !isOffLimitsForAgents(name: name, bundleId: id), mayWatch(name, id) else {
             BrainTrace.note("  POKAZ klik bez elementu, punkt \(point)", since: LiveClock.nowMs())
-            return edit { $0.click(nil) }
+            edit { $0.click(nil) }
+            return checksAfter = (Date().addingTimeInterval(1), window.texts)
         }
-        let seen = known(control, pid: pid, app: id, name: name), held = [(NSEvent.ModifierFlags.command, "cmd"), (.shift, "shift"), (.option, "option")].filter { flags.contains($0.0) }.map(\.1).joined(separator: "+")
+        var seen = known(control, pid: pid, app: id, name: name)
+        // As it was before the click; the window may have been read after it.
+        if let on = ahead?.control?.on, ahead?.control?.role == seen.element.role { seen.element.on = on }
+        let held = [(NSEvent.ModifierFlags.command, "cmd"), (.shift, "shift"), (.option, "option")].filter { flags.contains($0.0) }.map(\.1).joined(separator: "+")
         unread = ""
         BrainTrace.note("  POKAZ klik \(seen.element.role) „\(seen.element.label)” z góry: \(ahead?.control?.label ?? "-") \(ahead.map { Int(-$0.when.timeIntervalSinceNow * 1000) } ?? -1) ms, punkt \(point), ramka \(seen.element.x),\(seen.element.y) \(seen.element.width)×\(seen.element.height)", since: LiveClock.nowMs())
         edit { $0.click(seen, times: times, holding: held.isEmpty ? nil : held) }
@@ -212,8 +221,11 @@ public final class LessonWatcher: @unchecked Sendable {
         if !box.contains(from) || !box.contains(to) { edit { $0.fail(.drag) } }
     }
 
-    private func pressed(_ code: Int, letters: String, plain: String, flags: NSEvent.ModifierFlags) {
-        guard !hasEnded, !hasPanel, window.pid != 0 else { return }
+    private func pressed(_ code: Int, in front: pid_t, letters: String, plain: String, flags: NSEvent.ModifierFlags) {
+        guard !hasEnded, !hasPanel else { return }
+        // The person has only just come to another app.
+        if window.pid != front { look() }
+        guard window.pid != 0, window.pid == front else { return }
         let keys = Self.keys(code, plain: plain, flags: flags), (app, isBrowser) = (window.app, window.isBrowser)
         guard let keys else {
             // A letter: which field it goes to is known by the first one.
@@ -221,6 +233,11 @@ public final class LessonWatcher: @unchecked Sendable {
                 // It has the letter already by now, and that one is new as well.
                 if field.isOnly, let now = field.value, !letters.isEmpty, now.hasSuffix(letters) { field.value = String(now.dropLast(letters.count)) }
                 edit { $0.enter(field) }
+            }
+            if lock.withLock({ lesson.field == nil && lesson.list == nil }) {
+                edit { $0.typedNowhere() }
+                checksAfter = (Date().addingTimeInterval(1), window.texts)
+                return
             }
             unread += letters
             return
@@ -293,10 +310,11 @@ public final class LessonWatcher: @unchecked Sendable {
             seen.element = control
             if case .control(_, let value) = window.reading.items[there.index] { seen.value = value }
             seen.namesakes = controls.filter { $0.element.role == control.role && $0.element.label == control.label && $0.element.menu == nil }.count
-            if seen.namesakes > 1 {
+            seen.isInRow = ["AXButton", "AXLink", "AXCheckBox"].contains(control.role) && window.reading.rowStarts.contains { $0 <= there.index }
+            if seen.namesakes > 1 || seen.isInRow {
                 // A text no other row has.
                 let others = controls.filter { $0.index != there.index && $0.element.role == control.role && $0.element.label == control.label }.flatMap { window.reading.texts(inRowOf: $0.index) }
-                seen.row = window.reading.texts(inRowOf: there.index).first { $0.count > 1 && $0.count < 80 && !others.contains($0) }
+                seen.row = window.reading.texts(inRowOf: there.index).first { $0.count > 1 && $0.count < 80 && !others.contains($0) && $0 != control.label }
             }
         } else if control.role == "AXMenuItem", let menu = control.ref.flatMap({ Self.menuPath(of: $0.element) }) {
             seen.element.menu = menu

@@ -57,6 +57,10 @@ Dźwięk, okna, zrzut ekranu i notatki o Tobie: [Codzienne drobiazgi](przewodnik
 |---|---|
 | osobno: *polecenie* | drugie zadanie obok bieżącego |
 | zapisz to jako *nazwa* | nadaje nazwę poprzedniemu poleceniu |
+| patrz, jak to robię | zapamiętuje to, co pokażesz, i powtarza |
+| najpierw pokaż: *polecenie* | podaje plan i czeka na „tak” |
+| pokaż numery | numeruje przyciski okna; potem wystarczy numer |
+| gdy w *folder* pojawi się nowy PDF, *polecenie* | robi to przy każdym nowym pliku |
 | codziennie o 8 *polecenie*, w dni robocze o 8:30 *polecenie*, w każdy poniedziałek o 9 *polecenie* | rusza samo o tej porze |
 | co godzinę *polecenie*, co 30 minut *polecenie* | powtarza się, najczęściej co 15 minut |
 | *nazwa* i to, co ma być w luce, np. „Faktura Nowak" | wykonuje zapisane polecenie z luką |
@@ -126,6 +130,10 @@ Sound, windows, screenshots and notes about you: [Everyday things](everyday.md).
 |---|---|
 | separately: *request* | a second task beside the current one |
 | save this as *name* | gives the last request a name |
+| watch me do it | keeps what you show and repeats it |
+| show me first: *request* | gives the plan and waits for "yes" |
+| show numbers | numbers the buttons of the window; then the number is enough |
+| when a new PDF appears in *folder*, *request* | does it for every new file |
 | every day at 8 *request*, on workdays at 8:30 *request*, every Monday at 9 *request* | runs by itself at that time |
 | every hour *request*, every 30 minutes *request* | repeats, at most every 15 minutes |
 | in 10 minutes *request*, at 17:30 *request*, tomorrow at 9 *request* | runs once |

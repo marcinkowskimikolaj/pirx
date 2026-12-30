@@ -829,5 +829,8 @@
  "Zapamięta to, co klikniesz i wpiszesz, i powtórzy sam": "It remembers what you click and type, and repeats it by itself",
  "To tylko plan. Nic jeszcze nie zrobiłem": "This is only a plan. Nothing is done yet",
  "Zrób to": "Do it",
- "Zrób teraz to, co zaplanowałeś: {}": "Now do what you have planned: {}"
+ "Zrób teraz to, co zaplanowałeś: {}": "Now do what you have planned: {}",
+ "Numerów kart nie zapamiętuję. Pokaż to bez płacenia.": "I don't remember card numbers. Show me this without paying.",
+ "Zmiany w środku tekstu nie umiem powtórzyć. Dopisz nowe na końcu.": "I can't repeat a change in the middle of a text. Add what is new at the end.",
+ "Tej daty nie umiem odczytać.": "I can't read this date."
 }

@@ -20,6 +20,8 @@ public struct SeenControl: Sendable {
     /// How many of the window are called so, and what tells this one apart: a text of its row.
     var namesakes = 1
     var row: String?
+    /// It stands in a row of a table or list.
+    var isInRow = false
     /// A part of the page, and not a button of the browser around it.
     var isInPage = false
     var isInBrowser = false
@@ -32,11 +34,14 @@ public struct SeenControl: Sendable {
 
 public struct Lesson: Sendable {
     public enum Problem: String, Sendable {
-        case password, unnamed, namesakes, drag, rightClick, saving, tooLong, file
+        case password, card, middle, date, unnamed, namesakes, drag, rightClick, saving, tooLong, file
 
         public var words: String {
             switch self {
             case .password: L("Haseł nie zapamiętuję. Zaloguj się najpierw, a potem pokaż resztę.")
+            case .card: L("Numerów kart nie zapamiętuję. Pokaż to bez płacenia.")
+            case .middle: L("Zmiany w środku tekstu nie umiem powtórzyć. Dopisz nowe na końcu.")
+            case .date: L("Tej daty nie umiem odczytać.")
             case .unnamed: L("Kliknąłeś coś, co nie ma nazwy, więc następnym razem bym tego nie znalazł.")
             case .namesakes: L("Kilka przycisków nazywa się tak samo i nie wiem, który wybrać.")
             case .drag: L("Przeciągania nie umiem jeszcze powtórzyć.")
@@ -106,10 +111,18 @@ public struct Lesson: Sendable {
     }
 
     /// The second of two clicks at one place.
-    mutating func doubled() {
-        guard field == nil, list == nil, let last = steps.last, last.call.tool == .click else { return }
-        steps[steps.count - 1].call.kind = "double"
+    mutating func again(times: Int) {
+        guard !hasMissed, field == nil, list == nil, let last = steps.last, last.call.tool == .click || last.call.value == "on" || last.call.value == "off" else { return }
+        // "+" five times is five clicks; a file or a row is opened with two.
+        if ["AXButton", "AXLink", "AXIncrementor", "AXMenuButton", "AXCheckBox", "AXSwitch", "AXRadioButton"].contains(last.role ?? "") {
+            if last.call.tool == .click { append(last) } else { steps[steps.count - 1].call.value = last.call.value == "on" ? "off" : "on" }
+        } else if times == 2 { steps[steps.count - 1].call.kind = "double" }
     }
+
+    /// Something was used that cannot be named, and the window is another one since.
+    mutating func missedSomething() { if hasMissed { fail(.unnamed) } }
+    /// Letters that went to no field, such as "e" for archiving a mail.
+    mutating func typedNowhere() { hasMissed = true }
 
     var text: String { now }
     var copies: Bool { hasCopied }
@@ -181,7 +194,7 @@ public struct Lesson: Sendable {
 
     mutating func openedDocument(_ file: String, appName: String) {
         // The double click in Finder that opened it.
-        if steps.last?.call.kind == "double" { steps.removeLast() }
+        if steps.last?.call.kind == "double", steps.last?.app == "com.apple.finder" { steps.removeLast() }
         append(.init(call: Self.call(.open) { ($0.app, $0.file) = (appName, file) }))
         values.append((L("plik"), (file as NSString).lastPathComponent))
     }
@@ -214,12 +227,15 @@ public struct Lesson: Sendable {
             return
         }
         if ["AXDateField", "AXTimeField", "AXDateTimeArea"].contains(field.element.role) {
-            guard let date = Self.isoDate(now) else { return fail(.unnamed) }
+            guard let date = Self.isoDate(now) else { return fail(.date) }
             return add(.set, field, showsNothing: true) { $0.value = date }
         }
-        let text = now
-        // A long text that only grew: what was there stays, whatever it is next time.
-        let isAdded = !before.isEmpty && text.hasPrefix(before) && (field.element.role == "AXTextArea" || field.isOnly), new = isAdded ? String(text.dropFirst(before.count)) : text
+        let text = now, isLong = field.element.role == "AXTextArea" || field.isOnly
+        // A long text that only grew: what was there stays, whatever it is next time. All of it put in again would undo what others have written since.
+        let isAdded = !before.isEmpty && text.hasPrefix(before) && isLong
+        guard isAdded || before.isEmpty || !isLong else { return fail(.middle) }
+        guard !holdsCardNumber(text) else { return fail(.card) }
+        let new = isAdded ? String(text.dropFirst(before.count)) : text
         add(.type, field) { ($0.text, $0.at, $0.submit) = (new, isAdded ? "end" : "all", submits ? true : nil) }
         values.append((field.isOnly ? "" : field.element.label, new.trimmingCharacters(in: .whitespacesAndNewlines)))
     }
@@ -233,12 +249,14 @@ public struct Lesson: Sendable {
     private mutating func add(_ tool: AgentCall.Tool, _ control: SeenControl, showsNothing: Bool? = nil, _ fill: (inout AgentCall) -> Void) {
         let element = control.element
         guard control.isOnly || !element.label.isEmpty && element.label != "unnamed" else { return fail(.unnamed) }
-        guard control.namesakes < 2 || control.row != nil || element.menu != nil else { return fail(.namesakes) }
+        // In a list of one the next one can be another: its row tells.
+        let row = control.namesakes > 1 || control.isInRow ? control.row : nil
+        guard control.namesakes < 2 || row != nil || element.menu != nil else { return fail(.namesakes) }
         append(.init(
             call: Self.call(tool, fill), role: element.role, label: control.isOnly ? "" : element.label, menu: element.menu, app: control.app, showsNothing: showsNothing,
-            isOnly: control.isOnly ? true : nil, row: control.namesakes < 2 ? nil : control.row
+            isOnly: control.isOnly ? true : nil, row: row
         ))
-        if control.namesakes > 1, let row = control.row { values.append((L("wiersz"), row)) }
+        if let row { values.append((L("wiersz"), row)) }
     }
 
     private mutating func append(_ step: Recipe.Step) {
@@ -258,16 +276,19 @@ public struct Lesson: Sendable {
     }
 
     /// "21.01.2027, 14:05" as the page shows it is "2027-01-21 14:05" for `set`.
-    static func isoDate(_ said: String, monthFirst: Bool = Locale.current.region?.identifier == "US") -> String? {
+    static func isoDate(_ said: String) -> String? {
         let parts = said.split { !$0.isNumber }.map(String.init), hour = said.firstMatch(of: /(\d{1,2}):(\d{2})/)
         let time = hour.map { "\(String($0.output.1).leftPadded):\($0.output.2)" }
-        guard !said.contains("_") else { return nil }
+        // Half past two at night or in the afternoon: nobody guesses.
+        guard !said.contains("_"), said.range(of: #"\b[AP]\.?M\b"#, options: [.regularExpression, .caseInsensitive]) == nil else { return nil }
         let numbers = hour == nil ? parts : Array(parts.dropLast(2))
         guard !numbers.isEmpty else { return time }
         guard numbers.count == 3, let year = numbers.first(where: { $0.count == 4 }) else { return nil }
         let rest = numbers.filter { $0 != year }
         guard rest.count == 2 else { return nil }
-        let isMonthFirst = numbers[0] == year || said.contains("/") && monthFirst, day = (isMonthFirst ? rest[1] : rest[0]).leftPadded, month = (isMonthFirst ? rest[0] : rest[1]).leftPadded
+        // "03/04/2027" is in March or in April, as the browser likes.
+        if said.contains("/"), numbers[0] != year, rest.allSatisfy({ (Int($0) ?? 0) <= 12 }), rest[0] != rest[1] { return nil }
+        let isMonthFirst = numbers[0] == year || said.contains("/") && (Int(rest[1]) ?? 0) > 12, day = (isMonthFirst ? rest[1] : rest[0]).leftPadded, month = (isMonthFirst ? rest[0] : rest[1]).leftPadded
         return ["\(year)-\(month)-\(day)", time].compactMap { $0 }.joined(separator: " ")
     }
 

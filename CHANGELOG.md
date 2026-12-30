@@ -25,11 +25,11 @@
 **Działa pewniej**
 - **Sesja Claude Code lub Codexa ma jedno własne okno przeglądarki** na wszystkie strony. Zamyka je po skończeniu, a Twoje karty i okna zostają nietknięte. Klika, pisze i przewija w nim także wtedy, gdy jesteś w innym oknie tej samej przeglądarki.
 - **Na stronach klika i pisze jak przy klawiaturze.** Klik trafia w przycisk myszą tej strony, a tekst wchodzi litera po literze, więc działają podpowiedzi, kody po cyfrze i pola z formatem. Między stronami tej samej witryny Pirx zachowuje spokojne tempo.
-- **Test „nie jestem robotem” zostaje dla Ciebie.** Pirx go rozpoznaje, zatrzymuje się i mówi, gdzie na Ciebie czeka. Tak samo, gdy strona prosi, żeby zwolnić.
+- **Test „nie jestem robotem” zostaje dla Ciebie.** Pirx go rozpoznaje, zatrzymuje się i mówi, gdzie na Ciebie czeka. Gdy strona prosi, żeby zwolnić, każe modelowi przerwać.
 - **Listy, które strona rysuje sama,** przyjmują wybór tak jak zwykłe. Przycisk schowany w przewijanym panelu Pirx najpierw przewija do widoku.
 - **Seria szybkich kroków trafia także wtedy, gdy strona się przesuwa.** Pirx czeka, aż się uspokoi.
 - **Polecenia o stałej porze i znane drogi nie usypiają swojej strony,** gdy inne okna ją zasłaniają.
-- **Pierwsza strona sesji otwiera się wyraźnie szybciej.**
+- **Pierwsza strona sesji nie czeka już, aż przeglądarka opisze stronę od nowa.**
 - **To samo na wielu stronach w jednym wywołaniu.** `steps` umie teraz otwierać strony i wybierać plik, a `scroll` przewija długą listę, aż pojawi się szukany tekst.
 - **Przyciski niżej na stronie widać od razu**, bez przewijania, a otwarcie strony od razu oddaje jej treść. Praca na wielu podobnych stronach, na przykład zmiana cen w ogłoszeniach, potrzebuje dzięki temu wyraźnie mniej kroków.
 - **Długi tekst wchodzi cały i we właściwej kolejności.** Gdy edytor strony cofnie kursor albo zgubi słowa, Pirx to widzi i wpisuje tekst jeszcze raz, kawałek po kawałku.

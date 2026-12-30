@@ -51,7 +51,7 @@ Pages react to a mouse and a keyboard, so there Pirx works the way a person does
 - **The click lands on the button itself**, with a mouse only that page can see. Your pointer stays where it is. When something lies over the button, such as a cookie banner, Pirx presses the button through Accessibility and leaves the banner alone.
 - **Text up to 300 characters goes in letter by letter.** That is why suggestions, codes with a box per digit and fields that add their own spaces work. Longer text goes in piece by piece.
 - **A calm pace.** At most 12 pages of one site in half a minute; the next one waits a moment.
-- **The "I am not a robot" test is yours.** Pirx does not click it. It says where it waits for you and goes on afterwards. When a site asks to slow down, it stops and tells you.
+- **The "I am not a robot" test is yours.** Pirx does not click it. It says where it waits for you and goes on afterwards. When a site asks to slow down, Pirx has the model stop and tell you.
 
 In Safari Pirx presses buttons through Accessibility for now.
 

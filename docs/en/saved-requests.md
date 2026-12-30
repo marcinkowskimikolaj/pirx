@@ -21,11 +21,13 @@ From then on the name is enough: `report`. Capital letters do not matter.
 
 If the name has something in it that you typed, that place becomes a gap. After showing an invoice for Nowak, write `Invoice Nowak`; then `Invoice Smith` is enough. The same goes for a file: `Add report January`, then `Add report February`.
 
-- Pirx keeps the names of buttons and fields, and what you typed and chose in them. It keeps no movements of the mouse and no single keys.
+Everything else stays as you showed it, the amount and the date included. To have them change, put them into the name: `Invoice Nowak 1200`.
+
+- Pirx keeps the names of buttons and fields, and what you typed and chose in them. Of the shortcuts it keeps those that do something, such as ⌘S. It keeps no movements of the mouse and no letters one by one.
 - It watches only between `watch me do it` and **Done** or **Cancel**, and no model gets anything meanwhile. The steps are in a file on this Mac. If something no longer fits when it repeats them, a model goes on and is given the steps in words.
-- It keeps no passwords. Sign in first.
+- It keeps no password fields and no card numbers. Sign in first. Codes and other things typed into an ordinary field are kept, so do not show those.
 - It does not watch in Terminal, password managers and blocked apps.
-- It cannot repeat dragging, right-click menus, buttons without a name and saving to a new place. The strip says so at once.
+- It cannot repeat dragging, right-click menus, buttons without a name, saving to a new place and changes in the middle of a long text. The strip tells you. Look through the list of steps before you give it a name.
 - Sending, deleting and buying still wait for your click when it repeats them.
 
 ## Leave a gap for what changes

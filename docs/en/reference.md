@@ -57,6 +57,10 @@ Sound, windows, screenshots and notes about you: [Everyday things](everyday.md).
 |---|---|
 | separately: *request* | a second task beside the current one |
 | save this as *name* | gives the last request a name |
+| watch me do it | keeps what you show and repeats it |
+| show me first: *request* | gives the plan and waits for "yes" |
+| show numbers | numbers the buttons of the window; then the number is enough |
+| when a new PDF appears in *folder*, *request* | does it for every new file |
 | every day at 8 *request*, on workdays at 8:30 *request*, every Monday at 9 *request* | runs by itself at that time |
 | every hour *request*, every 30 minutes *request* | repeats, at most every 15 minutes |
 | in 10 minutes *request*, at 17:30 *request*, tomorrow at 9 *request* | runs once |

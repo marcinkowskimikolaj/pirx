@@ -32,7 +32,7 @@ Pirx przeprowadzi Cię przez pięć kroków. Potrzebne są dwa pierwsze:
 | O co pyta | wybierasz, czy pyta przed każdą nową aplikacją |
 | Pierwsze zadanie | naciskasz ⌥ Spację i piszesz, co zrobić, albo klikasz **Wstaw przykład**; tu też podłączysz [Claude Code i Codexa](przewodniki/inni-agenci.md) |
 
-Chcesz najpierw zobaczyć, jak to wygląda? Gdy dostęp jest włączony, w pierwszym kroku kliknij **Pokaż pracę**. Pirx otworzy próbny plik w TextEdit, dopisze trzy wiersze i zapisze. Nie potrzebuje do tego konta ani modelu.
+Chcesz najpierw zobaczyć, jak to wygląda? Gdy dostęp jest włączony, w pierwszym kroku kliknij **Pokaż pracę**. Pirx otworzy próbny plik w TextEdit, dopisze trzy wiersze i zapisze. Nie potrzebuje do tego konta ani modelu. Pokaz nie działa tylko wtedy, gdy wybrałeś model Pirxa.
 
 Dostępność to jedyna zgoda macOS, o którą Pirx prosi na początku. O obraz ekranu i mikrofon Pirx prosi dopiero wtedy, gdy są potrzebne. [Zgoda na obraz ekranu](przewodniki/fragment-ekranu.md#zgoda-na-obraz-ekranu)
 

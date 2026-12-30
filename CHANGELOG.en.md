@@ -25,11 +25,11 @@
 **More reliable**
 - **A Claude Code or Codex session has one browser window of its own** for all its pages. It closes when the session is done, and your tabs and windows stay as they are. The session clicks, types and scrolls there even while you are in another window of the same browser.
 - **On pages it clicks and types as one does at a keyboard.** The click lands on the button with the mouse of that page, and text goes in letter by letter, so suggestions, codes with a box per digit and fields with a format work. Between pages of one site Pirx keeps a calm pace.
-- **The "I am not a robot" test is left to you.** Pirx recognises it, stops and says where it waits for you. The same when a site asks to slow down.
+- **The "I am not a robot" test is left to you.** Pirx recognises it, stops and says where it waits for you. When a site asks to slow down, it has the model stop.
 - **Lists that a page draws itself** take a choice like ordinary ones. A button hidden in a scrolling panel is brought into view first.
 - **Quick steps in a row land right even while the page moves.** Pirx waits until it has come to rest.
 - **Requests at a set time and remembered ways keep their page awake** when other windows cover it.
-- **The first page of a session opens clearly faster.**
+- **The first page of a session no longer waits for the browser to describe it anew.**
 - **The same on many pages in one call.** `steps` can now open pages and choose a file, and `scroll` goes down a long list until the text you want shows.
 - **Buttons further down a page are there at once**, without scrolling, and opening a page gives its contents right away. Work on many similar pages, such as changing the prices of your ads, takes clearly fewer steps.
 - **A long text arrives whole and in the right order.** When the editor of a page moves the cursor back or loses words, Pirx notices and types the text again, piece by piece.

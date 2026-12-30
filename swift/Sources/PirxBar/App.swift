@@ -398,6 +398,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var shown: Lesson?
 
     private func startLesson() {
+        // Two hands in the same windows would mix their steps.
+        guard snapshot.request == nil || snapshot.response != nil else { return NSSound.beep() }
         shown = nil
         model.text = ""
         marks.clear()
@@ -455,6 +457,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func start(_ text: String, about picture: Data? = nil, isDue: Bool = false, isHelp: Bool = false) {
         // Też wpisane albo o ustawionej porze, nie tylko z przycisku.
+        shown = nil
+        lessonBar.cancel()
         var text = text
         if foldedWords(text) == foldedWords(Demo.request) {
             text = Demo.request
@@ -537,7 +541,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// Ruszają polecenia, na które przyszła pora. Nie przerywają pracy ani pisania w polu.
     private func startDue() {
         let now = Date()
-        guard snapshot.request == nil || snapshot.response != nil, !panel.isKeyWindow, !guide.isOn,
+        guard snapshot.request == nil || snapshot.response != nil, !panel.isKeyWindow, !guide.isOn, !lessonBar.isOn, shown == nil,
             // Z luką nie wiadomo, co wpisać, gdy nikogo nie ma.
             let index = prefs.saved.firstIndex(where: { !$0.text.isEmpty && Gaps.names(in: $0.text).isEmpty && $0.when?.isDue(now) == true })
         else { return startForNewFile() ? () : tellLost(now) }
@@ -557,7 +561,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private static let mostFilesPerHour = 10
     private var filesByModel: [Date] = []
     private func startForNewFile() -> Bool {
-        guard snapshot.request == nil || snapshot.response != nil, !panel.isKeyWindow, !guide.isOn else { return false }
+        guard snapshot.request == nil || snapshot.response != nil, !panel.isKeyWindow, !guide.isOn, !lessonBar.isOn, shown == nil else { return false }
         filesByModel.removeAll { $0.timeIntervalSinceNow < -3600 }
         var all = prefs.saved
         for index in all.indices where !all[index].text.isEmpty && Gaps.names(in: all[index].text).count < 2 {
@@ -953,7 +957,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func close() {
         hiding?.cancel()
-        lostRequest = nil
+        (lostRequest, shown) = (nil, nil)
         fragment = nil
         speaker.stop()
         guide.stop()

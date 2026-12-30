@@ -9,12 +9,10 @@ import PirxCore
 // Pressing through Accessibility and putting text into a field at once leaves
 // out most of what a page listens to: the pointer coming near, the button going
 // down and up, each key. Menus that open on hover, hints under a search field
-// and checks while typing stay silent then, and a site takes the visit for a
-// machine. So in pages the pointer travels to the control and the text comes key
-// by key. The events go to the browser alone: the person's own pointer stays.
-//
-// This makes the input whole. It does not hide what Pirx is: tests for a person
-// are the person's to answer (PageChallenge).
+// and checks while typing stay silent then. So in pages the pointer travels to
+// the control and the text comes key by key. The events go to the browser
+// alone: the person's own pointer stays. Tests for a person are the person's to
+// answer (PageChallenge).
 // ---------------------------------------------------------------------------
 
 enum PageInput {

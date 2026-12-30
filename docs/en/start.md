@@ -32,7 +32,7 @@ Pirx opens with five steps and shows at each one whether it works yet:
 | When it asks | choose whether it asks before each new app |
 | First task | press ⌥ Space and type what to do; here you can also connect Claude Code, Codex and the Claude app |
 
-Would you like to see it first? Once access is on, click **Show me** in the first step. Pirx opens a trial file in TextEdit, adds three lines and saves. It needs no account and no model for that.
+Would you like to see it first? Once access is on, click **Show me** in the first step. Pirx opens a trial file in TextEdit, adds three lines and saves. It needs no account and no model for that. Only with Pirx's own model chosen the demo does not run.
 
 Accessibility is the only permission Pirx needs to start. If you try your voice, macOS also asks about the microphone. Pirx asks to see the screen when you first need it, for example to [ask about part of the screen](part-of-the-screen.md#the-first-time).
 

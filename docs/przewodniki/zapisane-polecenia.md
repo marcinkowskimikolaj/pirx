@@ -21,11 +21,13 @@ Od teraz wystarczy sama nazwa: `raport`. Wielkość liter i polskie znaki nie ma
 
 Jeśli w nazwie użyjesz czegoś, co wpisałeś, to miejsce stanie się luką. Po pokazaniu faktury dla Nowaka napisz `Faktura Nowak`, a potem wystarczy `Faktura Żak`. Tak samo z plikiem: `Dodaj raport styczeń`, potem `Dodaj raport luty`.
 
-- Pirx zapamiętuje nazwy przycisków i pól oraz to, co w nich wpisałeś i wybrałeś. Nie zapamiętuje ruchów myszy ani pojedynczych klawiszy.
+Reszta zostaje taka jak w pokazie, także kwota i data. Żeby się zmieniały, dodaj je do nazwy: `Faktura Nowak 1200`.
+
+- Pirx zapamiętuje nazwy przycisków i pól oraz to, co w nich wpisałeś i wybrałeś. Ze skrótów zapamiętuje te, które coś robią, na przykład ⌘S. Nie zapisuje ruchów myszy ani liter jedna po drugiej.
 - Patrzy tylko między `patrz, jak to robię` a **Gotowe** lub **Przerwij**, a model nic w tym czasie nie dostaje. Kroki leżą w pliku na tym Macu. Gdy przy powtarzaniu coś się nie zgadza, dalej prowadzi model i dostaje opis kroków.
-- Haseł nie zapamiętuje. Zaloguj się wcześniej.
+- Pól hasła i numerów kart nie zapamiętuje. Zaloguj się wcześniej. Kody i inne dane wpisane w zwykłe pole zapamiętuje, więc ich nie pokazuj.
 - W terminalu, menedżerach haseł i zablokowanych aplikacjach nie patrzy.
-- Nie powtórzy przeciągania, menu pod prawym przyciskiem, przycisków bez nazwy i zapisywania w nowym miejscu. Mówi o tym od razu na pasku.
+- Nie powtórzy przeciągania, menu pod prawym przyciskiem, przycisków bez nazwy, zapisywania w nowym miejscu i zmian w środku długiego tekstu. Mówi o tym na pasku. Zanim nadasz nazwę, przejrzyj listę kroków.
 - Wysłanie, usunięcie i zakup przy powtarzaniu nadal czekają na Twoje kliknięcie.
 
 ## Zostaw lukę na to, co się zmienia

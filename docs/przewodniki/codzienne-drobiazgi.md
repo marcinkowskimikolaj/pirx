@@ -21,7 +21,7 @@ Powiedz albo wpisz `pokaż numery`. Każdy przycisk, link i pole w oknie na wier
 
 ![Numery przy przyciskach okna, a w polu Pirxa sama liczba](../obrazy/numery.pl.png)
 
-Przydaje się przy ikonach bez nazwy, przy dyktowaniu i wtedy, gdy nie chcesz sięgać po mysz. Model nie bierze w tym udziału. Numery znikają po kliknięciu albo po Esc. Płatność nadal czeka na Twoje potwierdzenie.
+Przydaje się przy ikonach bez nazwy, przy dyktowaniu i wtedy, gdy nie chcesz sięgać po mysz. Model nie bierze w tym udziału. Numery znikają po kliknięciu albo po Esc. Przycisk, którego nazwa mówi o płatności, nadal czeka na Twoje potwierdzenie.
 
 ## Najpierw plan
 

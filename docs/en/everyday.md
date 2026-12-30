@@ -19,7 +19,7 @@ Say or type `show numbers`. Every button, link and field in the front window get
 
 ![Numbers next to the buttons of a window, and only a number in Pirx's field](../obrazy/numery.en.png)
 
-It helps with icons that have no name, with dictation, and when you would rather not reach for the mouse. No model takes part. The numbers go away after the click or with Esc. A payment still waits for your confirmation.
+It helps with icons that have no name, with dictation, and when you would rather not reach for the mouse. No model takes part. The numbers go away after the click or with Esc. A button whose name speaks of a payment still waits for your confirmation.
 
 ## The plan first
 
