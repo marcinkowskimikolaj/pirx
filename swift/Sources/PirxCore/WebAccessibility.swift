@@ -20,7 +20,7 @@ public final class WebAccessibility: @unchecked Sendable {
     /// How long after the flag is set a page may take to appear.
     static let buildLimitMs: Double = 3000
 
-    static let chromiumBrowsers = [
+    public static let chromiumBrowsers = [
         "com.google.chrome", "org.chromium.chromium", "com.microsoft.edgemac", "com.brave.browser",
         "company.thebrowser.browser", "com.vivaldi.vivaldi", "com.operasoftware.opera",
         // Not Chromium, but it builds its tree on the same sign.

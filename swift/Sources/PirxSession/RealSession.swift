@@ -2521,7 +2521,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// injected poster).
     func liveInputController() -> LiveInputController { liveInput() }
 
-    private func liveInput() -> LiveInputController {
+    func liveInput() -> LiveInputController {
         withLock {
             if let existing = liveInputStorage { return existing }
             let poster = eventPosterOverride ?? CGEventPoster()
@@ -4260,7 +4260,14 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             || workWindow?.pid == running.processIdentifier && followWindow(pid: running.processIdentifier) != nil {
             keeper = keepBehind(running.processIdentifier)
             let began = LiveClock.nowMs()
-            if await !useOwnWindow(pid: running.processIdentifier) { _ = await openOwnWindow(pid: running.processIdentifier) }
+            if await useOwnWindow(pid: running.processIdentifier) {
+                if await openQuietly(url, pid: running.processIdentifier) {
+                    BrainTrace.note("  adres wpisany we własnym oknie", since: began)
+                    keeper?.cancel()
+                    keyboardBehindIsStale(pid: running.processIdentifier)
+                    return true
+                }
+            } else { _ = await openOwnWindow(pid: running.processIdentifier) }
             BrainTrace.note("  własne okno", since: began)
         }
         defer { keeper?.cancel() }

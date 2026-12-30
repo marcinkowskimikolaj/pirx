@@ -1093,6 +1093,7 @@ extension RealSession {
 
     /// Open a list and click one of its options, both with all the checks of a click.
     private func choose(_ option: String, from call: AgentCall, turn: ClaudeTurn, settings: AgentSettings, readsAfter: Bool) async -> AgentReply {
+        if let quiet = await chooseWithKeys(option, from: call, turn: turn, readsAfter: readsAfter, settings: settings) { return quiet }
         var open = call
         open.tool = .click
         let wasInBatch = turn.isInBatch
@@ -1165,6 +1166,30 @@ extension RealSession {
         }
         let window = await lookAround(look, settings: settings)
         return AgentReply("The list has no option that says exactly \u{201C}\(option)\u{201D}. It is open now: click one by its id.\n" + (window.isError ? "" : turn.news(in: window.text)), isError: true)
+    }
+
+    /// Letters choose in a list of a page without opening it. Open, its menu is one of macOS and takes the front from the person.
+    /// nil: the list does not say `option` then, and it is chosen as before.
+    private func chooseWithKeys(_ option: String, from call: AgentCall, turn: ClaudeTurn, readsAfter: Bool, settings: AgentSettings) async -> AgentReply? {
+        let memory = agentMemories.memory(of: call.session)
+        guard behindApp != nil, option.count <= 60, let place = memory.place, let id = call.id, let list = memory.control(id.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")))?.element, isInWebArea(list), let ref = list.ref,
+            let browser = bundleIdentifier(pid: place.pid)?.lowercased(), WebAccessibility.chromiumBrowsers.contains(where: browser.hasPrefix), !browser.hasPrefix("org.mozilla"),
+            directRefusal(place, turn: turn) == nil, followWindow(pid: place.pid) == nil, let poster = liveInput().poster as? CGEventPoster else { return nil }
+        if AXActions.shows(option, in: ref.element) == true { return AgentReply("It says \u{201C}\(option)\u{201D} already.") }
+        AXUIElementSetAttributeValue(ref.element, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        try? await Task.sleep(for: .milliseconds(60))
+        guard AXActions.isInFocus(ref.element) else { return nil }
+        guard poster.typeInPage(option, pid: pid_t(place.pid), while: { !turn.ended && !turn.isHeld }) else { return nil }
+        for _ in 0..<15 {
+            if AXActions.shows(option, in: ref.element) == true {
+                turn.noteActed()
+                guard readsAfter else { return AgentReply("Chosen: \(option).") }
+                let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)
+                return AgentReply("Chosen: \(option).\n" + (window.isError ? "" : turn.news(in: window.text)))
+            }
+            try? await Task.sleep(for: .milliseconds(30))
+        }
+        return nil
     }
 
     /// As with the keyboard alone: open the list, type the name, Return. For

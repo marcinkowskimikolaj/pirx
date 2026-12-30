@@ -27,6 +27,7 @@
 - **On pages it clicks and types as one does at a keyboard.** The click lands on the button with the mouse of that page, and text goes in letter by letter, so suggestions, codes with a box per digit and fields with a format work. Between pages of one site Pirx keeps a calm pace.
 - **The "I am not a robot" test is left to you.** Pirx recognises it, stops and says where it waits for you. When a site asks to slow down, it has the model stop.
 - **Lists that a page draws itself** take a choice like ordinary ones. A button hidden in a scrolling panel is brought into view first.
+- **Work in the background is calmer.** Further pages and lists of choices in Chrome no longer bring it to the front while you type elsewhere.
 - **Quick steps in a row land right even while the page moves.** Pirx waits until it has come to rest.
 - **Requests at a set time and remembered ways keep their page awake** when other windows cover it.
 - **The first page of a session no longer waits for the browser to describe it anew.**

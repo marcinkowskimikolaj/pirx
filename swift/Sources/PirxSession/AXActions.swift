@@ -72,6 +72,21 @@ public enum AXActions {
     }
 
     /// The tabs of a window of a browser. None when it has only one page and shows no bar for them, as in Safari.
+    /// The field for the address: the first one of the window that is no part of the page.
+    static func addressField(in window: AXRef) -> AXUIElement? {
+        var level = [window.element], seen = 0
+        while !level.isEmpty, seen < 300 {
+            var next: [AXUIElement] = []
+            for element in level {
+                seen += 1
+                let role = read(element, kAXRoleAttribute as String) as? String
+                if role == "AXTextField" { return element }
+                if role != "AXWebArea" { next += children(element) }
+            }
+            level = next
+        }
+        return nil
+    }
     static func tabs(in window: AXRef) -> [AXRef] {
         guard let shown = shownTab(in: window), let bar = read(shown.element, kAXParentAttribute as String), CFGetTypeID(bar) == AXUIElementGetTypeID() else { return [] }
         return children(unsafeDowncast(bar, to: AXUIElement.self)).filter { read($0, kAXRoleAttribute as String) as? String == "AXRadioButton" }.map { AXRef($0) }
@@ -607,8 +622,9 @@ public enum AXActions {
     /// Whether a list says `option` now; nil when it does not say what is chosen.
     static func shows(_ option: String, in list: AXUIElement) -> Bool? {
         AXUIElementSetMessagingTimeout(list, messagingTimeout)
-        let said = [kAXValueAttribute, kAXTitleAttribute].compactMap { string(list, $0 as String) }.filter { !$0.isEmpty }
-        return said.isEmpty ? nil : said.contains { $0.localizedCaseInsensitiveContains(option) }
+        // By the whole value: "M" stands in "Rozmiar", which is only the name of the list.
+        if let now = string(list, kAXValueAttribute as String), !now.isEmpty { return plainBlanks(now).caseInsensitiveCompare(plainBlanks(option)) == .orderedSame }
+        return string(list, kAXTitleAttribute as String).flatMap { $0.isEmpty ? nil : $0.localizedCaseInsensitiveContains(option) }
     }
 
     /// By how many characters another piece of the same length was selected.

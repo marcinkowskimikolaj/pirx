@@ -146,6 +146,36 @@ extension RealSession {
         return true
     }
 
+    /// The next page in the window of the work, without macOS: given an address by it, Chrome comes to the front for a moment
+    /// and takes the letters the person is typing elsewhere. So a new tab is taken from the menu, and the address goes into its field.
+    func openQuietly(_ url: URL, pid: Int32) async -> Bool {
+        guard liveScreenIsReal, !isInFront(pid), let id = bundleIdentifier(pid: pid)?.lowercased(), WebAccessibility.chromiumBrowsers.contains(where: id.hasPrefix), !id.hasPrefix("org.mozilla"),
+            let own = withLock({ openedWindow }), let poster = liveInput().poster as? CGEventPoster, let combo = KeyCombo(machine: "cmd+t"), let command = PirxCore.menuCommand(for: combo, pid: pid) else { return false }
+        let before = AXActions.shownTab(in: own)
+        guard AXActions.choose(command) else { return false }
+        var field: AXUIElement?
+        for _ in 0..<20 where field == nil {
+            try? await Task.sleep(for: .milliseconds(30))
+            guard let shown = AXActions.shownTab(in: own), before.map(shown.isSame) != true, focusedWindow(of: pid)?.isSame(as: own) == true else { continue }
+            field = AXActions.addressField(in: own)
+        }
+        guard let field else { return false }
+        AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        guard AXUIElementSetAttributeValue(field, kAXValueAttribute as CFString, url.absoluteString as CFString) == .success else { return false }
+        poster.aim(at: pid)
+        let enter = KeyCombo(modifiers: [], key: "return")
+        poster.keyDown(enter)
+        poster.keyUp(enter)
+        poster.aim(at: nil)
+        for _ in 0..<40 {
+            try? await Task.sleep(for: .milliseconds(30))
+            if let now = pageURL(in: own), now.host() == url.host() || now.scheme != "chrome" && now.absoluteString != "about:blank" && url.host() != nil && now.host() != nil { break }
+        }
+        ownWholeNewWindow()
+        withLock { windowToGiveBack = nil }
+        return pageURL(in: own)?.host() != nil
+    }
+
     /// The person has gone into the very window of the work: then it is theirs until they say so.
     var isPersonInWork: Bool {
         guard let work = workWindow, isInFront(work.pid) else { return false }
