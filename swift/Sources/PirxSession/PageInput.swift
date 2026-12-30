@@ -176,6 +176,9 @@ extension AXActions {
                 var left = 3000
                 guard let page = page(in: window.element), let top = topmost(in: page, at: point, left: &left, depth: 0) else { return nil }
                 over = [top] + around(top)
+                // That order is not what is drawn: a foot of the page can reach under everything. Only a dialog is sure to be on top,
+                // or a question about cookies: it says so, and has a button.
+                guard over.prefix(while: { role($0) != "AXWebArea" }).contains(where: { ["AXApplicationDialog", "AXApplicationAlertDialog"].contains(TargetReader.text($0, "AXSubrole")) || asksForCookies($0) }) else { return nil }
             }
             guard over.contains(where: { role($0) == "AXWebArea" }) else { return nil }
             if round == 0 { continue }
@@ -190,6 +193,19 @@ extension AXActions {
             if !said.isEmpty { return String(said.prefix(120)) }
         }
         return ""
+    }
+
+    private static func asksForCookies(_ part: AXUIElement) -> Bool {
+        var hasButton = false
+        func look(_ element: AXUIElement, _ depth: Int) {
+            guard depth > 0, !hasButton else { return }
+            var children: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &children) == .success else { return }
+            for child in (children as? [AXUIElement] ?? []).prefix(12) { if role(child) == "AXButton" { hasButton = true } else { look(child, depth - 1) } }
+        }
+        guard words(in: part, depth: 6).contains(where: { said in ["cookie", "ciastecz"].contains { said.localizedCaseInsensitiveContains($0) } }) else { return false }
+        look(part, 6)
+        return hasButton
     }
 
     private static func page(in window: AXUIElement) -> AXUIElement? {

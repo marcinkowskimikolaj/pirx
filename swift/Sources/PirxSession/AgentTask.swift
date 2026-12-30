@@ -333,7 +333,7 @@ extension RealSession {
             if element.id == PAGE_TEXT, screenProbeOverride == nil, memory.toldCovered != element.label, let cover = AXActions.cover(on: element, pid: front.pid) {
                 // Asked for once more, it is clicked: Pirx can be wrong about this.
                 memory.toldCovered = element.label
-                throw Refusal("Not done: another part of the page lies over \u{201C}\(element.label.prefix(60))\u{201D}" + (cover.isEmpty ? "" : ": \u{201C}\(cover)\u{201D}") + ". Answer or close that first. If nothing is there, click again.")
+                throw Refusal("Not done: another part of the page lies over \u{201C}\(element.label.prefix(60))\u{201D}" + (cover.isEmpty ? "" : ": \u{201C}\(cover)\u{201D}") + ". Answer or close that first. If nothing lies there, the page has moved: `look` again, then click.")
             }
             title = (element.menu == nil ? "Click" : "Choose") + " \u{201C}\(element.shownName)\u{201D}"
             // The words may be on a button that is called something else.

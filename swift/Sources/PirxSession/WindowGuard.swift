@@ -92,7 +92,9 @@ extension RealSession {
             let shows = AXActions.shownTab(in: now), isKnown = shows.map { shows in withLock { workTabs.contains { $0.isSame(as: shows) } } } ?? false
             // In the window Pirx has opened, a tab of the work is one whoever turned to it.
             let isOwn = withLock { openedWindow }.map(work.ref.isSame) == true
-            guard isKnown && isOwn || isOurs && (AXActions.exists(tab) || isKnown) else { return .tab(windowTitle(now)) }
+            // Nobody but Pirx has touched that window since: a browser can name the tab from before for a moment after a new one is open.
+            let isUntouched = isOwn && withLock { ownSinceMs }.map { lastPress(in: pid) < $0 } == true && !SharedApp.isWithAnother(pid)
+            guard isUntouched || isKnown && isOwn || isOurs && (AXActions.exists(tab) || isKnown) else { return .tab(windowTitle(now)) }
             stay(in: now, pid: pid)
         }
         return nil
@@ -329,11 +331,13 @@ extension RealSession {
     /// After an address was opened: its tab is the one of the work. True when the person has another window in front of it.
     func workIn(page address: String, pid: Int32) async -> Bool {
         guard liveScreenIsReal, targetOverride == nil, let turn = runningClaudeTurn, guest != nil || turn.staysBehind || turn.behind != nil, let host = URL(string: address)?.host().map(Vault.plainHost) else { return false }
-        let own = withLock { defer { (justOpened, closedIn) = (nil, nil) }; return justOpened }
+        let own = withLock { defer { (justOpened, closedIn) = (nil, nil) }; return justOpened }, before = withLock { own == nil ? nil : tabBefore }
+        if own != nil { withLock { ownSinceMs = LiveClock.nowMs() } }
         // The browser puts it into the window that was last used, which is the one with the focus.
         guard let mine = own ?? focusedWindow(of: pid) else { return false }
         // A site can send one on to another, so this is no more than a wait.
-        for _ in 0..<20 where pageHost(in: mine) != host { try? await Task.sleep(for: .milliseconds(100)) }
+        // On the same site the address says nothing: then the tab from before has to be gone.
+        for _ in 0..<20 where pageHost(in: mine) != host || before.flatMap({ before in AXActions.shownTab(in: mine)?.isSame(as: before) }) == true { try? await Task.sleep(for: .milliseconds(100)) }
         stay(in: mine, pid: pid)
         return own != nil
     }

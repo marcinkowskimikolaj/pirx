@@ -641,6 +641,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     }
     private var workWindowValue: WorkWindow?
     var stepStart: StepStart?
+    /// When the last address was opened in the window of the work.
+    var ownSinceMs: Double?
     /// The window of the person that went behind for a moment when one for the work was opened.
     var windowToGiveBack: AXRef?
     /// The window that was opened for the work, next to those of the person.
@@ -4787,7 +4789,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         turn.staysBehind = active.isUnattended || Self.asksForBehind(active.info.text)
         turn.onlyPlans = PlanFirst.task(in: active.info.text) != nil
         workWindow = nil
-        withLock { openedHosts = []; (workTabs, closedIn, stepStart, justOpened, openedWindow, windowToGiveBack, movedFrom, borrowedFrom) = ([], nil, nil, nil, nil, nil, nil, nil) }
+        withLock { openedHosts = []; ownSinceMs = nil; (workTabs, closedIn, stepStart, justOpened, openedWindow, windowToGiveBack, movedFrom, borrowedFrom) = ([], nil, nil, nil, nil, nil, nil, nil) }
         active.claude = turn
         send(.stepsUpdated([]))
         if let asked = nextCalibration {
