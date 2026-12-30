@@ -46,9 +46,17 @@ private let irreversiblePhrases = ["do kasy", "odrzuc zmiany", "anuluj subskrypc
 /// They look like one of those and are none: a date, a list, something that is undone.
 private let ordinaryLabels: Set<String> = ["przeslij dalej", "przywroc", "cofnij wyslanie", "data zakonczenia", "zakoncz polaczenie", "przelewy"]
 
+/// "Ile zapłacisz", "Jak usunąć konto": the heading of an answer, which opens with a click. What a dialog says is longer, or
+/// ends with a question mark, and there the answer counts.
+private func asksAbout(_ text: String, _ said: [String]) -> Bool {
+    guard let first = said.first, (2...6).contains(said.count), !text.contains("?") else { return false }
+    return ["ile", "jak", "kiedy", "gdzie", "dlaczego", "how", "when", "where", "why"].contains(first)
+}
+
 /// True when a control or a request in Polish names something irreversible.
 public func isIrreversibleInPolish(_ text: String) -> Bool {
     let said = foldedWords(text)
+    if asksAbout(text, said) { return false }
     if clearsFilters(said) || ordinaryLabels.contains(said.joined(separator: " ")) { return false }
     return said.contains(where: irreversibleWords.contains)
         || says(said, anyOf: irreversibleStems, except: doneForms)
@@ -58,6 +66,7 @@ public func isIrreversibleInPolish(_ text: String) -> Bool {
 /// What a session of an agent asks about even in a task it was given: money leaves, or an account goes for good.
 public func costsMoneyOrAccount(_ text: String) -> Bool {
     let said = foldedWords(text), line = " " + said.joined(separator: " ") + " "
+    if asksAbout(text, said) { return false }
     // "Anuluj subskrypcję", "Cancel order": that ends a payment.
     if let first = said.first, says([first], anyOf: ["anuluj", "zrezygn", "wypisz", "cancel", "unsubscribe"]) { return false }
     // "Potwierdzenie płatności", "Historia zakupów": a mail or a page about it.
@@ -82,7 +91,7 @@ private func clearsFilters(_ said: [String]) -> Bool {
 
 /// What a label names in any language, without the Polish words that only look like it: "Wysłane", "Ekspresy przelewowe".
 func namesRiskyAct(_ label: String) -> Bool {
-    guard Language.namesRiskyAct(label), !clearsFilters(foldedWords(label)) else { return false }
+    guard Language.namesRiskyAct(label), !clearsFilters(foldedWords(label)), !asksAbout(label, foldedWords(label)) else { return false }
     let rest = label.split(whereSeparator: \.isWhitespace).filter { word in !doneForms.contains { foldPolish(String(word)).hasPrefix($0) } }
     return Language.namesRiskyAct(rest.joined(separator: " "))
 }
