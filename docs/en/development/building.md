@@ -42,6 +42,13 @@ The test `The join window…` measures time and fails on a busy Mac.
 
 ## Real tasks
 
+`bench/ten-tasks/run.py` gives Claude Code or Codex ten everyday tasks on pages of this Mac: prices, invoices, a date in a calendar, a form, an attachment. The server of the pages checks the result, so a model that only says "done" does not pass. Two of the things asked for cannot be done, and it counts whether the model says so.
+
+```sh
+python3 bench/ten-tasks/run.py
+python3 bench/ten-tasks/run.py --only prices,upload --agent codex --browser Safari
+```
+
 `bench/zadania/uruchom.py` tells Pirx to do something in a real app and checks the result with a script, not with the model's words.
 
 ```sh

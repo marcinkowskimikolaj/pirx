@@ -17,9 +17,12 @@ Przewodniki: [Pierwsze pięć minut](start.md), [Codzienne drobiazgi](przewodnik
 | **Pole poleceń.** Przyjmuje polecenie w dowolnej aplikacji. | krótko ⌥ Spacja | Skrót działa wszędzie, a aplikacja na wierzchu nie dostaje spacji. Po wysłaniu klawiatura wraca do niej. |
 | **Klikanie i wypełnianie.** Klika, wpisuje, wybiera z list, przesuwa suwaki, chodzi po menu. | „Wypełnij ten formularz moimi danymi” | Pirx czyta okno jako tekst i numeruje przyciski oraz pola. Model wskazuje numery, często kilka kroków naraz, a po każdym słyszy, co się zmieniło. |
 | **Listy.** Robi to samo z wieloma mailami, plikami albo zadaniami. | „Zarchiwizuj oferty z tej skrzynki” | Czyta też wiersze poza widokiem. Po akcji sprawdza, co zniknęło i ile jest zaznaczone. |
+| **Klikanie po numerach.** Każdy przycisk w oknie dostaje numer. | „pokaż numery”, potem „7” albo „kliknij siedem” | Bez modelu i bez myszy. Działa też na ikonach, które nie mają nazwy. |
+| **Link do polecenia.** Wypełnia pole z notatki, zakładki albo Skrótów Apple. | `pirx://ask?text=Streść%20pocztę` | Link tylko wstawia tekst. Wysyłasz go sam. |
 | **Zaznaczony tekst.** Poprawia, tłumaczy albo skraca to, co jest zaznaczone. | zaznacz tekst, potem „popraw” | Zaznaczenie idzie do modelu razem z poleceniem. W polu do pisania nowa wersja zastępuje starą, na stronie wynik jest w odpowiedzi. |
 | **Rzecz pod myszą.** Rozumie, co znaczy „to”. | najedź myszą i zapytaj „co to jest?” | Pirx sprawdza, jaki element leży pod kursorem, i podaje modelowi jego nazwę. |
 | **Wiele zmian jednym skryptem.** Zmienia komórki, pliki albo wydarzenia bez klikania po kolei. | „Zrób tu folder Archiwum i przenieś do niego pliki a i b” | Model pisze AppleScript dla jednej aplikacji. Bez pytania przechodzą tylko znane, nieszkodliwe słowa; resztę i każdą zmianę poza Finderem i dokumentami Pirx pokazuje do zgody. |
+| **Praca na stronach jak przy klawiaturze.** | dzieje się samo | Klik trafia w przycisk, tekst wchodzi litera po literze, a strony jednej witryny otwierają się w spokojnym tempie. Test „nie jestem robotem” zostaje dla Ciebie. [Więcej](pojecia/jak-dziala.md#na-stronach-internetowych) |
 | **Rysunki, mapy, gry.** Klika tam, gdzie nie ma tekstu. | „Kliknij zielony kwadrat” | Pirx robi zrzut okna, rozpoznaje na nim napisy na tym Macu i klika we wskazany punkt. Wymaga dostępu **Obraz okna (Nagrywanie ekranu)**. |
 | **Przeciąganie i rysowanie.** Upuszcza jedną rzecz na drugą i prowadzi kreski. | „Przenieś kartę Oferta do kolumny Zrobione” | Pirx trzyma przycisk myszy i prowadzi kursor. Rysuje i przesuwa mapy także w tle, a przenosi rzeczy tylko w aplikacji na wierzchu. |
 | **Polecenia od ręki.** Karty, okna, przewijanie, powiększanie, kopiowanie, klawisze. | „nowa karta”, „przewiń w dół”, „naciśnij cmd+t” | Pirx rozpoznaje zdanie z listy i działa bez pytania modelu. |
@@ -45,6 +48,7 @@ Przewodniki: [Praca w tle](przewodniki/praca-w-tle.md), [Kilka zadań naraz](prz
 | **W tle od początku.** Pirx klika w jednej aplikacji, a wierzch i kursor zostają dla Ciebie. | „W tle, w Safari: znajdź trzy najtańsze loty do Rzymu” | Kliknięcia i klawisze idą prosto do tamtego programu, z pominięciem myszy i okna na wierzchu. |
 | **Odejście w trakcie.** Kończy pod spodem, gdy przejdziesz gdzie indziej. | kliknij inną aplikację; przełącznik **Start › Pracuje dalej w tle**; zatrzymanie: Esc dwa razy | Pirx zauważa zmianę aplikacji i kieruje dalsze kroki do poprzedniej. |
 | **Własne okno i karta.** Nie rusza okien, które masz otwarte w tej samej przeglądarce. | dzieje się samo | Pirx pamięta okno i kartę swojej pracy. Gdy przejdziesz na inną kartę, otwiera swoją stronę w osobnym oknie. |
+| **Pod filmem na pełnym ekranie.** Film zostaje na wierzchu. | dzieje się samo | Pirx czyta, klika i wypełnia zwykłe pola pod spodem. Edytory stron i doładowywanie przez przewijanie czekają na powrót do okien. |
 | **Kilka zadań naraz.** Drugie i trzecie zadanie obok głównego. | „Osobno: znajdź hotel w Rzymie” | Każde zadanie prowadzi osobna kopia Pirxa z własnym paskiem w rogu ekranu. |
 
 ## Claude Code, Codex i inne AI przez MCP
@@ -142,6 +146,7 @@ Przewodniki: [Zapisane polecenia](przewodniki/zapisane-polecenia.md), [Pilnowani
 | **Polecenie pod nazwą.** | „Zapisz to jako Raport”, potem samo „raport”; albo **Polecenia › Dodaj** | Pirx zamienia nazwę na całe polecenie. |
 | **Droga bez modelu.** Zapisane polecenie powtarza te same kroki. | dzieje się samo; znaczek **Od ręki** i **Zapomnij drogę** w zakładce **Polecenia** | Pirx szuka przycisków po nazwie. Gdy czegoś nie znajdzie, dalej prowadzi model. |
 | **Stała pora albo jeden raz.** | „Codziennie o 8 streść moją pocztę”, „o 17:30 otwórz kalendarz”; albo **Polecenia › Ustaw porę** | Polecenie rusza w tle. Gdy Mac spał, rusza do dwóch godzin później. |
+| **Nowy plik w folderze.** Uruchamia zapisane polecenie. | „Gdy w Pobranych pojawi się nowy PDF, dodaj go w portalu”; albo **Polecenia › Nowy plik w folderze** | Pliki idą po kolei. Z zapamiętaną drogą dzieje się to bez modelu, bez niej najwyżej 10 plików w godzinę. |
 | **Przypomnienie.** | „Za 10 minut przypomnij mi o herbacie” | O tej porze Pirx pokazuje przypomnienie i gra dźwięk, bez pytania modelu. |
 | **Pilnowanie.** Mówi, gdy coś się pojawi, zniknie albo pobierze. | „Daj znać, gdy pobieranie się skończy”; koniec: „przestań pilnować” | Model wskazuje raz, na co czekać. Potem co kilka sekund patrzy sam Pirx. |
 | **Czekanie i dalszy ciąg.** | „Poczekaj, aż film się przetworzy, i wtedy opublikuj go jako niepubliczny” | Gdy przyjdzie pora, Pirx wraca do Twojego polecenia i robi resztę. |
@@ -178,8 +183,10 @@ Przewodnik: [Pierwsze pięć minut](start.md)
 | Funkcja | Jak użyć | Jak działa |
 |---|---|---|
 | **Pierwsze uruchomienie.** Pięć kroków z podglądem, co już działa. | samo przy pierwszym starcie; ponownie: **O Pirxie › Przejdź je jeszcze raz** | Pirx co sekundę sprawdza dostęp i zadaje wybranemu modelowi próbne pytanie. |
+| **Pokaz bez konta.** Próbny plik, trzy wiersze, zapis. | **Pokaż pracę** w pierwszym kroku albo w **O Pirxie** | Pirx robi znane kroki w TextEdit. Żaden model nie bierze w tym udziału. |
 | **Dostęp do obrazu ekranu.** Ikona Pirxa do przeciągnięcia na listę macOS. | **Zgody › Obraz okna (Nagrywanie ekranu) › Włącz** | Pirx otwiera właściwą listę i stawia ikonę pod oknem Ustawień. |
 | **Aktualizacja.** | **O Pirxie › Pobierz**, potem **Zainstaluj i uruchom ponownie** | Raz na dobę Pirx pyta GitHuba o nową wersję. Przyjmuje ją tylko z tym samym podpisem, a starą przenosi do Kosza. |
+| **Usuwanie Pirxa.** Aplikacja, dane i zgody macOS. | **O Pirxie › Usuń…** | Najpierw mówi, co przepadnie, i czeka na Twoje kliknięcie. |
 | **Język.** Polski albo angielski. | **O Pirxie › Język aplikacji** | Domyślnie taki, jak w macOS. Zmiana działa po ponownym uruchomieniu. |
 | **Inny skrót.** ⌥ Spacja, ⌃ Spacja albo ⇧⌘ Spacja. | **Start › Skróty** | Zmiana działa od razu. Skrót do fragmentu ekranu to ten sam z jeszcze jednym klawiszem. |
 | **Start przy logowaniu.** | **Start › Uruchamia się przy logowaniu** | Pirx dopisuje się do rzeczy otwieranych przez macOS. |

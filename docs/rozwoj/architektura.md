@@ -51,6 +51,10 @@ Aplikacja pod spodem zwykle nie przyjmuje klawiszy. `Behind.swift`:
 
 Dwie z tych funkcji macOS są prywatne. Są ładowane po nazwie; gdy znikną z systemu, praca w tle przestanie działać, a reszta zostanie.
 
+## Strony
+
+`PageInput.swift` klika i pisze na stronie zdarzeniami wysłanymi tylko do przeglądarki: ruch, wciśnięcie, puszczenie, a tekst do 300 znaków klawisz po klawiszu. Przed kliknięciem `AXActions.isOnTop` sprawdza, czy nic nie leży na przycisku, a `unclippedFrame` przewija do widoku ten, który schował się w panelu. `SitePace` pilnuje tempa. `PageChallenge.swift` rozpoznaje test dla człowieka i prośbę o wolniejszą pracę: `runStep` nie kliknie wtedy testu, a model dostaje o nim zdanie.
+
 ## Zapamiętane drogi
 
 `Recipes.swift` zapisuje kroki po roli i nazwie elementu. Droga przepada, gdy krok trafia w miejsce na obrazie, w pole bez nazwy albo w hasło. Odtwarzanie idzie przez `runStep`, więc pytania i kontrole są te same.

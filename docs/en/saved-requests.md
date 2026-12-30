@@ -4,6 +4,8 @@
 
 A request you repeat can have a short name, a set time, and run without asking the model. All of them are under Settings › **Requests**. You start with three examples.
 
+![You show an invoice for one client once, and Pirx repeats it for the next ones without asking a model](../obrazy/powtorz.en.png)
+
 ## Save one
 
 - **After a task that went well**, say or type: `save this as Report`. If there is a request of that name, the new one takes its place.
@@ -52,6 +54,18 @@ Pirx has to be running. Start › **Opens at login** helps with that.
 ![Saved requests in Settings: one without a time, one every Monday at 9, and one with gaps](../obrazy/polecenia.en.png)
 
 A request with a time works in the background and does not interrupt your typing. If the Mac was asleep, it runs up to two hours late. If a request for one time is later than that, Pirx tells you and asks whether to do it now. It asks before sending, deleting and buying as always, and waits for you.
+
+## Run it for every new file
+
+Say: `When a new PDF appears in Downloads, add it in the supplier portal`. Or, next to a saved request in Settings, click **New file in a folder** and choose the folder and the kind of file: any file, PDF, picture, spreadsheet or document.
+
+![A new file in a folder starts a saved request, and Pirx adds it in the portal](../obrazy/nowy-plik.en.png)
+
+- Only files that arrive from now on count. What is in the folder already stays as it is.
+- Files go one after another. Pirx waits until a file is complete and skips downloads in progress.
+- If the request has one gap, such as `Add {file} in the portal`, the file goes into it. With a remembered way this needs no model.
+- Without a remembered way every file is work for the model, so Pirx does at most 10 files an hour. The rest wait.
+- **Remove the folder** ends it.
 
 ## Why the second time is faster
 

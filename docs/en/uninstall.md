@@ -13,6 +13,12 @@ curl -fsSL https://raw.githubusercontent.com/marcinkowskimikolaj/pirx/main/insta
 
 macOS permissions, accounts, saved requests and settings stay. A Claude Code or Codex session that is using Pirx right then has that work cut off, so update when nothing is running.
 
+## Remove it with one button
+
+Settings › **About Pirx** › Removing Pirx › **Remove…**. Pirx first says what will be lost, including how many passwords are under Accounts. Only when you click **Remove everything** does it disconnect Claude Code, Codex and the Claude app, delete the data, settings and macOS permissions, and move the app to the Trash. This cannot be undone.
+
+Below is the same step by step, if you would rather do it by hand or keep the data.
+
 ## Before you remove Pirx
 
 - **Move your passwords.** The accounts under **Accounts** are in an encrypted file of Pirx. Once the data is deleted they cannot be recovered. Copy the passwords you need, or move the accounts to Apple's keychain: [Accounts and passwords](accounts.md).

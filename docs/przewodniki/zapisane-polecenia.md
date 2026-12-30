@@ -4,6 +4,8 @@
 
 Polecenie, które powtarzasz, może mieć krótką nazwę, stałą porę i działać bez pytania modelu. Wszystkie są w Konfiguracji › **Polecenia**. Na początek masz tam trzy: **Streść**, **Odpisz** i **Dzisiaj**.
 
+![Raz pokazujesz fakturę dla klienta, potem Pirx powtarza ją dla następnych bez pytania modelu](../obrazy/powtorz.pl.png)
+
 ## Zapisz
 
 - **Po udanym zadaniu** powiedz albo wpisz: `zapisz to jako Raport`. Jeśli taka nazwa już jest, nowe polecenie ją zastąpi.
@@ -55,6 +57,18 @@ Porę dodasz też do zapisanego polecenia: **Ustaw porę**, potem **Codziennie**
 - O krok nie do cofnięcia zapyta jak zawsze i poczeka na Ciebie.
 - Pirx musi być włączony. Pomaga w tym Konfiguracja › **Start** › **Uruchamia się przy logowaniu**.
 - Jeśli Mac spał, polecenie ruszy do dwóch godzin później. Po tym czasie codzienne czeka na następną porę, a przy jednorazowym Pirx pyta, czy zrobić je teraz. Odpowiedz „tak”.
+
+## Uruchamiaj przy nowym pliku
+
+Powiedz: `Gdy w Pobranych pojawi się nowy PDF, dodaj go w portalu dostawcy`. Albo w Konfiguracji, przy zapisanym poleceniu, kliknij **Nowy plik w folderze** i wybierz folder oraz rodzaj pliku: każdy plik, PDF, obraz, arkusz albo dokument.
+
+![Nowy plik w folderze uruchamia zapisane polecenie, a Pirx dodaje go w portalu](../obrazy/nowy-plik.pl.png)
+
+- Liczą się tylko pliki, które przyjdą od teraz. To, co już leży w folderze, zostaje.
+- Pliki idą po kolei. Pirx czeka, aż plik zapisze się do końca, i pomija pobieranie w toku.
+- Jeśli polecenie ma jedną lukę, na przykład `Dodaj {plik} w portalu`, trafia w nią ten plik. Z zapamiętaną drogą dzieje się to bez modelu.
+- Bez zapamiętanej drogi każdy plik to praca modelu, więc Pirx robi najwyżej 10 plików w godzinę. Reszta czeka.
+- **Usuń folder** kończy pilnowanie.
 
 ## Dlaczego za drugim razem jest szybciej
 

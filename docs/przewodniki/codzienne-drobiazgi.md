@@ -15,6 +15,14 @@ Te rzeczy Pirx robi od razu, bez pytania modelu i bez zgody.
 
 Po angielsku też: „volume 30”, „next song”, „window left”, „take a screenshot”, „remember that I prefer short answers”.
 
+## Klikaj po numerach
+
+Powiedz albo wpisz `pokaż numery`. Każdy przycisk, link i pole w oknie na wierzchu dostaje numer. Potem wystarczy `7` albo `kliknij siedem`.
+
+![Numery przy przyciskach okna, a w polu Pirxa sama liczba](../obrazy/numery.pl.png)
+
+Przydaje się przy ikonach bez nazwy, przy dyktowaniu i wtedy, gdy nie chcesz sięgać po mysz. Model nie bierze w tym udziału. Numery znikają po kliknięciu albo po Esc. Płatność nadal czeka na Twoje potwierdzenie.
+
 ## Schowek
 
 - **Weź ze schowka:** „przetłumacz to, co mam w schowku”. Pirx dołączy tekst ze schowka tylko wtedy, gdy o nim wspomnisz. Hasła skopiowane z menedżera haseł pomija.
@@ -25,6 +33,7 @@ Po angielsku też: „volume 30”, „next song”, „window left”, „take 
 - **Strzałka w górę** przywołuje poprzednie polecenie, strzałka w dół następne.
 - **Cofnij** przy odpowiedzi cofa ostatni krok, gdy da się go cofnąć.
 - **Nowa rozmowa** w menu ikony Pirxa zaczyna od zera, bez pamięci o poprzednich poleceniach.
+- **Link do polecenia:** `pirx://ask?text=Streść%20moją%20pocztę` w notatce, zakładce albo Skrótach Apple otwiera pole z tym tekstem. Link nigdy niczego nie uruchamia, wysyłasz sam.
 - Skrót zmienisz w Konfiguracji › **Start** › Skróty: ⌥ Spacja, ⌃ Spacja albo ⇧⌘ Spacja.
 
 ## Pliki

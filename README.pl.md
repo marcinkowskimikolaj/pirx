@@ -126,13 +126,15 @@ Tu są najważniejsze rzeczy. [Wszystkie funkcje](docs/funkcje.md)
 | | |
 |---|---|
 | **Zrobi to za Ciebie** | „Wypełnij formularz moimi danymi”, „zarchiwizuj oferty z tej skrzynki” |
-| **Pracuje w tle** | Ty piszesz w jednej aplikacji, on klika w drugiej. [Jak](docs/przewodniki/praca-w-tle.md) |
+| **Pracuje w tle** | Ty piszesz albo oglądasz film, on klika pod spodem. [Jak](docs/przewodniki/praca-w-tle.md) |
 | **Rysuje** | „Narysuj domek w Excalidraw”. Prowadzi kreski w oknie pod spodem, gdy Ty robisz coś innego |
 | **Załącza i zapisuje pliki** | „Załącz do maila umowę najmu”, „zapisz to w Dokumentach”. Też w tle. [Jak](docs/przewodniki/codzienne-drobiazgi.md#pliki) |
 | **Loguje się i zakłada konta** | Hasło wpisuje z własnego pęku kluczy, a model go nie widzi. [Jak](docs/przewodniki/konta.md) |
 | **Słucha i mówi** | Przepisuje mowę na Macu, bez internetu. [Jak](docs/przewodniki/glos.md) |
 | **Zapamięta drogę** | Zapisane polecenie za drugim razem idzie bez modelu, także dla następnego klienta albo pliku: „Faktura Nowak”. [Jak](docs/przewodniki/zapisane-polecenia.md) |
 | **Ruszy o stałej porze** | „W każdy poniedziałek o 9 streść pocztę”, „co godzinę sprawdź, czy jest odpowiedź”. [Jak](docs/przewodniki/zapisane-polecenia.md#ustaw-porę) |
+| **Ruszy przy nowym pliku** | „Gdy w Pobranych pojawi się nowy PDF, dodaj go w portalu”. [Jak](docs/przewodniki/zapisane-polecenia.md#uruchamiaj-przy-nowym-pliku) |
+| **Klika po numerach** | „Pokaż numery”, a potem „siedem”. Bez myszy i bez modelu. [Jak](docs/przewodniki/codzienne-drobiazgi.md#klikaj-po-numerach) |
 | **Pokaże, ile to kosztowało** | Przy każdym zadaniu: ile zużyło limitu, co wyszło z Maca i do kogo. [Jak](docs/pojecia/zgody.md#co-opuszcza-maca) |
 | **Robi kilka rzeczy naraz** | „Osobno: znajdź hotel” rusza obok tego, co już robi. [Jak](docs/przewodniki/kilka-zadan.md) |
 | **Pokaże, gdzie kliknąć** | Zaznacza jedno miejsce, czeka na Ciebie i pokazuje następne. [Jak](docs/przewodniki/prowadzenie.md) |
@@ -140,6 +142,8 @@ Tu są najważniejsze rzeczy. [Wszystkie funkcje](docs/funkcje.md)
 | **Trzyma się Twoich zasad** | W każdej aplikacji i na każdej stronie może robić coś po Twojemu. [Jak](docs/przewodniki/miejsca.md) |
 | **Pilnuje** | „Daj znać, gdy pobieranie się skończy”. [Jak](docs/przewodniki/pilnowanie.md) |
 | **Korzysta z Twoich usług** | Gmail, Notion i inne, które masz podłączone w Claude. [Jak](docs/przewodniki/dodatki.md) |
+
+![Raz pokazujesz fakturę dla klienta, potem Pirx powtarza ją dla następnych bez pytania modelu](docs/obrazy/powtorz.pl.png)
 
 ![Pirx rozkłada dziewięć plików w Finderze do trzech folderów](docs/obrazy/finder.gif)
 

@@ -21,6 +21,12 @@ Pirx finishes behind your windows. When you come back to its app, it goes on in 
 
 When you are using the browser, or other windows cover all of it, Pirx opens a separate window there. Browsers put covered pages to sleep, so the lower edge of that window shows under the Dock. Pirx never moves your windows. It also works while another app fills your screen, but pages that load more as you scroll may then stand still.
 
+## Under a film on the whole screen
+
+You watch a film on the whole screen, and Pirx works behind it: it reads pages, clicks and fills in ordinary fields. The film stays in front. What cannot be done there reliably waits until you are back at your windows: long text in the editor of a page, and pages that load more as they scroll.
+
+![A film on the whole screen, and Pirx filling in a form behind it](../obrazy/pod-filmem.en.png)
+
 ## Stop it
 
 Press **Esc twice within a second**. A single Esc belongs to the app you are in.

@@ -42,6 +42,13 @@ Test `The join window…` mierzy czas i pada na obciążonym Macu.
 
 ## Prawdziwe zadania
 
+`bench/ten-tasks/run.py` daje Claude Code albo Codexowi dziesięć codziennych zadań na stronach tego Maca: ceny, faktury, termin w kalendarzu, formularz, załącznik. Wynik sprawdza serwer stron, więc „zrobione” z ust modelu nie wystarcza. Próbuje też dwóch rzeczy, których zrobić się nie da, i liczy, czy model to powie.
+
+```sh
+python3 bench/ten-tasks/run.py
+python3 bench/ten-tasks/run.py --only prices,upload --agent codex --browser Safari
+```
+
 `bench/zadania/uruchom.py` każe Pirxowi zrobić coś w prawdziwej aplikacji i sprawdza skutek skryptem, nie słowami modelu.
 
 ```sh

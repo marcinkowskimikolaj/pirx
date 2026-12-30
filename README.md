@@ -126,7 +126,7 @@ The model has to support tool calling. [The model on this Mac and your own](docs
 | | |
 |---|---|
 | **Does it for you** | "Fill in this form with my details", "archive the offers in this inbox" |
-| **Works in the background** | You type in one app while it clicks in another. [How](docs/en/background.md) |
+| **Works in the background** | You type or watch a film while it clicks behind. [How](docs/en/background.md) |
 | **Draws** | "Draw a house in Excalidraw". It moves the pen in a window behind yours |
 | **Attaches and saves files** | "Attach the rental agreement to the mail", "save this in Documents". In the background too. [How](docs/en/everyday.md#files) |
 | **Signs in and opens accounts** | It fills in passwords from its own keychain; the model never sees them. [How](docs/en/accounts.md) |
@@ -134,6 +134,8 @@ The model has to support tool calling. [The model on this Mac and your own](docs
 | **Works for Claude Code, Codex and the Claude app** | They click on your Mac in the middle of a conversation, over MCP. [How](docs/en/claude-code-codex.md) |
 | **Remembers the way** | A saved request can run without the model the second time, also for the next client or file: "Invoice Nowak". [How](docs/en/saved-requests.md) |
 | **Runs at set times** | "Every Monday at 9 summarise my mail", "every hour check for an answer". [How](docs/en/saved-requests.md#set-a-time) |
+| **Starts with a new file** | "When a new PDF appears in Downloads, add it in the portal". [How](docs/en/saved-requests.md#run-it-for-every-new-file) |
+| **Clicks by number** | "Show numbers", then "seven". No mouse, no model. [How](docs/en/everyday.md#click-by-number) |
 | **Shows what it took** | For each task: how much of your limit it used, what left the Mac and to whom. [How](docs/en/permissions.md#what-leaves-the-mac) |
 | **Does several things at once** | "Separately: find a hotel" starts beside what it is doing. [How](docs/en/several-tasks.md) |
 | **Shows where to click** | It marks one place, waits for you and marks the next. [How](docs/en/step-by-step.md) |
@@ -141,6 +143,8 @@ The model has to support tool calling. [The model on this Mac and your own](docs
 | **Follows your rules** | In any app or site it can do things your way. [How](docs/en/places.md) |
 | **Uses your services** | Gmail, Notion or your own MCP server, when Claude does the thinking. [How](docs/en/add-ons.md) |
 | **Keeps watch** | "Let me know when the download is done". [How](docs/en/keeping-watch.md) |
+
+![You show an invoice for one client once, and Pirx repeats it for the next ones without asking a model](docs/obrazy/powtorz.en.png)
 
 ![Pirx sorts nine files in Finder into three folders](docs/obrazy/finder.en.gif)
 

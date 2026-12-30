@@ -21,6 +21,12 @@ Pirx dokończy pod spodem. Gdy wrócisz do jego aplikacji, pracuje dalej na wier
 
 Gdy przeglądarka jest zajęta przez Ciebie albo cała zasłonięta, Pirx otwiera w niej osobne okno. Zasłonięte strony przeglądarka usypia, dlatego dolny brzeg tego okna wystaje pod Dockiem. Twoich okien Pirx nie przesuwa. Działa to też wtedy, gdy masz inną aplikację na pełnym ekranie, ale strony, które doładowują się przy przewijaniu, mogą wtedy stać.
 
+## Pod filmem na pełnym ekranie
+
+Oglądasz film na pełnym ekranie, a Pirx pracuje pod spodem: czyta strony, klika i wypełnia zwykłe pola. Film zostaje na wierzchu. To, czego pod nim nie da się zrobić pewnie, czeka, aż wrócisz do okien: długi tekst w edytorze strony i doładowywanie przez przewijanie.
+
+![Film na pełnym ekranie, a pod nim Pirx wypełnia formularz](../obrazy/pod-filmem.pl.png)
+
 ## Zatrzymaj
 
 Naciśnij **Esc dwa razy w ciągu sekundy**. Pojedynczy Esc należy do aplikacji, w której właśnie jesteś.

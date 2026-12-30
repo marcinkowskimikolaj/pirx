@@ -47,14 +47,14 @@ To serwer lokalny (stdio). Nie otwiera portu w sieci, nie potrzebuje klucza ani 
 
 | Narzędzie | Co robi | Tylko czyta |
 |---|---|---|
-| `steps` | robi kilka kroków jednym wywołaniem i raz mówi, co z nich wyszło |  |
+| `steps` | robi kilka kroków jednym wywołaniem i raz mówi, co z nich wyszło; umie też otworzyć stronę i wybrać plik, więc to samo na wielu stronach mieści się w jednym wywołaniu |  |
 | `click` | klika przycisk, pozycję menu albo punkt na obrazie |  |
 | `type` | wpisuje tekst w pole |  |
 | `set` | ustawia suwak, listę, przełącznik albo pole |  |
 | `press` | naciska klawisz albo skrót |  |
 | `select` | zaznacza podany tekst w polu |  |
 | `move` | przeciąga jedną rzecz na drugą, np. plik do folderu |  |
-| `scroll` | przewija |  |
+| `scroll` | przewija; z `text` tak długo, aż ten tekst się pojawi |  |
 | `draw` | rysuje linie z wciśniętym przyciskiem myszy, także w tle; bez `id` po obrazie okna |  |
 | `script` | uruchamia AppleScript w jednej aplikacji, gdy zmian jest dużo |  |
 
@@ -102,6 +102,7 @@ To serwer lokalny (stdio). Nie otwiera portu w sieci, nie potrzebuje klucza ani 
 - Przy pierwszej prośbie Pirx pyta, czy to AI może pracować na Twoim Macu. Potem wybierasz: **Czytają**, **Pytają** albo **Działają same**.
 - Płatność i zamknięcie konta zawsze czekają na Twoje kliknięcie.
 - Hasła wpisuje Pirx. AI ich nie widzi.
+- Test „nie jestem robotem” robi człowiek. AI dostaje informację, żeby go o to poprosić.
 - Terminal i menedżery haseł są niedostępne.
 - Naraz mogą pracować dwie sesje.
 - To zabezpieczenie przed pomyłką, nie piaskownica. [Zgody i granice](pojecia/zgody.md)

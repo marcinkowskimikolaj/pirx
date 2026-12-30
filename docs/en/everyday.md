@@ -13,10 +13,22 @@ Pirx does these at once, without asking the model.
 | lock the screen | locks the Mac |
 | remember that I prefer short answers | adds it to Settings › **About you** |
 
+## Click by number
+
+Say or type `show numbers`. Every button, link and field in the front window gets a number. Then `7` or `click seven` is enough.
+
+![Numbers next to the buttons of a window, and only a number in Pirx's field](../obrazy/numery.en.png)
+
+It helps with icons that have no name, with dictation, and when you would rather not reach for the mouse. No model takes part. The numbers go away after the click or with Esc. A payment still waits for your confirmation.
+
 ## Clipboard
 
 - **Take from it:** "translate what is on my clipboard". Pirx adds the clipboard only when you mention it. It skips passwords copied from a password manager.
 - **Put on it:** "summarise this page and copy it to the clipboard". Then press ⌘V.
+
+## A link to a request
+
+`pirx://ask?text=Summarise%20my%20mail` in a note, a bookmark or Apple's Shortcuts opens the field with that text. A link never starts anything: you send it yourself.
 
 ## Files
 

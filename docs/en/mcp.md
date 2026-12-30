@@ -47,14 +47,14 @@ It is a local (stdio) server. It opens no network port and needs no key and no a
 
 | Tool | What it does | Read-only |
 |---|---|---|
-| `steps` | does several steps in one call and says once what came of them |  |
+| `steps` | does several steps in one call and says once what came of them; it can also open a page and choose a file, so the same work on many pages fits in one call |  |
 | `click` | clicks a control, a menu command or a point in a picture |  |
 | `type` | types into a field |  |
 | `set` | sets a slider, a list, a switch or a field |  |
 | `press` | presses a key or a shortcut |  |
 | `select` | selects a given text in a field |  |
 | `move` | drags one thing onto another, such as a file onto a folder |  |
-| `scroll` | scrolls |  |
+| `scroll` | scrolls; with `text`, until that text shows |  |
 | `draw` | draws lines with the mouse button held, also in the background; without `id` across the picture of the window |  |
 | `script` | runs AppleScript inside one app, when there is much to change |  |
 
@@ -102,6 +102,7 @@ It is a local (stdio) server. It opens no network port and needs no key and no a
 - At the first request Pirx asks whether this AI may work on your Mac. Then you choose **Read only**, **Ask** or **Don't ask**.
 - Payments and closing an account always wait for your click.
 - Pirx fills in passwords. The AI never sees them.
+- The "I am not a robot" test is for the person. The AI is told to ask them.
 - Terminal and password managers are off limits.
 - Two sessions can work at a time.
 - It guards against mistakes; it is no sandbox. [Permissions and limits](permissions.md)

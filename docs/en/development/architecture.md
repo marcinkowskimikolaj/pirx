@@ -51,6 +51,10 @@ An app underneath usually does not take keys. `Behind.swift`:
 
 Two of these macOS functions are private. They are loaded by name; when they disappear from the system, work in the background stops working and the rest stays.
 
+## Pages
+
+`PageInput.swift` clicks and types on a page with events sent to the browser alone: move, press, release, and text up to 300 characters key by key. Before a click `AXActions.isOnTop` checks that nothing lies over the button, and `unclippedFrame` brings one that is hidden in a panel into view. `SitePace` keeps the pace. `PageChallenge.swift` recognises a test for people and a plea to slow down: `runStep` then does not click the test, and the model is told about it.
+
 ## Remembered ways
 
 `Recipes.swift` saves steps by the role and name of an element. A way is lost when a step lands on a place in a picture, a field without a name or a password. Replay goes through `runStep`, so the questions and checks are the same.

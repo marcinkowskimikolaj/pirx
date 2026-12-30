@@ -38,4 +38,17 @@ sequenceDiagram
 
 **Najkrótsza droga.** Polecenie z menu albo skrypt jest pewniejszy niż dziesięć kliknięć. Wiele plików czy komórek Pirx zmienia jednym skryptem w jednej aplikacji.
 
+## Na stronach internetowych
+
+![Klik w przycisk, tekst litera po literze, spokojne tempo i test „nie jestem robotem” oddany człowiekowi](../obrazy/na-stronach.pl.png)
+
+Strony reagują na mysz i klawiaturę, więc na nich Pirx pracuje tak, jak przy klawiaturze pracuje człowiek:
+
+- **Klik trafia w sam przycisk**, myszą widoczną tylko dla tej strony. Twój kursor stoi w miejscu. Gdy coś leży na przycisku, na przykład baner z ciasteczkami, Pirx naciska przycisk przez Dostępność, a baner zostaje nietknięty.
+- **Tekst do 300 znaków wchodzi litera po literze.** Dzięki temu działają podpowiedzi, pola na kod po jednej cyfrze i pola, które same wstawiają spacje. Dłuższy wchodzi kawałkami.
+- **Spokojne tempo.** Najwyżej 12 stron jednej witryny w pół minuty; następna chwilę czeka.
+- **Test „nie jestem robotem” jest dla Ciebie.** Pirx go nie klika. Mówi, gdzie na Ciebie czeka, a po nim pracuje dalej. Gdy strona prosi, żeby zwolnić, przerywa i o tym mówi.
+
+W Safari Pirx na razie naciska przyciski przez Dostępność.
+
 Dalej: [Zgody i granice](zgody.md) · [Architektura](../rozwoj/architektura.md)

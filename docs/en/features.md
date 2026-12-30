@@ -17,9 +17,12 @@ Guides: [First five minutes](start.md), [Everyday things](everyday.md), [From re
 | **Request field.** Takes a request in any app. | press ⌥ Space briefly | The shortcut works everywhere, and the front app does not get the space. After you send, the keyboard goes back to it. |
 | **Clicking and filling in.** Clicks, types, chooses from lists, moves sliders, walks through menus. | "Fill in this form with my details" | Pirx reads the window as text and numbers the buttons and fields. The model names the numbers, often several steps at once, and after each it hears what has changed. |
 | **Lists.** Does the same with many mails, files or tasks. | "Archive the offers in this mailbox" | It also reads rows out of view. After an action it checks what has gone and how many are selected. |
+| **Click by number.** Every button in the window gets a number. | "show numbers", then "7" or "click seven" | No model and no mouse. It also works for icons that have no name. |
+| **A link to a request.** Fills in the field from a note, a bookmark or Apple's Shortcuts. | `pirx://ask?text=Summarise%20my%20mail` | The link only puts the text in. You send it yourself. |
 | **Selected text.** Fixes, translates or shortens what is selected. | select text, then "fix" | The selection goes to the model with the request. In a writing field the new version replaces the old one, on a web page the result is in the answer. |
 | **The thing under the mouse.** Understands what "this" means. | point with the mouse and ask "what is this?" | Pirx checks which element is under the pointer and gives the model its name. |
 | **Many changes with one script.** Changes cells, files or events without clicking one by one. | "Make an Archive folder here and move files a and b into it" | The model writes AppleScript for one app. Only known, harmless words pass without a question; the rest, and any change outside Finder and documents, Pirx shows you to approve. |
+| **Work on pages as at a keyboard.** | happens by itself | The click lands on the button, text goes in letter by letter, and pages of one site open at a calm pace. The "I am not a robot" test is left to you. [More](how-it-works.md#on-web-pages) |
 | **Drawings, maps, games.** Clicks where there is no text. | "Click the green square" | Pirx takes a picture of the window, reads the words in it on this Mac and clicks the chosen point. It needs the access **Window images (Screen & System Audio Recording)**. |
 | **Dragging and drawing.** Drops one thing on another and draws lines. | "Move the Offer card to the Done column" | Pirx holds the mouse button and moves the pointer. It draws and moves maps in the background too, but moves things only in the front app. |
 | **Instant requests.** Tabs, windows, scrolling, zooming, copying, keys. | "new tab", "scroll down", "press cmd+t" | Pirx knows the sentence from a list and acts without asking the model. |
@@ -45,6 +48,7 @@ Guides: [Work in the background](background.md), [Several tasks at once](several
 | **In the background from the start.** Pirx clicks in one app, and the front and the pointer stay yours. | "In the background, in Safari: find the three cheapest flights to Rome" | Clicks and keys go straight to that program, without the mouse and the front window. |
 | **Leaving while it works.** It finishes underneath when you go elsewhere. | click another app; the switch **Start › Keeps working in the background**; to stop: Esc twice | Pirx notices that you changed apps and sends the next steps to the previous one. |
 | **Its own window and tab.** It leaves alone the windows you have open in the same browser. | happens by itself | Pirx remembers the window and tab of its work. When you switch to another tab, it opens its page in a separate window. |
+| **Under a film on the whole screen.** The film stays in front. | happens by itself | Pirx reads, clicks and fills in ordinary fields behind it. Editors of pages, and pages that load more as they scroll, wait until you are back at your windows. |
 | **Several tasks at once.** A second and third task beside the main one. | "Separately: find a hotel in Rome" | Each task is run by a separate copy of Pirx with its own bar in the corner of the screen. |
 
 ## Claude Code, Codex and other AI over MCP
@@ -142,6 +146,7 @@ Guides: [Saved requests](saved-requests.md), [Keeping watch](keeping-watch.md)
 | **A request under a name.** | "save this as Report", then just "report"; or **Requests › Add** | Pirx turns the name into the whole request. |
 | **A way without the model.** A saved request repeats the same steps. | happens by itself; the **Instant** badge and **Forget the way** on the **Requests** tab | Pirx looks for buttons by name. When it cannot find something, the model takes over. |
 | **A set time or just once.** | "Every day at 8 summarise my mail", "At 17:30 open the calendar"; or **Requests › Set a time** | The request starts in the background. If the Mac was asleep, it starts up to two hours later. |
+| **A new file in a folder.** Starts a saved request. | "When a new PDF appears in Downloads, add it in the portal"; or **Requests › New file in a folder** | Files go one after another. With a remembered way no model is needed; without one, at most 10 files an hour. |
 | **Reminder.** | "In 10 minutes remind me about the tea" | At that time Pirx shows the reminder and plays a sound, without asking the model. |
 | **Watching.** Tells you when something appears, disappears or finishes downloading. | "Let me know when the download is done"; to end: "stop watching" | The model says once what to wait for. Then Pirx looks by itself every few seconds. |
 | **Waiting and carrying on.** | "Wait until the video is processed, then publish it as unlisted" | When the time comes, Pirx goes back to your request and does the rest. |
@@ -180,6 +185,8 @@ Guide: [First five minutes](start.md)
 | **First run.** Five steps showing what already works. | by itself at the first start; again: **About Pirx › Go through it again** | Every second Pirx checks the access and asks the chosen model a test question. |
 | **Access to screen images.** Pirx's icon to drag into the macOS list. | **Permissions › Window images (Screen & System Audio Recording) › Turn on** | Pirx opens the right list and puts the icon under the Settings window. |
 | **Update.** | **About Pirx › Download**, then **Install and restart** | Once a day Pirx asks GitHub about a new version. It accepts it only with the same signature, and moves the old one to the Trash. |
+| **A demo without an account.** A trial file, three lines, saved. | **Show me** in the first step or under **About Pirx** | Pirx does steps it knows in TextEdit. No model takes part. |
+| **Removing Pirx.** The app, its data and the macOS permissions. | **About Pirx › Remove…** | It first says what will be lost and waits for your click. |
 | **Language.** Polish or English. | **About Pirx › App language** | By default the same as in macOS. A change works after a restart. |
 | **Another shortcut.** ⌥ Space, ⌃ Space or ⇧⌘ Space. | **Start › Shortcuts** | A change works at once. The shortcut for part of the screen is the same with one more key. |
 | **Start at login.** | **Start › Opens at login** | Pirx adds itself to the things macOS opens. |

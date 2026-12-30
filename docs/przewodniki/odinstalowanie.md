@@ -13,6 +13,12 @@ curl -fsSL https://raw.githubusercontent.com/marcinkowskimikolaj/pirx/main/insta
 
 Zgody macOS, konta, zapisane polecenia i ustawienia zostają. Sesja Claude Code albo Codexa, która akurat używa Pirxa, przerwie tę pracę. Zaktualizuj więc, gdy nic nie robi.
 
+## Usuń jednym przyciskiem
+
+Konfiguracja › **O Pirxie** › Usuwanie › **Usuń…**. Pirx najpierw mówi, co przepadnie, także ile haseł jest w Kontach. Dopiero po kliknięciu **Usuń wszystko** odłącza Claude Code, Codexa i aplikację Claude, kasuje dane, ustawienia i zgody macOS, a aplikację przenosi do Kosza. Tego nie da się cofnąć.
+
+Poniżej jest to samo krok po kroku, gdy wolisz zrobić to ręcznie albo zostawić dane.
+
 ## Zanim usuniesz Pirxa
 
 - **Przenieś hasła.** Konta z zakładki **Konta** są w zaszyfrowanym pliku Pirxa. Po usunięciu danych nie da się ich odzyskać. Skopiuj hasła, których potrzebujesz, albo przenieś konta do Pęku kluczy: [Konta i hasła](konta.md).
