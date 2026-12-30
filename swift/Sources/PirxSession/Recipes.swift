@@ -187,7 +187,7 @@ extension RealSession {
             // "Done" is only said of what can be seen to have worked.
             guard !reply.isError else {
                 // A no of the person, a question of macOS or another session say nothing about the way.
-                if !turn.ended, turn.additions == additions, !["person", "macOS", "another session"].contains(where: reply.text.contains) { turn.wayStop = .still }
+                if !turn.ended, turn.additions == additions, !["person", "macOS", "another session"].contains(where: reply.text.replacingOccurrences(of: "the person's app, in:", with: "").contains) { turn.wayStop = .still }
                 return index
             }
             guard step.showsNothing == true || !reply.text.contains(NOTHING_CHANGED) else {

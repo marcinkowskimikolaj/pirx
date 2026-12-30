@@ -818,6 +818,12 @@ public enum AXActions {
     /// `app`: asked in that one, which can lie behind the one the person is in.
     static func clickedElement(at point: CGPoint, ownPid: pid_t, in app: pid_t? = nil) -> Element? {
         guard AXIsProcessTrusted(), var element = elementOnScreen(at: point, in: app) else { return nil }
+        // Another window of the same app lies over the one of the work, and the click goes below it: what is there counts.
+        if let app, let window = workingWindow(of: app), !isIn(window, element), let page = page(in: window.element) {
+            var left = 3000
+            guard let below = topmost(in: page, at: point, left: &left, depth: 0) else { return nil }
+            element = below
+        }
         var pid: pid_t = 0
         guard AXUIElementGetPid(element, &pid) == .success, pid != ownPid else { return nil }
         for _ in 0..<3 {

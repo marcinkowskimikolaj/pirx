@@ -3779,7 +3779,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         _ action: PlannedAction, active: ActiveRequest, generation: Int
     ) async -> LivePostResult {
         // After a question to the person it is taken again here.
-        let shared = liveScreenIsReal ? behindApp?.pid ?? agentMemories.memory(of: brainToken).place?.pid : nil
+        let shared = liveScreenIsReal ? browserPid(for: action) ?? behindApp?.pid ?? agentMemories.memory(of: brainToken).place?.pid : nil
         if let shared, await !takeApp(shared) { return LivePostResult(ok: false, message: "another session is working in this app just now: try again in a moment") }
         defer { if shared != nil { sharedApp.leave() } }
         let poster = liveInput().poster as? CGEventPoster

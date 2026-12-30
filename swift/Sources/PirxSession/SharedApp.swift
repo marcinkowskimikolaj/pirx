@@ -99,14 +99,28 @@ extension RealSession {
             return false
         }
     }
-    /// Busy still: the next step asks for it again, and is not done without it.
-    func goOnInApp() async { if await sharedApp.resume() == .afterAnother { forgetStepStart() } }
+    /// What comes after a pause can type at once, so it waits until the app is free: the other copy ends its call, or itself.
+    func goOnInApp() async {
+        let turn = runningClaudeTurn
+        while turn?.ended != true, !Task.isCancelled {
+            switch await sharedApp.resume() {
+            case .ours: return
+            case .afterAnother: return forgetStepStart()
+            case .busy: continue
+            }
+        }
+    }
     /// What changed in the app since our last step is the work of another copy, so it leads nowhere.
     private func forgetStepStart() { withLock { stepStart = nil } }
 
     /// The app a call is going to act in, when it runs.
     func appToTake(for call: AgentCall) -> Int32? {
         func running(_ id: String?) -> Int32? { id.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0).first?.processIdentifier } }
+        // The next address goes into the window of the work, whatever app it is in just now.
+        if call.tool == .open, call.url != nil, call.app == nil, let own = withLock({ openedWindow }) {
+            var pid: pid_t = 0
+            if AXUIElementGetPid(own.element, &pid) == .success { return pid }
+        }
         if let name = call.app { return running(AppIndex.shared.resolve(name).singleApp?.bundleId) }
         if call.tool == .open, withLock({ openedWindow }) == nil, let url = call.url.flatMap(URL.init) {
             return running(NSWorkspace.shared.urlForApplication(toOpen: url).flatMap { Bundle(url: $0)?.bundleIdentifier })

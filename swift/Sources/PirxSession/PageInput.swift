@@ -208,7 +208,7 @@ extension AXActions {
         return hasButton
     }
 
-    private static func page(in window: AXUIElement) -> AXUIElement? {
+    static func page(in window: AXUIElement) -> AXUIElement? {
         var level = [window], seen = 0
         while !level.isEmpty, seen < 400 {
             var next: [AXUIElement] = []
@@ -224,7 +224,7 @@ extension AXActions {
     }
 
     /// The last thing drawn at `point`, by the order of the page. What lies over the page through its style alone is missed.
-    private static func topmost(in node: AXUIElement, at point: CGPoint, left: inout Int, depth: Int) -> AXUIElement? {
+    static func topmost(in node: AXUIElement, at point: CGPoint, left: inout Int, depth: Int) -> AXUIElement? {
         guard depth < 60 else { return nil }
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(node, kAXChildrenAttribute as CFString, &value) == .success, let children = value as? [AXUIElement] else { return node }
