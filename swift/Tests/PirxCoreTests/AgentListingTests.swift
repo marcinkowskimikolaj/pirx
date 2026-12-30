@@ -45,6 +45,12 @@ import Testing
         #expect(lines(all, about: "  ").isEmpty)
         let reading = WindowReading(items: all.map { .text($0) })
         #expect(agentListing(app: "A", window: nil, reading: reading, find: "tea").contains("Nothing in this window"))
+        // Several things in one look, and what of them is not there.
+        #expect(lines(all, about: "line 0 | price cafe") == ["line 0", "line 1", "line 2", "\u{2026}", "line 8", "line 9", "line 10", "line 11", "line 12", "\u{2026}", "line 18", "line 19", "Caf\u{E9} price 5"])
+        let two = agentListing(app: "A", window: nil, reading: reading, find: "price | tea")
+        #expect(two.contains("Caf\u{E9} price 5") && two.contains("Not in this window: \u{201C}tea\u{201D}.") && !two.contains("Nothing in this window"))
+        #expect(agentListing(app: "A", window: nil, reading: reading, find: "tea | milk").contains("Nothing in this window"))
+        #expect(lines(all, about: " | ").isEmpty)
     }
 
     @Test("What is left out is said")

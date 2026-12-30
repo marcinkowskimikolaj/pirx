@@ -526,8 +526,7 @@ extension RealSession {
         // Not in the text of the window, but perhaps to be seen in it.
         if !reply.isError, let find = call.find, reply.text.contains("Nothing in this window says"), let place = agentMemories.memory(of: call.session).place,
             let words = await pictureText(pid: place.pid, app: place.app, memory: agentMemories.memory(of: call.session)) {
-            let wanted = plainBlanks(find).split(separator: " ").map(String.init)
-            let hits = words.split(separator: "\n").dropFirst().filter { line in wanted.allSatisfy { line.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil } }
+            let hits = words.split(separator: "\n").dropFirst().filter { says(String($0), find) }
             if !hits.isEmpty { reply.text += "\nBut its picture does (click by id):\n" + hits.joined(separator: "\n") }
         }
         let lines = reply.text.split(separator: "\n")

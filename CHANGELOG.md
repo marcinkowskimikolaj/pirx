@@ -33,6 +33,9 @@
 - **Polecenia o stałej porze i znane drogi nie usypiają swojej strony,** gdy inne okna ją zasłaniają.
 - **Pierwsza strona sesji nie czeka już, aż przeglądarka opisze stronę od nowa.**
 - **To samo na wielu stronach w jednym wywołaniu.** `steps` umie teraz otwierać strony i wybierać plik, a `scroll` przewija długą listę, aż pojawi się szukany tekst.
+- **Prośba strony o powiadomienia albo lokalizację nie zasłania jej Pirxowi.** Pracuje dalej, a odpowiedź zostawia Tobie.
+- **Kilka rzeczy w jednym spojrzeniu:** `look` z `find: "cena | dostawa"` szuka obu i mówi, czego nie ma.
+- **Nagłówek „Ile zapłacisz” to nie płatność**, więc Pirx o niego nie pyta.
 - **Zapamiętana droga naprawia się sama.** Gdy strona zmieni przycisk, model dokańcza zadanie i poprawia drogę na następny raz. Jedno potknięcie nie kasuje jej, a tego, co pokazałeś sam, Pirx nigdy nie wyrzuca.
 - **Przyciski niżej na stronie widać od razu**, bez przewijania, a otwarcie strony od razu oddaje jej treść. Praca na wielu podobnych stronach, na przykład zmiana cen w ogłoszeniach, potrzebuje dzięki temu wyraźnie mniej kroków.
 - **Długi tekst wchodzi cały i we właściwej kolejności.** Gdy edytor strony cofnie kursor albo zgubi słowa, Pirx to widzi i wpisuje tekst jeszcze raz, kawałek po kawałku.

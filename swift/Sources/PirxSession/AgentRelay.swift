@@ -442,7 +442,7 @@ public final class AgentRelay: @unchecked Sendable {
                     "app": ["type": "string", "description": "Name of a running app, such as \"Notes\"."],
                     "find": [
                         "type": "string",
-                        "description": "Only the lines with all of these words, and those around them.",
+                        "description": "Only the lines with all of these words, and those around them. Several things at once: \"price | delivery | in stock\".",
                     ],
                 ],
                 readOnly: true

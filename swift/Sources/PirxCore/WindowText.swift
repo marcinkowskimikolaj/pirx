@@ -438,13 +438,21 @@ public func rowAround(_ hit: Int, in lines: [String], before: Int, after: Int, l
     return max(lines.startIndex, hit - before)...min(lines.endIndex - 1, hit + after)
 }
 
-/// The lines with every word of `phrase`, each with the two before and after.
+/// What is looked for: the words of each phrase, with "|" between phrases.
+func phrases(_ find: String) -> [[Substring]] {
+    find.split(separator: "|").map { $0.split(whereSeparator: \.isWhitespace) }.filter { !$0.isEmpty }
+}
+
+/// Whether a line has every word of one of the phrases of `find`.
+public func says(_ line: String, _ find: String) -> Bool {
+    let line = plainBlanks(line)
+    return phrases(plainBlanks(find)).contains { $0.allSatisfy { line.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil } }
+}
+
+/// The lines with every word of a phrase of `phrase`, each with the two before and after.
 func lines(_ lines: [String], about phrase: String) -> [String] {
-    let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
-    let wanted = plainBlanks(phrase).split(whereSeparator: \.isWhitespace)
-    let hits = lines.indices.filter { index in
-        !wanted.isEmpty && wanted.allSatisfy { plainBlanks(lines[index]).range(of: $0, options: options) != nil }
-    }
+    let wanted = phrases(plainBlanks(phrase)).flatMap { $0 }
+    let hits = lines.indices.filter { says(lines[$0], phrase) }
     var out: [String] = []
     var next = 0
     for hit in hits {
@@ -487,6 +495,8 @@ public func agentListing(
         out.append(found.isEmpty
             ? "Nothing in this window says \u{201C}\(find.prefix(100))\u{201D}."
             : "Around \u{201C}\(find.prefix(100))\u{201D}:")
+        let missing = phrases(find).map { $0.joined(separator: " ") }.filter { phrase in !found.contains { says($0, phrase) } }
+        if !found.isEmpty, !missing.isEmpty { out.append("Not in this window: " + missing.map { "\u{201C}\($0)\u{201D}" }.joined(separator: ", ") + ".") }
         append(found, hint: "Look for something more exact to see them.", most: isWhole ? maxListing : maxFound)
         // A menu with half of its commands named so ("Okno") is no answer; what the window says comes first.
         let matches = menuCommands.filter { !lines([$0.shownName], about: find).isEmpty }, exact = matches.filter { !lines([$0.label], about: find).isEmpty }
