@@ -997,6 +997,9 @@ extension RealSession {
             if element.on == wanted { return AgentReply("It is \(value) already.") }
             step.tool = .click
             return await runStep(step, turn: turn, settings: settings, readsAfter: readsAfter)
+        // A list a page has drawn itself: nothing can be typed into it.
+        case "AXComboBox" where !AXActions.isTextField(element):
+            return await chooseInPage(value, from: call, turn: turn, settings: settings, readsAfter: readsAfter)
         case _ where fieldRoles.contains(element.role):
             // Under a film on the whole screen no keys can come here, but the page still takes a value.
             if case .fullScreen? = followWindow(pid: control.place.pid), directRefusal(control.place, turn: turn) == nil, !holdsCardNumber(value), !PirxCore.isDeniedTypedText(value),
@@ -1115,6 +1118,32 @@ extension RealSession {
         _ = await runStep(close, turn: turn, settings: settings, readsAfter: false)
         let names = options.prefix(40).map(\.label).joined(separator: ", ")
         return AgentReply("There is no option \u{201C}\(option)\u{201D}." + (names.isEmpty ? " The list did not open." : " There are: \(names)."), isError: true)
+    }
+
+    /// Open a list that is a part of the page, and click the option that shows then.
+    private func chooseInPage(_ option: String, from call: AgentCall, turn: ClaudeTurn, settings: AgentSettings, readsAfter: Bool) async -> AgentReply {
+        let memory = agentMemories.memory(of: call.session), list = call.id?.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")) ?? "", started = LiveClock.nowMs()
+        func same(_ label: String) -> Bool { plainBlanks(label).caseInsensitiveCompare(plainBlanks(option)) == .orderedSame }
+        let look = AgentCall(tool: .look, client: "", session: call.session)
+        _ = await lookAround(look, settings: settings)
+        // What says so already is no option of this list.
+        let before = Set(memory.shownIds { same($0.label) })
+        var open = call
+        open.tool = .click
+        let opened = await runStep(open, turn: turn, settings: settings, readsAfter: false)
+        guard !opened.isError else { return opened }
+        while LiveClock.nowMs() - started < 3000, !turn.ended {
+            guard case let window = await lookAround(look, settings: settings), !window.isError else { break }
+            let found = memory.shownIds { same($0.label) }.filter { $0 != list && !before.contains($0) }
+            if let id = found.last {
+                var pick = call
+                (pick.tool, pick.id, pick.value) = (.click, id, nil)
+                return await runStep(pick, turn: turn, settings: settings, readsAfter: readsAfter)
+            }
+            try? await Task.sleep(for: .milliseconds(120))
+        }
+        let window = await lookAround(look, settings: settings)
+        return AgentReply("The list has no option that says exactly \u{201C}\(option)\u{201D}. It is open now: click one by its id.\n" + (window.isError ? "" : turn.news(in: window.text)), isError: true)
     }
 
     /// As with the keyboard alone: open the list, type the name, Return. For
@@ -1323,7 +1352,7 @@ extension PlannedAction {
     /// Whether something in the window should be different after it. The cursor, a copy and a selection do not show in its text.
     var shouldShow: Bool {
         switch self {
-        case .click(let element, _, _): !fieldRoles.contains(element.role)
+        case .click(let element, _, _): !AXActions.isTextField(element)
         case .clickPoint, .scroll, .type: true
         case .press(let combo): ["return", "enter", "space", "escape", "delete"].contains(combo.key) || combo.modifiers.contains("command") && !["a", "c"].contains(combo.key) && combo.key.count == 1
         default: false

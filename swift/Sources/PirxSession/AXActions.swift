@@ -250,6 +250,18 @@ public enum AXActions {
         return beforeSelected == text && afterSelected?.isEmpty == true
     }
 
+    /// Whether anything can be typed into this combo box. A page also calls a list so that it has drawn itself; Chrome and
+    /// Safari say of the other kind what can be edited in it. Firefox does not tell, so there it counts as a field.
+    static func takesText(_ field: AXRef) -> Bool {
+        var pid: pid_t = 0
+        guard isInWebPage(field.element), AXUIElementGetPid(field.element, &pid) == .success,
+            NSRunningApplication(processIdentifier: pid)?.bundleIdentifier?.hasPrefix("org.mozilla.") != true else { return true }
+        return read(field.element, "AXEditableAncestor") != nil
+    }
+
+    /// A field for text, and no list that is only called one.
+    static func isTextField(_ element: Element) -> Bool { fieldRoles.contains(element.role) && (element.role != "AXComboBox" || element.ref.map(takesText) ?? true) }
+
     /// All of a plain field of a page at once, without the focus. Not in an editor, which never hears of it. Nil: it was not
     /// taken; false: it was, but the page does not say so. Chrome describes nothing new of a page that is hidden.
     static func setWhole(_ value: String, in field: Element) -> Bool? {

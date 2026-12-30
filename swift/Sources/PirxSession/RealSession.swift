@@ -3851,7 +3851,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 guard request.plan.indices.contains(request.planIndex + 1), case .press(let next) = request.plan[request.planIndex + 1] else { return false }
                 return ["cmd+a", "cmd+down"].contains(next.keys)
             }
-            if behindApp != nil || placesCursor, liveAX, fieldRoles.contains(element.role), AXActions.focus(element, pid: behindApp?.pid ?? pid_t(pid)) {
+            if behindApp != nil || placesCursor, liveAX, AXActions.isTextField(element), AXActions.focus(element, pid: behindApp?.pid ?? pid_t(pid)) {
                 return LivePostResult(ok: true, message: "clicked")
             }
             if liveAX || elementPresser != nil {
