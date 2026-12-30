@@ -19,6 +19,8 @@ Od teraz wystarczy sama nazwa: `raport`. Wielkość liter i polskie znaki nie ma
 2. Zrób zadanie raz, jak zwykle. W rogu ekranu pasek pokazuje, co Pirx właśnie zapamiętał.
 3. Kliknij **Gotowe** i nadaj nazwę.
 
+![Pasek w rogu ekranu: Patrzę. Zrób to raz. 3. wpisz „Nowak” w „Klient”](../obrazy/nauka.png)
+
 Jeśli w nazwie użyjesz czegoś, co wpisałeś, to miejsce stanie się luką. Po pokazaniu faktury dla Nowaka napisz `Faktura Nowak`, a potem wystarczy `Faktura Żak`. Tak samo z plikiem: `Dodaj raport styczeń`, potem `Dodaj raport luty`.
 
 Reszta zostaje taka jak w pokazie, także kwota i data. Żeby się zmieniały, dodaj je do nazwy: `Faktura Nowak 1200`.
@@ -68,7 +70,7 @@ Po angielsku działa to samo: `Every day at 8 summarise my mail`, `On workdays a
 
 Porę dodasz też do zapisanego polecenia: **Ustaw porę**, potem **Codziennie**, **W dni robocze**, **Co tydzień** albo **Co godzinę**. **Usuń porę** ją wyłącza.
 
-![Zapisane polecenia w Konfiguracji: jedno bez pory, jedno w każdy poniedziałek o 9 i jedno z lukami](../obrazy/polecenia.png)
+![Zapisane polecenia w Konfiguracji: jedno bez pory, jedno w każdy poniedziałek o 9, jedno z lukami i jedno dla każdego nowego PDF-a](../obrazy/polecenia.png)
 
 - Polecenie o porze pracuje w tle i nie przerywa Ci pisania. Gdy Pirx akurat coś robi, zacznie po skończeniu.
 - O krok nie do cofnięcia zapyta jak zawsze i poczeka na Ciebie.

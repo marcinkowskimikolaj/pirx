@@ -19,6 +19,8 @@ From then on the name is enough: `report`. Capital letters do not matter.
 2. Do the task once, as usual. A strip in the corner of the screen shows what Pirx has just noted.
 3. Click **Done** and give it a name.
 
+![The strip in the corner: I'm watching. Do it once. 3. type “Nowak” into “Client”](../obrazy/nauka.en.png)
+
 If the name has something in it that you typed, that place becomes a gap. After showing an invoice for Nowak, write `Invoice Nowak`; then `Invoice Smith` is enough. The same goes for a file: `Add report January`, then `Add report February`.
 
 Everything else stays as you showed it, the amount and the date included. To have them change, put them into the name: `Invoice Nowak 1200`.
@@ -68,7 +70,7 @@ Or click **Set a time** next to a request under Settings › **Requests**, then 
 
 Pirx has to be running. Start › **Opens at login** helps with that.
 
-![Saved requests in Settings: one without a time, one every Monday at 9, and one with gaps](../obrazy/polecenia.en.png)
+![Saved requests in Settings: one without a time, one every Monday at 9, one with gaps, and one for every new PDF](../obrazy/polecenia.en.png)
 
 A request with a time works in the background and does not interrupt your typing. If the Mac was asleep, it runs up to two hours late. If a request for one time is later than that, Pirx tells you and asks whether to do it now. It asks before sending, deleting and buying as always, and waits for you.
 
