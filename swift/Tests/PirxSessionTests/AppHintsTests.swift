@@ -86,3 +86,11 @@ func appOfARequest(text: String, app: String?) {
     let found = RealSession.appNamed(in: text, of: ["Finder", "Notatki", "Safari", "Google Chrome"])
     if app == nil, text.contains("przenieś") { #expect(found != "Finder") } else { #expect(found == app) }
 }
+
+@Suite struct FileSearchLibraryTests {
+    @Test("Music's own library is left alone, the person's recordings are not", arguments: [("Music/Music", true), ("Music/iTunes", true), ("Movies/TV", true), ("Music/Nagrania", false), ("Documents/Music", false)])
+    func library(path: String, isOne: Bool) {
+        let home = URL(fileURLWithPath: "/Users/a")
+        #expect(FileSearch.isLibrary(home.appendingPathComponent(path), home: home) == isOne)
+    }
+}

@@ -195,3 +195,18 @@ extension RealSession {
         return nil
     }
 }
+
+extension Recipes {
+    /// A way nobody has shown: Pirx writes `lines` into a text file in TextEdit and saves it. For someone who has no model yet.
+    public func keepDemo(_ request: String, file: String, lines: [String]) {
+        func step(_ tool: AgentCall.Tool, _ fill: (inout AgentCall) -> Void) -> AgentCall {
+            var call = AgentCall(tool: tool, client: "")
+            fill(&call)
+            return call
+        }
+        let app = "com.apple.TextEdit"
+        keep(Recipe(request: request, start: nil, steps: [.init(call: step(.open) { ($0.app, $0.file) = ("TextEdit", file) })] + lines.map { line in
+            .init(call: step(.type) { ($0.text, $0.at) = ("\n" + line, "end") }, role: "AXTextArea", label: "", app: app, isOnly: true)
+        } + [.init(call: step(.press) { $0.keys = "cmd+s" }, app: app, showsNothing: true)]))
+    }
+}

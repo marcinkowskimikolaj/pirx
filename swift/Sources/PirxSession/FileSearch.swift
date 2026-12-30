@@ -54,7 +54,7 @@ enum FileSearch {
                     guard (try? files.contentsOfDirectory(atPath: folder.path)) != nil, let all = files.enumerator(at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { continue }
                     for case let file as URL in all {
                         if Date() > deadline { return finish() }
-                        if ["node_modules", "DerivedData", "build"].contains(file.lastPathComponent) { all.skipDescendants(); continue }
+                        if ["node_modules", "DerivedData", "build"].contains(file.lastPathComponent) || isLibrary(file, home: home) { all.skipDescendants(); continue }
                         if matches(file.lastPathComponent, name), result.withLock({ $0.found.append(file.path); return $0.found.count > 500 }) { return finish() }
                     }
                     result.withLock { $0.left.removeAll { $0 == folder.lastPathComponent } }
@@ -62,6 +62,11 @@ enum FileSearch {
                 finish()
             }
         }
+    }
+
+    /// What Music and TV keep for themselves: macOS asks the person about it, and a search for a file is no reason to.
+    static func isLibrary(_ folder: URL, home: URL) -> Bool {
+        ["Music/Music", "Music/iTunes", "Movies/TV"].contains { home.appendingPathComponent($0).path.caseInsensitiveCompare(folder.path) == .orderedSame }
     }
 
     /// What programs keep for themselves is of no use here.

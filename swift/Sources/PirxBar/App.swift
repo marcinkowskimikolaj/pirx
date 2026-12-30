@@ -161,6 +161,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             ActionLog.shared.clear()
             self?.history = []
         }
+        settings.model.showDemo = { [weak self] in
+            guard let self, snapshot.request == nil || snapshot.response != nil else { return nil }
+            // Znanych dróg nie robi model na tym Macu.
+            if prefs.brain == .here { return L("Pokaz działa z każdym mózgiem oprócz modelu Pirxa.") }
+            do { try Demo.prepare() } catch { return L("Nie mogę zapisać próbnego pliku w Dokumentach.") }
+            NSApp.hide(nil)
+            start(Demo.request)
+            staysOpen = true
+            return nil
+        }
         settings.model.tryIt = { [weak self] text in
             guard let self else { return }
             // „To okno” ma być oknem pod Konfiguracją, a nie nią samą.
@@ -280,7 +290,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if ![.ask, .always].contains(real.liveSettings.policy) { real.setActingPolicy(.ask) }
         marks.changed = { [weak self] in self.map { $0.panel.avoiding = $0.marks.places } }
         real.markShown = { [weak self] frame, note, ref in Task { @MainActor in self?.marks.show(frame, note, following: ref) } }
-        real.savedForm = { Prefs().form(of: $0) }
+        real.savedForm = { $0 == Demo.request ? SavedForm(template: $0) : Prefs().form(of: $0) }
         real.requestMade = { name, text in
             Task { @MainActor in
                 Prefs().saved.append(SavedRequest(name: name, text: text))
@@ -387,6 +397,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func start(_ text: String, about picture: Data? = nil, isDue: Bool = false, isHelp: Bool = false) {
+        // Też wpisane albo o ustawionej porze, nie tylko z przycisku.
+        let isDemo = foldedWords(text) == foldedWords(Demo.request) && (try? Demo.prepare()) != nil, text = isDemo ? Demo.request : text
         // Pożyczony mózg miał zgodę tylko na tamto zadanie.
         if !isHelp { returnToOwnBrain() }
         // An offer is about the task before.

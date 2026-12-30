@@ -60,6 +60,8 @@ final class SettingsModel: ObservableObject {
     let permissions = Permissions()
     var setPolicy: (ActingPolicy) -> Void = { _ in }
     /// Otwiera pole, z gotowym tekstem albo puste.
+    /// Pokaz na próbnym pliku; zwraca, co stanęło na drodze.
+    var showDemo: () -> String? = { nil }
     var tryIt: (String) -> Void = { _ in }
     /// Usuwa dziennik kroków i polecenia pod strzałką w górę.
     var clearHistory: () -> Void = {}

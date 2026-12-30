@@ -31,6 +31,7 @@ struct InfoPage: View {
         Card(L("Pierwsze uruchomienie"), L("Przeprowadza przez dostęp, model, głos i zgody. Twoje ustawienia zostają")) {
             Row(name: L("Przejdź je jeszcze raz"), isFirst: true) { Button(L("Zacznij")) { (model.setupStep, model.isSettingUp) = (.access, true) }.buttonStyle(.pirx) }
         }
+        DemoCard(model: model)
         Card(L("Usuwanie"), L("Aplikacja, dane, hasła z Kont i zgody macOS")) {
             Row(name: L("Usuń Pirxa z tego Maca"), detail: problem ?? L("Najpierw pokaże, co przepadnie, i zapyta"), isFirst: true) {
                 Button(L("Usuń…")) { Task { problem = await Uninstall.ask(accounts: Vault.shared.accounts.count) } }.buttonStyle(.pirx)

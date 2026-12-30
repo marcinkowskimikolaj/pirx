@@ -775,5 +775,17 @@
  "Nowy plik w folderze": "New file in a folder",
  "Pokaż numery": "Show numbers",
  "Ta aplikacja nie mówi, gdzie ma przyciski. Poproś o kliknięcie słowami.": "This app doesn't say where its buttons are. Ask for the click in words.",
- "Nie ma już numeru {}. Powiedz „pokaż numery” jeszcze raz.": "There is no number {} any more. Say “show numbers” again."
+ "Nie ma już numeru {}. Powiedz „pokaż numery” jeszcze raz.": "There is no number {} any more. Say “show numbers” again.",
+ "Pokaż mi, jak pracujesz": "Show me how you work",
+ "Pirx, próbny plik.txt": "Pirx, trial file.txt",
+ "To próbny plik. Możesz go usunąć.": "This is a trial file. You can delete it.",
+ "1. Pirx otworzył ten plik w TextEdit.": "1. Pirx has opened this file in TextEdit.",
+ "2. Dopisał te wiersze, a Twoja mysz stoi w miejscu.": "2. It added these lines, and your mouse has not moved.",
+ "3. Teraz go zapisze. Żaden model nie brał w tym udziału.": "3. Now it will save the file. No model took part in this.",
+ "Nie mogę zapisać próbnego pliku w Dokumentach.": "I can't save the trial file in Documents.",
+ "Pokaz działa z każdym mózgiem oprócz modelu Pirxa.": "The demo works with every brain but Pirx's own model.",
+ "Zobacz, jak pracuje": "See how it works",
+ "Pokaz na próbnym pliku": "A demo on a trial file",
+ "Bez konta i modelu. Otworzy TextEdit, dopisze trzy wiersze i zapisze": "No account, no model. It opens TextEdit, adds three lines and saves",
+ "Pokaż pracę": "Show me"
 }

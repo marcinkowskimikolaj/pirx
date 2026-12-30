@@ -108,6 +108,9 @@ final class AgentMemory: @unchecked Sendable {
         set { withLock { givesTextIds = newValue } }
     }
 
+    /// The ids of what the last look showed.
+    func shownIds(where isIt: (Element) -> Bool) -> [String] { withLock { controls.filter { $0.value.look == look && isIt($0.value.element) }.map(\.key).sorted() } }
+
     func control(_ id: String) -> Control? {
         withLock {
             guard var known = controls[id] else { return nil }

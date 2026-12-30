@@ -202,6 +202,9 @@ final class ClaudeTurn: @unchecked Sendable {
     /// A step has changed something; `false`: the result was looked at.
     func noteActed(_ hasActed: Bool = true) { lock.withLock { (acted, unread) = (acted + (hasActed ? 1 : 0), hasActed) } }
     /// After long work nobody has looked at how it ended. Said once.
+    /// Many steps of one call are less to check than as many calls.
+    func countAsOne(of steps: Int) { lock.withLock { acted = max(1, acted - steps + max(1, steps / 5)) } }
+
     func endsUnread() -> Int? {
         lock.withLock {
             defer { unread = false }
@@ -856,6 +859,8 @@ extension RealSession {
                 case .failure(let problem): (step.tool, step.text) = (.stop, problem.text)
                 }
             }
+            // "e7" and "7" in one step, and e7 is the 8: nobody can tell which is meant, and the wrong one would be done.
+            if let id = step.id, let name = step.name, !name.isEmpty, let mixUp = mixUp(id, name, session: call.session) { (step.tool, step.text) = (.stop, mixUp) }
             // Finding it can take a moment, in which the person may have added something.
             if turn.additions != additions { (step.tool, step.text) = (.stop, ClaudeTurn.addedMeanwhile.text) }
             switch step.tool {
@@ -887,6 +892,8 @@ extension RealSession {
             }
             if isLast { told.append(reply.text) }
         }
+        // Seen as one piece of work, and what came of it is told below.
+        turn.countAsOne(of: steps.count)
         // What was waited for is what the next step is about: told now, it saves the model a look.
         if let last = steps.last?.tool, [.wait, .chooseFile].contains(last), !turn.ended {
             let window = await lookAround(AgentCall(tool: .look, client: "", session: call.session), settings: settings)
@@ -935,6 +942,14 @@ extension RealSession {
     private func pictureSays(_ text: String, in place: AgentMemory.Place) async -> Bool {
         guard let words = await pictureText(pid: place.pid, app: place.app, memory: AgentMemory()) else { return false }
         return plainBlanks(words).range(of: plainBlanks(text), options: [.caseInsensitive, .diacriticInsensitive]) != nil
+    }
+
+    /// What is wrong when a step names one control and gives the id of another that is there too.
+    private func mixUp(_ id: String, _ name: String, session: String?) -> String? {
+        let memory = agentMemories.memory(of: session), id = id.trimmingCharacters(in: CharacterSet(charactersIn: "[] "))
+        func same(_ label: String) -> Bool { plainBlanks(label).caseInsensitiveCompare(plainBlanks(name)) == .orderedSame }
+        guard let meant = memory.control(id)?.element, !same(meant.label), let other = memory.shownIds(where: { same($0.label) }).first else { return nil }
+        return "\(id) is \u{201C}\(meant.label.prefix(60))\u{201D}, and \u{201C}\(name.prefix(60))\u{201D} is \(other). Say again which one you mean."
     }
 
     /// The one control with that name, once it shows. All the checks of a step

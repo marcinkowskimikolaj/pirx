@@ -167,6 +167,7 @@ struct SetupView: View {
             if !model.accessibility {
                 Text(L("Otworzą się Ustawienia systemowe. Włącz przełącznik przy Pirxie i wróć tutaj: ten krok zaznaczy się sam.")).font(Look.sans(12)).foregroundStyle(Look.muted).fixedSize(horizontal: false, vertical: true)
             }
+            if model.accessibility { DemoCard(model: model) }
         case .brain: BrainPage(model: model, isEmbedded: true)
         case .voice: VoicePage(model: model, store: .shared, isEmbedded: true)
         case .consent: consent
@@ -216,6 +217,20 @@ struct SetupView: View {
             Card(L("Dobrze wiedzieć")) {
                 Row(name: L("Zatrzymanie"), detail: L("Zatrzymuje w każdej chwili. Gdy Pirx pracuje w tle, naciśnij dwa razy"), isFirst: true) { Keys(text: "Esc") }
                 Row(name: L("Dopowiedzenie"), detail: L("W trakcie pracy zmienia albo uzupełnia polecenie")) { Keys(text: model.prefs.key.name) }
+            }
+        }
+    }
+}
+
+/// Zobaczyć pracę można, zanim się cokolwiek podłączy.
+struct DemoCard: View {
+    @ObservedObject var model: SettingsModel
+    @State private var problem: String?
+
+    var body: some View {
+        Card(L("Zobacz, jak pracuje")) {
+            Row(name: L("Pokaz na próbnym pliku"), detail: problem ?? L("Bez konta i modelu. Otworzy TextEdit, dopisze trzy wiersze i zapisze"), isFirst: true) {
+                Button(L("Pokaż pracę")) { problem = model.showDemo() }.buttonStyle(.pirx)
             }
         }
     }
