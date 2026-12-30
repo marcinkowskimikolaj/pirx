@@ -68,7 +68,7 @@ extension RealSession {
             return nil
         }
         let start = withLock { stepStart }
-        let isOurs = Self.isOurs(stepMs: start?.pid == pid ? start?.ms : nil, pressedMs: lastPress(in: pid))
+        let isOurs = Self.isOurs(stepMs: start?.pid == pid ? start?.ms : nil, pressedMs: lastPress(in: pid)) && !SharedApp.isWithAnother(pid)
         guard AXActions.exists(work.ref) else {
             // Answered: the work goes on in the window it lay over.
             if let under = work.under, AXActions.exists(under) {

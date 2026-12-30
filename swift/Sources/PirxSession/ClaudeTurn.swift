@@ -656,6 +656,15 @@ extension RealSession {
     }
 
     private func answerStep(_ call: AgentCall, token: String, isInternal: Bool) async -> AgentReply {
+        guard liveScreenIsReal, call.session == token, [.click, .type, .press, .scroll, .drag, .open, .set, .select, .steps, .chooseFile, .saved, .signIn, .done].contains(call.tool), let pid = appToTake(for: call) else {
+            return await answerInTurn(call, token: token, isInternal: isInternal)
+        }
+        await takeApp(pid)
+        defer { sharedApp.leave() }
+        return await answerInTurn(call, token: token, isInternal: isInternal)
+    }
+
+    private func answerInTurn(_ call: AgentCall, token: String, isInternal: Bool) async -> AgentReply {
         guard call.session == token else { return ClaudeTurn.notAllowed }
         let settings = AgentSettings(
             isOn: true, access: .act, asksForEachApp: false, takesPictures: true
@@ -804,7 +813,9 @@ extension RealSession {
             var call = call
             if call.tool == .open, call.url != nil {
                 let additions = turn.additions
+                sharedApp.pause()
                 await SitePace.shared.wait(for: call.url)
+                await goOnInApp()
                 guard turn.additions == additions else { return ClaudeTurn.addedMeanwhile }
                 // The next page belongs where the work is, not in whatever browser macOS opens links with.
                 if call.app == nil, withLock({ openedWindow }) != nil, let place = agentMemories.memory(of: call.session).place, PirxCore.isBrowserApp(place.app) { call.app = place.app }
@@ -904,7 +915,9 @@ extension RealSession {
                 reply = await answerStep(step, token: call.session ?? "", isInternal: turn.followsRecipe)
             case .wait:
                 await returnFocus()
+                sharedApp.pause()
                 reply = await waitForText(step, turn: turn)
+                await goOnInApp()
                 if !reply.isError { noteForRecipe(step, on: nil, turn: turn) }
             default: reply = AgentReply("Unknown step.", isError: true)
             }

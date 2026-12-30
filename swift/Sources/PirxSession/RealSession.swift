@@ -693,7 +693,20 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
 
     /// Asks the person about a tool of an add-on; without it the answer is no.
     /// `.showOnly` is a no.
-    public var askConsent: (@Sendable (ToolUse) async -> PermissionAnswer)?
+    public var askConsent: (@Sendable (ToolUse) async -> PermissionAnswer)? {
+        get {
+            guard let consentAsker else { return nil }
+            return { [self] tool in
+                sharedApp.pause()
+                let answer = await consentAsker(tool)
+                await goOnInApp()
+                return answer
+            }
+        }
+        set { consentAsker = newValue }
+    }
+    private var consentAsker: (@Sendable (ToolUse) async -> PermissionAnswer)?
+    let sharedApp = SharedApp()
     public var allowedTools = AllowedTools()
 
     func dropBrain() {
@@ -2462,6 +2475,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 send(.confirmDetails(liveConfirmationDetails(
                     first, appName: target.appName, showsText: showsTypedText(active, app: target.appName, pid: target.pid)
                 )))
+                sharedApp.pause()
                 send(.confirmRequest)
                 return
             }
@@ -3269,6 +3283,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 scheduleConfirmationTimeout(active)
                 send(.confirmDetails(details))
                 send(.statusText("Confirm: \(details.summary)"))
+                sharedApp.pause()
                 send(.confirmRequest)
                 return .waitingConfirmation
             }
@@ -3759,6 +3774,10 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     private func performLiveAction(
         _ action: PlannedAction, active: ActiveRequest, generation: Int
     ) async -> LivePostResult {
+        // After a question to the person it is taken again here.
+        let shared = liveScreenIsReal ? behindApp?.pid ?? agentMemories.memory(of: brainToken).place?.pid : nil
+        if let shared { await takeApp(shared) }
+        defer { if shared != nil { sharedApp.leave() } }
         let poster = liveInput().poster as? CGEventPoster
         if let behind = behindApp { poster?.aim(at: behind.pid) }
         switch action {
