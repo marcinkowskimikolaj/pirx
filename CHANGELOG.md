@@ -34,7 +34,7 @@
 - **Pierwsza strona sesji nie czeka już, aż przeglądarka opisze stronę od nowa.**
 - **To samo na wielu stronach w jednym wywołaniu.** `steps` umie teraz otwierać strony i wybierać plik, a `scroll` przewija długą listę, aż pojawi się szukany tekst.
 - **Prośba strony o powiadomienia albo lokalizację nie zasłania jej Pirxowi.** Pracuje dalej, a odpowiedź zostawia Tobie.
-- **Kilka rzeczy w jednym spojrzeniu:** `look` z `find: "cena | dostawa"` szuka obu i mówi, czego nie ma.
+- **Kilka rzeczy w jednym spojrzeniu:** `look` z `find: "cena | dostawa"` szuka obu i mówi, czego nie ma. Słowa z paska adresu i kart podaje osobno, bo to nie treść strony.
 - **Nagłówek „Ile zapłacisz” to nie płatność**, więc Pirx o niego nie pyta.
 - **Okno o cookies nie zjada kliknięć po cichu.** Gdy leży na tekście, który ma być kliknięty, Pirx mówi, co zasłania i co z tym zrobić. Listy złożone ze zwykłych tekstów wybiera teraz jednym krokiem.
 - **Dwie sesje naraz w jednej przeglądarce** czekają na siebie przy każdym kroku, więc litery jednej nie trafiają na stronę drugiej.

@@ -34,7 +34,7 @@
 - **The first page of a session no longer waits for the browser to describe it anew.**
 - **The same on many pages in one call.** `steps` can now open pages and choose a file, and `scroll` goes down a long list until the text you want shows.
 - **A site that asks for notifications or your location no longer hides its page from Pirx.** It works on and leaves the answer to you.
-- **Several things in one look:** `look` with `find: "price | delivery"` looks for both and says which is not there.
+- **Several things in one look:** `look` with `find: "price | delivery"` looks for both and says which is not there. Words of the address and the tabs are given apart, because the page does not say them.
 - **A heading such as "How to pay" is no payment**, so Pirx does not ask about it.
 - **A question about cookies no longer swallows clicks in silence.** When it lies over a text that is to be clicked, Pirx says what is in the way. Lists made of plain texts are now chosen from in one step.
 - **Two sessions at once in one browser** wait for each other at every step, so the letters of one never land in the page of the other.

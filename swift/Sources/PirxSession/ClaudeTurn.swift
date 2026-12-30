@@ -527,7 +527,7 @@ extension RealSession {
         agentMemories.memory(of: call.session).namesTexts = true
         var reply = await answer(call, settings: settings)
         // Not in the text of the window, but perhaps to be seen in it.
-        if !reply.isError, let find = call.find, reply.text.contains("Nothing in this window says"), let place = agentMemories.memory(of: call.session).place,
+        if !reply.isError, let find = call.find, NOTHING_SAYS.contains(where: reply.text.contains), let place = agentMemories.memory(of: call.session).place,
             let words = await pictureText(pid: place.pid, app: place.app, memory: agentMemories.memory(of: call.session)) {
             let hits = words.split(separator: "\n").dropFirst().filter { says(String($0), find) }
             if !hits.isEmpty { reply.text += "\nBut its picture does (click by id):\n" + hits.joined(separator: "\n") }
@@ -856,7 +856,7 @@ extension RealSession {
             guard !window.isError else { return window }
             look.find = text
             let found = await lookAround(look, settings: settings)
-            if !found.isError, !found.text.contains("Nothing in this window says") { return AgentReply("Scrolled \(rounds) times.\n" + found.text) }
+            if !found.isError, !NOTHING_SAYS.contains(where: found.text.contains) { return AgentReply("Scrolled \(rounds) times.\n" + found.text) }
             // The end of a list that loads more shows nothing new for a moment.
             still = window.text == last ? still + 1 : 0
             last = window.text

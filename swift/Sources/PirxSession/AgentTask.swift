@@ -191,6 +191,8 @@ private let promptNotice = """
 
 /// The id of a text of a window, as against one found in its picture.
 let PAGE_TEXT = "text"
+/// How a look answers that has found nothing.
+let NOTHING_SAYS = ["Nothing in this window says", "Nothing in this page says"]
 let NOTHING_CHANGED = "Nothing on the screen changed."
 
 let PICTURE_WORDS = "Words in the picture of the window"
@@ -214,7 +216,7 @@ extension RealSession {
         case .look:
             let reply = await look(at: call.app, find: call.find, all: call.all == true, memory: memory)
             // It can be in a part of a list that is scrolled away.
-            guard call.find != nil, call.all != true, reply.text.contains("Nothing in this window says") else { return reply }
+            guard call.find != nil, call.all != true, NOTHING_SAYS.contains(where: reply.text.contains) else { return reply }
             return await look(at: call.app, find: call.find, all: true, memory: memory)
         case .screenshot:
             guard settings.takesPictures else {

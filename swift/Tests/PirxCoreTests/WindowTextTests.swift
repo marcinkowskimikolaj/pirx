@@ -28,6 +28,11 @@ func pageOnly() {
     let listing = agentListing(app: "Safari", window: "Sklep", reading: reading)
     #expect(!listing.contains("Wstecz") && listing.contains("Adres") && listing.contains("Kup") && listing.contains("Content ("))
     #expect(agentListing(app: "Safari", window: "Sklep", reading: reading, find: "Zakładka").contains("Zakładka\u{201D}"))
+    // What only the browser says is no answer of the page.
+    let bar = agentListing(app: "Safari", window: "Sklep", reading: reading, find: "Zakładka")
+    #expect(bar.contains("Nothing in this page says") && bar.contains("In the browser around the page:"))
+    let both = agentListing(app: "Safari", window: "Sklep", reading: reading, find: "120 | Adres | rower")
+    #expect(both.contains("120 zł") && both.contains("Not in the text of this page: \u{201C}Adres\u{201D}, \u{201C}rower\u{201D}.") && both.contains("Adres\u{201D}\n") == false && both.hasSuffix("text field \u{201C}Adres\u{201D}"))
 }
 
 @Suite struct LinkTargetTests {

@@ -244,7 +244,7 @@ public final class AgentRelay: @unchecked Sendable {
         let extra: [[String: Any]] = [
             [
                 "name": "wait", "title": "Wait for a text",
-                "description": "Wait until the window says `text`, or no longer does; up to 50 seconds a call. Without `text`: for the answer to a step that said it still waits.",
+                "description": "Wait until the window says `text`, or no longer does; up to 50 seconds a call. Without `text`: for the answer to a step that said it still waits. With `seconds` alone: a pause, up to 10.",
                 "inputSchema": ["type": "object", "properties": [
                     "text": ["type": "string"], "value": ["type": "string", "enum": ["gone"], "description": "Wait until the text is gone."],
                     "seconds": ["type": "integer", "minimum": 1, "maximum": 50],
@@ -650,7 +650,12 @@ public final class AgentRelay: @unchecked Sendable {
             return call.tool == .wait && call.text == nil ? answer
                 : AgentReply("Not done yet, because the step before it has only now ended. Its answer:\n\(answer.text)\n\nCall this again if it still fits.", isError: true)
         }
-        if call.tool == .wait, call.text == nil { return AgentReply("Nothing waits for the person. Give the `text` to wait for.", isError: true) }
+        if call.tool == .wait, call.text == nil {
+            guard let seconds = call.amount else { return AgentReply("Nothing waits for the person. Give the `text` to wait for.", isError: true) }
+            // A pause and nothing more.
+            Thread.sleep(forTimeInterval: Double(min(max(seconds, 1), 10)))
+            return AgentReply("\(min(max(seconds, 1), 10)) seconds have passed. `look` what is there now; with a `text` to wait for, you hear of it at once.")
+        }
         let step = PendingStep(connection)
         Thread.detachNewThread { step.end(with: connection.send(call, to: host)) }
         guard step.waitUntil(deadline) || connection.isCancelled else {

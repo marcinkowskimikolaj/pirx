@@ -31,12 +31,12 @@ public struct WindowReading: Sendable {
     public var aroundPage: Set<Int> = []
 
     /// The page alone, with its address: a browser has more buttons and bookmarks than most pages have to say.
-    func pageOnly() -> WindowReading {
+    func pageOnly(withAddress: Bool = true) -> WindowReading {
         guard !aroundPage.isEmpty else { return self }
         var kept = WindowReading(items: [], isPartial: isPartial)
         for (index, item) in items.enumerated() {
             if rowStarts.contains(index) { kept.rowStarts.insert(kept.items.count) }
-            if !aroundPage.contains(index) { kept.items.append(item) } else if case .control(let element, _) = item, fieldRoles.contains(element.role) { kept.items.append(item) }
+            if !aroundPage.contains(index) { kept.items.append(item) } else if withAddress, case .control(let element, _) = item, fieldRoles.contains(element.role) { kept.items.append(item) }
         }
         return kept
     }
@@ -491,13 +491,20 @@ public func agentListing(
     let all = listingLines(reading.items, frame: frame, id: id, textId: textId, rowStarts: reading.rowStarts)
     let partial = "The window has more than Pirx read. Scroll or open a part of it to see the rest."
     if let find = find?.trimmingCharacters(in: .whitespacesAndNewlines), !find.isEmpty {
-        let found = lines(all, about: find)
+        // The words of an address or of a tab are no answer of the page: they come last, and are called so.
+        let page = reading.aroundPage.isEmpty ? nil : reading.pageOnly(withAddress: false), place = page == nil ? "window" : "page"
+        let found = lines(page.map { listingLines($0.items, frame: frame, id: id, textId: textId, rowStarts: $0.rowStarts) } ?? all, about: find)
         out.append(found.isEmpty
-            ? "Nothing in this window says \u{201C}\(find.prefix(100))\u{201D}."
+            ? "Nothing in this \(place) says \u{201C}\(find.prefix(100))\u{201D}."
             : "Around \u{201C}\(find.prefix(100))\u{201D}:")
         let missing = phrases(find).map { $0.joined(separator: " ") }.filter { phrase in !found.contains { says($0, phrase) } }
-        if !found.isEmpty, !missing.isEmpty { out.append("Not in the text of this window: " + missing.map { "\u{201C}\($0)\u{201D}" }.joined(separator: ", ") + ".") }
+        if !found.isEmpty, !missing.isEmpty { out.append("Not in the text of this \(place): " + missing.map { "\u{201C}\($0)\u{201D}" }.joined(separator: ", ") + ".") }
         append(found, hint: "Look for something more exact to see them.", most: isWhole ? maxListing : maxFound)
+        let around = page == nil ? [] : all.filter { line in missing.contains { says(line, $0) } }
+        if !around.isEmpty {
+            out.append("In the browser around the page:")
+            append(around.prefix(8).map { inBrief($0, about: phrases(find).flatMap { $0 }) }, hint: "")
+        }
         // A menu with half of its commands named so ("Okno") is no answer; what the window says comes first.
         let matches = menuCommands.filter { !lines([$0.shownName], about: find).isEmpty }, exact = matches.filter { !lines([$0.label], about: find).isEmpty }
         let commands = Array((exact.isEmpty ? matches : exact).prefix(found.isEmpty ? 20 : 8))
