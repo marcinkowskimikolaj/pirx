@@ -22,6 +22,8 @@ public struct AgentCall: Codable, Sendable, Equatable {
         case begin, done, handOver = "hand_over"
         /// A file for the window in which an app asks for one.
         case chooseFile = "choose_file"
+        /// A request the person has saved, done the way it is known.
+        case saved
         /// The accounts of the vault, and the mailbox of the agent.
         case accounts, signIn = "sign_in", newAccount = "new_account", confirm, mail
     }

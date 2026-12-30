@@ -215,3 +215,25 @@ extension FileSearch {
         return found.count == 1 ? found[0] : nil
     }
 }
+
+extension RealSession {
+    /// For a session: a request of the person by its name. A known way is done here, step by step through the same questions.
+    func doSaved(_ said: String, turn: ClaudeTurn, settings: AgentSettings) async -> AgentReply {
+        let names = savedNames?() ?? [], said = said.trimmingCharacters(in: .whitespacesAndNewlines)
+        let list = names.isEmpty ? "The person has saved no requests yet." : "Saved requests, with what is to be filled in: " + names.joined(separator: "; ") + "."
+        guard !said.isEmpty else { return AgentReply(list) }
+        if let left = savedMissing?(said), !left.isEmpty { return AgentReply("Not done: say \(left.joined(separator: ", ")) as well, after the name and with commas between.", isError: true) }
+        guard let text = savedText?(said), let form = savedForm?(text) else { return AgentReply("There is no such request. " + list, isError: true) }
+        guard let recipe = recipes.recipe(for: form.template)?.filled(with: form.values) else {
+            return AgentReply("Pirx does not know the steps of it yet. Do it yourself; this is what the person wrote: \(Gaps.fill(form.template, with: form.values))")
+        }
+        let recorded = turn.isRecording
+        let done = await replay(recipe, turn: turn, settings: settings)
+        // The steps are the person's already; the session keeps its own.
+        if !recorded { turn.stopRecording() }
+        guard done < recipe.steps.count else { return AgentReply("Done, all \(done) steps of it. `look` whether it is as it should be.") }
+        guard !turn.ended else { return ClaudeTurn.over }
+        return AgentReply("\(done) of \(recipe.steps.count) steps are done, and then something was not as before. Go on from there yourself: `look` first. The rest: "
+            + recipe.steps[done...].map(\.words).joined(separator: "; ") + ".", isError: true)
+    }
+}

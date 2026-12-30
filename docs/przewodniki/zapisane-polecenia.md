@@ -53,6 +53,8 @@ Gdy sesja zrobi coś, co będziesz powtarzać, powiedz jej: `zapisz to w Pirxie 
 
 Nie da się tak zapisać pracy, w której było przeciąganie, klikanie w miejsce na obrazie, pole bez nazwy albo logowanie.
 
+Działa to też w drugą stronę: w rozmowie z Claude Code albo Codexem napisz `Faktura Nowak`, a sesja poprosi Pirxa o Twoje zapisane polecenie. Widzi wtedy nazwy poleceń, a treść tego, o które poprosisz, dopiero gdy Pirx nie zna drogi albo coś się nie zgadza.
+
 ## Ustaw porę
 
 Powiedz to jednym zdaniem:

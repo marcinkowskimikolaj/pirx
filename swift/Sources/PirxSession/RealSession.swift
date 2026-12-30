@@ -604,6 +604,11 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     public var isSaved: (@Sendable (String) -> Bool)?
     /// The same with what fills the gaps of a saved request this time.
     public var savedForm: (@Sendable (String) -> SavedForm?)?
+    /// The saved requests: their names with their gaps, and the whole text of what somebody says by a name.
+    public var savedNames: (@Sendable () -> [String])?
+    public var savedText: (@Sendable (String) -> String)?
+    /// The gaps nothing was said for.
+    public var savedMissing: (@Sendable (String) -> [String]?)?
     /// A request that stopped because the account of its model had nothing left.
     public struct Unfinished: Sendable, Equatable {
         public var request: String

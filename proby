@@ -1,0 +1,13 @@
+import subprocess,json,time
+r=subprocess.Popen(["/Applications/Pirx.app/Contents/MacOS/Pirx","--mcp"],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True); n=0
+def rpc(m,p):
+    global n; n+=1; r.stdin.write(json.dumps({"jsonrpc":"2.0","id":n,"method":m,"params":p})+"\n"); r.stdin.flush()
+    while True:
+        a=json.loads(r.stdout.readline())
+        if a.get("id")==n: return a
+rpc("initialize",{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"claude-code","version":"2"}})
+def t(name,**a): b=time.time(); x=rpc("tools/call",{"name":name,"arguments":a}); return time.time()-b, x["result"]["content"][0]["text"][:60].replace("\n"," ")
+for i in range(3):
+    for k in ("look","look"): print(k,"%.2f %s"%t(k,app="Finder"))
+    print("done","%.2f %s"%t("done",text="x")); time.sleep([0,3,0][i])
+r.kill()

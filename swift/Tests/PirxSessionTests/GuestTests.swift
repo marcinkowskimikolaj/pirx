@@ -211,7 +211,7 @@ import Testing
     @Test("The tools of a session: none to approve, and the first ones need no search")
     func tools() {
         let names = AgentRelay.guestTools.compactMap { $0["name"] as? String }
-        #expect(Set(["look", "steps", "set", "wait", "hand_over", "done"]).isSubset(of: names) && !names.contains("consent") && !names.contains("stop"))
+        #expect(Set(["look", "steps", "set", "wait", "hand_over", "saved", "done"]).isSubset(of: names) && !names.contains("consent") && !names.contains("stop"))
         #expect(AgentRelay.guestTools.filter { $0["_meta"] != nil }.count == 7)
         #expect(AgentRelay.guestInstructions.count < 4096)
     }

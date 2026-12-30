@@ -299,6 +299,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         marks.changed = { [weak self] in self.map { $0.panel.avoiding = $0.marks.places } }
         real.markShown = { [weak self] frame, note, ref in Task { @MainActor in self?.marks.show(frame, note, following: ref) } }
         real.savedForm = { $0 == Demo.request ? SavedForm(template: $0) : Prefs().form(of: $0) }
+        real.savedText = { Prefs().expanded($0) }
+        real.savedMissing = { Prefs().missing(in: $0)?.gaps }
+        real.savedNames = {
+            Prefs().saved.filter { !$0.name.isEmpty && !$0.text.isEmpty }.map { item in
+                let gaps = Gaps.names(in: item.text)
+                return item.name + (gaps.isEmpty ? "" : " (" + gaps.joined(separator: ", ") + ")")
+            }
+        }
         real.requestMade = { name, text in
             Task { @MainActor in
                 Prefs().saved.append(SavedRequest(name: name, text: text))

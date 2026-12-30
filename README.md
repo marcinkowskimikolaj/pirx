@@ -83,9 +83,9 @@ The AI you are already talking to does the work itself. Nothing is handed over t
 | **Windows** | `look` `open` `wait` `screenshot` |
 | **Clicking and typing** | `steps` `click` `type` `set` `press` `select` `move` `scroll` `draw` `script` |
 | **Accounts, passwords unseen** | `accounts` `sign_in` `new_account` `confirm` `mail` |
-| **Help** | `files` `choose_file` `show` `hand_over` `done` |
+| **Help** | `files` `choose_file` `saved` `show` `hand_over` `done` |
 
-That is 24 tools. The server is local: no key, no account, no network port. [What each tool does, other MCP clients](docs/en/mcp.md) · [Everything about connecting your AI](docs/en/claude-code-codex.md) · [Pirx on Glama, the MCP directory](https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx)
+That is 25 tools. The server is local: no key, no account, no network port. [What each tool does, other MCP clients](docs/en/mcp.md) · [Everything about connecting your AI](docs/en/claude-code-codex.md) · [Pirx on Glama, the MCP directory](https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx)
 
 ## Install
 

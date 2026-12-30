@@ -53,6 +53,8 @@ When a session has done something you will repeat, tell it: `save this in Pirx a
 
 Work with dragging, clicks at a place in a picture, fields without a name or signing in cannot be kept.
 
+It works the other way round as well: write `Invoice Nowak` in a conversation with Claude Code or Codex, and the session asks Pirx for your saved request. It then sees the names of your requests, and the text of the one you ask for only when Pirx does not know the way or something no longer fits.
+
 ## Set a time
 
 Say it in one sentence:

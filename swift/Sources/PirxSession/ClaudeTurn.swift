@@ -692,7 +692,7 @@ extension RealSession {
             withLock { closedIn = nil }
         }
         // Another app can be meant, and then nothing here is about the one before.
-        if let place = agentMemories.memory(of: call.session).place, ![.open, .files, .wait, .done, .handOver, .accounts, .mail, .script].contains(call.tool),
+        if let place = agentMemories.memory(of: call.session).place, ![.open, .files, .wait, .done, .handOver, .accounts, .mail, .script, .saved].contains(call.tool),
             call.app.map({ AppIndex.shared.resolve($0).singleApp?.bundleId == NSRunningApplication(processIdentifier: place.pid)?.bundleIdentifier }) ?? true,
             case .tab(let title)? = followWindow(pid: place.pid) {
             return AgentReply("Not done: " + Theirs.tab(title).refusal + ".", isError: true)
@@ -711,6 +711,8 @@ extension RealSession {
             return reply
         case .files:
             return await FileSearch.reply(for: call.name ?? "")
+        case .saved:
+            return await doSaved(call.text ?? "", turn: turn, settings: settings)
         case .watch:
             return await watch(call, turn: turn)
         case .open where call.url?.hasPrefix(Self.settingsScheme) == true:

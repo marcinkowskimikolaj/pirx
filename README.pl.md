@@ -83,9 +83,9 @@ O co możesz poprosić w trakcie rozmowy:
 | **Okna** | `look` `open` `wait` `screenshot` |
 | **Klikanie i pisanie** | `steps` `click` `type` `set` `press` `select` `move` `scroll` `draw` `script` |
 | **Konta bez pokazywania haseł** | `accounts` `sign_in` `new_account` `confirm` `mail` |
-| **Pomoc** | `files` `choose_file` `show` `hand_over` `done` |
+| **Pomoc** | `files` `choose_file` `saved` `show` `hand_over` `done` |
 
-To 24 narzędzia. Serwer jest lokalny: bez klucza, bez konta i bez portu w sieci. [Opis narzędzi i inne klienty MCP](docs/mcp.md) · [Więcej przykładów, tryby i zgody](docs/przewodniki/inni-agenci.md) · [Pirx w Glamie, katalogu MCP](https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx)
+To 25 narzędzi. Serwer jest lokalny: bez klucza, bez konta i bez portu w sieci. [Opis narzędzi i inne klienty MCP](docs/mcp.md) · [Więcej przykładów, tryby i zgody](docs/przewodniki/inni-agenci.md) · [Pirx w Glamie, katalogu MCP](https://glama.ai/mcp/servers/marcinkowskimikolaj/pirx)
 
 ## Zainstaluj
 

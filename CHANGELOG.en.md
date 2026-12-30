@@ -9,6 +9,7 @@
 - **The work of Claude Code and Codex as a request of yours.** Ask the session to save what it did. The request joins your list and runs without the session.
 - **More times:** "every Monday at 9", "on Wednesdays and Fridays at 5 pm", "every hour", "every 30 minutes", in Polish too, and in Settings.
 - **"Watch me do it".** You do something once, and Pirx keeps the steps and repeats them for the next client or file. No model takes part.
+- **Claude Code and Codex do your saved requests.** Say "Invoice Nowak" in the conversation, and the session hands it to Pirx in one call, because Pirx knows the way. New MCP tool: `saved`.
 - **"Show me first".** Pirx only looks around and gives you a plan. It begins when you click **Do it**.
 - **A new file in a folder starts a request.** "When a new PDF appears in Downloads, add it in the supplier portal". You can also choose the folder next to a saved request.
 - **"Show numbers".** Every button in the window gets a number, and you say "seven". It works for icons without a name, without the mouse and without a model.
