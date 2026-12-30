@@ -779,7 +779,9 @@ extension RealSession {
             }
             var call = call
             if call.tool == .open, call.url != nil {
+                let additions = turn.additions
                 await SitePace.shared.wait(for: call.url)
+                guard turn.additions == additions else { return ClaudeTurn.addedMeanwhile }
                 // The next page belongs where the work is, not in whatever browser macOS opens links with.
                 if call.app == nil, withLock({ openedWindow }) != nil, let place = agentMemories.memory(of: call.session).place, PirxCore.isBrowserApp(place.app) { call.app = place.app }
             }
@@ -1124,7 +1126,7 @@ extension RealSession {
 
     /// Open a list that is a part of the page, and click the option that shows then.
     private func chooseInPage(_ option: String, from call: AgentCall, turn: ClaudeTurn, settings: AgentSettings, readsAfter: Bool) async -> AgentReply {
-        let memory = agentMemories.memory(of: call.session), list = call.id?.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")) ?? "", started = LiveClock.nowMs()
+        let memory = agentMemories.memory(of: call.session), list = call.id?.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")) ?? "", started = LiveClock.nowMs(), additions = turn.additions
         func same(_ label: String) -> Bool { plainBlanks(label).caseInsensitiveCompare(plainBlanks(option)) == .orderedSame }
         let look = AgentCall(tool: .look, client: "", session: call.session)
         _ = await lookAround(look, settings: settings)
@@ -1137,6 +1139,7 @@ extension RealSession {
         while LiveClock.nowMs() - started < 3000, !turn.ended {
             guard case let window = await lookAround(look, settings: settings), !window.isError else { break }
             let found = memory.shownIds { same($0.label) }.filter { $0 != list && !before.contains($0) }
+            guard turn.additions == additions else { return ClaudeTurn.addedMeanwhile }
             if let id = found.last {
                 var pick = call
                 (pick.tool, pick.id, pick.value) = (.click, id, nil)
@@ -1198,7 +1201,7 @@ extension RealSession {
         }
         if case .click(let element, _, _)? = step.plan.first, PageChallenge.isTest(element.label), isInWebArea(element) {
             turn.failedAtMs = LiveClock.nowMs()
-            return AgentReply("Not done: this asks whether a person is here, and only they can say so. Call `hand_over` with the browser and tell them.", isError: true)
+            return AgentReply(Self.forThePerson, isError: true)
         }
         // Scrolling, keys and typing may be meant again and again; the same click may not.
         if case .click = step.main, step.gesture == nil, !turn.isInBatch, turn.isLoop(step.title) {

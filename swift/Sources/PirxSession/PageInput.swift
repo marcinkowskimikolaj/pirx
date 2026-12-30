@@ -81,7 +81,8 @@ final class SitePace: @unchecked Sendable {
 
 extension CGEventPoster {
     /// A click in a page of `pid`, with the way there. The person's pointer does not move. False: stopped before the click.
-    func clickInPage(at point: CGPoint, from start: CGPoint?, pid: pid_t, while goesOn: () -> Bool) -> Bool {
+    /// `isThere` is asked last: the page can have moved under the pointer, or opened a menu there.
+    func clickInPage(at point: CGPoint, from start: CGPoint?, pid: pid_t, isThere: () -> Bool, while goesOn: () -> Bool) -> Bool {
         guard let window = Behind.window(of: pid, at: point) else { return false }
         func send(_ type: CGEventType, _ at: CGPoint) {
             let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: at, mouseButton: .left)
@@ -97,7 +98,7 @@ extension CGEventPoster {
             PageInput.rest(step.afterMs)
         }
         PageInput.rest(.random(in: 35...80))
-        guard goesOn() else { return false }
+        guard isThere(), goesOn() else { return false }
         send(.leftMouseDown, point)
         PageInput.rest(.random(in: 45...85))
         send(.leftMouseUp, point)

@@ -158,6 +158,9 @@ private func readPointed(_ element: AXUIElement, pid: pid_t) -> PointedControl? 
     )
 }
 
+/// What a control is called when the mouse is over it; "" when nothing names it.
+func pointedName(_ element: AXUIElement, pid: pid_t) -> String { readPointed(element, pid: pid)?.element.label ?? "" }
+
 private let windowButtons: Set<String> = [
     "AXCloseButton", "AXMinimizeButton", "AXZoomButton", "AXFullScreenButton",
 ]

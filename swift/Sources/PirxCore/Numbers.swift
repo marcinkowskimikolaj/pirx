@@ -65,7 +65,8 @@ public enum Numbers {
                 // Nothing in a part that has scrolled away shows either.
                 if role != "AXWebArea", box.width > 0, box.height > 0, !box.intersects(frame) { continue }
                 if roles.contains(role), attrs["AXEnabled"].flatMap({ $0 as? Bool }) ?? true, refs[CFHash(element)]?.contains(where: { CFEqual($0, element) }) != true {
-                    var found = Element(id: "", role: role, label: "", x: box.minX, y: box.minY, width: box.width, height: box.height, enabled: true, ref: AXRef(element))
+                    // It can have a name after all, only not one the walk of the screen has come to.
+                    var found = Element(id: "", role: role, label: pointedName(element, pid: pid), x: box.minX, y: box.minY, width: box.width, height: box.height, enabled: true, ref: AXRef(element))
                     found.isPointed = true
                     out.append(found)
                     continue

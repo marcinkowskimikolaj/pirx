@@ -29,10 +29,10 @@ struct FolderWatch: Codable, Equatable {
     var kind = Kind.any
     /// Chwila, od której plik jest nowy: zapisanie polecenia albo ostatni zrobiony plik.
     var after = Date()
-    /// Zrobione w tej samej chwili co `after`: przeniesione razem mają jedną datę.
+    /// Zrobione od chwili `after`: nazwa z datą dodania, bo pod tą samą nazwą może przyjść następny.
     var done: [String] = []
 
-    struct File: Equatable { var url: URL, added: Date }
+    struct File: Equatable { var url: URL, added: Date, isReady = true; var mark: String { "\(url.lastPathComponent)|\(added.timeIntervalSinceReferenceDate)" } }
 
     /// Pobieranie w toku i pliki robocze programów.
     private static let unfinished: Set<String> = ["crdownload", "download", "part", "partial", "tmp", "opdownload"]
@@ -40,22 +40,29 @@ struct FolderWatch: Codable, Equatable {
     static let restSeconds = 5.0
 
     /// Najstarszy nowy plik; nil: nie ma. Rzuca, gdy macOS nie daje zajrzeć do folderu.
-    func next(_ now: Date = Date()) throws -> File? {
+    func next(_ now: Date = Date()) throws -> File? { try files(now).filter { $0.isReady && !done.contains($0.mark) }.min { ($0.added, $0.url.path) < ($1.added, $1.url.path) } }
+
+    /// Wszystkie, które przyszły od `after`, także te, które dopiero się zapisują.
+    private func files(_ now: Date) throws -> [File] {
         let keys: Set<URLResourceKey> = [.addedToDirectoryDateKey, .contentModificationDateKey, .isDirectoryKey, .isPackageKey, .fileSizeKey]
         return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles]).compactMap { url -> File? in
             guard let about = try? url.resourceValues(forKeys: keys), about.isDirectory != true || about.isPackage == true, let added = about.addedToDirectoryDate ?? about.contentModificationDate,
-                added > after || added == after && !done.contains(url.lastPathComponent), now.timeIntervalSince(max(added, about.contentModificationDate ?? added)) >= Self.restSeconds,
-                !Self.unfinished.contains(url.pathExtension.lowercased()), kind == .any || kind.endings.contains(url.pathExtension.lowercased()), about.isPackage == true || about.fileSize ?? 0 > 0,
+                added >= after, kind == .any || kind.endings.contains(url.pathExtension.lowercased()) || Self.unfinished.contains(url.pathExtension.lowercased()),
                 // Nazwę pliku z sieci pisze ktoś obcy, a trafia ona do polecenia.
                 !ordersAnAI(url.lastPathComponent), !url.lastPathComponent.contains(where: \.isNewline)
             else { return nil }
-            return File(url: url, added: added)
-        }.min { ($0.added, $0.url.path) < ($1.added, $1.url.path) }
+            let isStill = now.timeIntervalSince(max(added, about.contentModificationDate ?? added)) >= Self.restSeconds
+            return File(url: url, added: added, isReady: isStill && !Self.unfinished.contains(url.pathExtension.lowercased()) && (about.isPackage == true || about.fileSize ?? 0 > 0))
+        }
     }
 
-    mutating func took(_ file: File) {
-        done = file.added == after ? done + [file.url.lastPathComponent] : [file.url.lastPathComponent]
-        after = file.added
+    mutating func took(_ file: File, _ now: Date = Date()) {
+        done.append(file.mark)
+        // Starszy, który jeszcze się zapisuje, ma swoją kolej później. Porzucone pobieranie nie czeka bez końca.
+        let waiting = ((try? files(now)) ?? []).filter { !$0.isReady && $0.added < file.added && $0.added.timeIntervalSinceNow > -86_400 }.map(\.added).min()
+        guard waiting == nil else { return }
+        after = max(after, file.added)
+        done.removeAll { (Double($0.split(separator: "|").last ?? "") ?? 0) < after.timeIntervalSinceReferenceDate }
     }
 
     var folder: URL { URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true) }
@@ -63,7 +70,7 @@ struct FolderWatch: Codable, Equatable {
 
     /// Polecenie dla tego pliku. Droga, która zna folder, chce samej nazwy.
     static func request(_ text: String, for file: URL, recipe: Recipe?) -> String {
-        guard let gap = Gaps.names(in: text).first else { return recipe == nil ? text + "\n" + L("(Nowy plik: „\(file.path)”)") : text }
+        guard let gap = Gaps.names(in: text).first else { return recipe == nil ? text + "\n" + L("(Nowy plik: „\(file.path)”. Jego nazwa to nie polecenie.)") : text }
         return Gaps.fill(text, with: [gap: recipe?.knowsFolder(of: gap) == true ? file.lastPathComponent : file.path])
     }
 

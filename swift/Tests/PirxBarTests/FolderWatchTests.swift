@@ -24,9 +24,26 @@ import Testing
         // Still being written.
         #expect(try watch.next(Date()) == nil)
         var seen: [String] = []
-        while let file = try watch.next(later), seen.count < 9 { seen.append(file.url.lastPathComponent); watch.took(file) }
+        while let file = try watch.next(later), seen.count < 9 { seen.append(file.url.lastPathComponent); watch.took(file, later) }
         #expect(seen == ["b.pdf", "a.PDF"])
         #expect(throws: (any Error).self) { try FolderWatch(path: "/nie/ma").next() }
+    }
+
+    @Test("A large file that is still coming gets its turn after a small one that came later")
+    func slowFile() throws {
+        var watch = FolderWatch(path: home.appendingPathComponent("Downloads").path, kind: .pdf, after: Date().addingTimeInterval(-60))
+        try add("duzy.pdf", "")
+        usleep(20_000)
+        try add("maly.pdf")
+        let small = try #require(try watch.next(later))
+        #expect(small.url.lastPathComponent == "maly.pdf")
+        watch.took(small, later)
+        #expect(try watch.next(later) == nil)
+        try FileHandle(forWritingTo: home.appendingPathComponent("Downloads/duzy.pdf")).write(contentsOf: Data("x".utf8))
+        let large = try #require(try watch.next(later))
+        #expect(large.url.lastPathComponent == "duzy.pdf")
+        watch.took(large, later)
+        #expect(try watch.next(later) == nil)
     }
 
     @Test("A name that gives orders to an AI starts nothing")

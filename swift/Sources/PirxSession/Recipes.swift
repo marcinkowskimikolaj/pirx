@@ -41,6 +41,8 @@ public struct Recipe: Codable, Sendable, Equatable {
         var isOnly: Bool?
         /// Only the name of the file has changed: it may be in another folder.
         var mayMove: Bool?
+        /// Several are called so: the one in the row that says this.
+        var row: String?
     }
     public var request: String
     /// The app or site it starts in.
@@ -143,7 +145,7 @@ extension RealSession {
             call.session = brainToken
             guard await isIn(step.app, memory: memory, turn: turn) else { return index }
             if let role = step.role, let label = step.label {
-                guard let id = await find(role: role, label: label, menu: step.menu, isOnly: step.isOnly == true, memory: memory, turn: turn) else { return index }
+                guard let id = await find(role: role, label: label, menu: step.menu, isOnly: step.isOnly == true, row: step.row, memory: memory, turn: turn) else { return index }
                 call.id = id
             }
             if step.mayMove == true, step.saves != true, let file = call.file {
@@ -175,7 +177,7 @@ extension RealSession {
     }
 
     /// The one control that is called so now; nil when there is none or more than one.
-    private func find(role: String, label: String, menu: [String]?, isOnly: Bool, memory: AgentMemory, turn: ClaudeTurn) async -> String? {
+    private func find(role: String, label: String, menu: [String]?, isOnly: Bool, row: String?, memory: AgentMemory, turn: ClaudeTurn) async -> String? {
         let began = LiveClock.nowMs()
         repeat {
             guard let place = memory.place else { return nil }
@@ -183,10 +185,9 @@ extension RealSession {
             if let menu {
                 found = agentMenuCommands(pid: place.pid).filter { $0.menu == menu && $0.label == label }
             } else {
-                let tree = await readWindow(TargetInfo(appName: place.app, pid: place.pid))?.reading.items.compactMap { item -> Element? in
-                    if case .control(let element, _) = item { element } else { nil }
-                } ?? []
-                found = tree.filter { $0.role == role && (isOnly ? AXActions.hasNoName($0) : $0.label == label) && $0.menu == nil }
+                let reading = await readWindow(TargetInfo(appName: place.app, pid: place.pid))?.reading
+                found = (reading?.controls ?? []).filter { _, it in it.role == role && (isOnly ? AXActions.hasNoName(it) : it.label == label) && it.menu == nil }
+                    .filter { index, _ in row.map { reading?.texts(inRowOf: index).contains($0) == true } ?? true }.map(\.element)
             }
             if found.count == 1, found[0].enabled { return memory.id(of: found[0], in: place) }
             if found.count > 1 { return nil }
@@ -208,5 +209,21 @@ extension Recipes {
         keep(Recipe(request: request, start: nil, steps: [.init(call: step(.open) { ($0.app, $0.file) = ("TextEdit", file) })] + lines.map { line in
             .init(call: step(.type) { ($0.text, $0.at) = ("\n" + line, "end") }, role: "AXTextArea", label: "", app: app, isOnly: true)
         } + [.init(call: step(.press) { $0.keys = "cmd+s" }, app: app, showsNothing: true)]))
+    }
+}
+
+extension WindowReading {
+    var controls: [(index: Int, element: Element)] { items.enumerated().compactMap { index, item in if case .control(let element, _) = item { (index, element) } else { nil } } }
+
+    /// What stands in the same row of a table or list.
+    func texts(inRowOf index: Int) -> [String] {
+        guard let start = rowStarts.filter({ $0 <= index }).max() else { return [] }
+        let end = rowStarts.filter { $0 > index }.min() ?? items.count
+        return items[start..<end].compactMap { item in
+            switch item {
+            case .text(let text, _): text
+            case .control(let element, _): element.role == "AXLink" || element.role == "AXStaticText" ? element.label : nil
+            }
+        }
     }
 }

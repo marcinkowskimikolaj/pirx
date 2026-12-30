@@ -668,6 +668,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     var numbered: NumberedControls?
     /// The app the person was in when the last address was opened.
     private var frontBeforeOpening: Int32 = 0
+    private var openingMs = 0.0
     /// The app that showed a page the last time it was read.
     private var pidWithPage: Int32 = 0
     /// The next request is about this part of the screen, which the person marked.
@@ -3434,7 +3435,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                     let name = NSRunningApplication(processIdentifier: pid)?.localizedName ?? "the browser"
                     active.withLock { ($0.expectedAppName, $0.expectedPid) = (name, pid) }
                     // It comes forward for a moment with each new window. Taken for the person's own switch, the next step would wait for their mouse.
-                    let before = withLock { frontBeforeOpening }, cameByItself = before != 0 && before != pid && LiveClock.nowMs() - lastSwitchByPersonMs > 1500
+                    let (before, began) = withLock { (frontBeforeOpening, openingMs) }, cameByItself = before != 0 && before != pid && lastSwitchByPersonMs < began
                     turn.behind = isInFront(pid) && !cameByItself ? nil : .init(pid: pid, name: name)
                     if isInFront(pid), cameByItself, let theirs = NSRunningApplication(processIdentifier: before), !theirs.isTerminated {
                         if turn.personApp == nil { turn.personApp = before }
@@ -3782,6 +3783,20 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         return liveInput().poster as? CGEventPoster
     }
 
+    static let forThePerson = "Not done: this asks whether a person is here, and only they can say so. Call `hand_over` with the browser and tell them."
+
+    /// Ticking "I am not a robot", whichever way leads to it.
+    private func answersForThePerson(_ action: PlannedAction, pid: Int32) -> Bool {
+        switch action {
+        case .click(let element, _, _): return PageChallenge.isTest(element.label) && isInWebArea(element)
+        case .clickPoint(_, _, let target): return PageChallenge.isTest(target) && PirxCore.isBrowserApp(NSRunningApplication(processIdentifier: pid)?.localizedName)
+        case .press(let combo) where ["space", "return"].contains(combo.key) && combo.modifiers.isEmpty:
+            guard PirxCore.isBrowserApp(NSRunningApplication(processIdentifier: pid)?.localizedName), let focused = AXActions.focusedField(pid: pid), !fieldRoles.contains(TargetReader.text(focused, "AXRole")) else { return false }
+            return ["AXTitle", "AXDescription"].contains { PageChallenge.isTest(TargetReader.text(focused, $0)) }
+        default: return false
+        }
+    }
+
     /// The click of a person on a control of a page. Nil: it is no such control, or something lies over it, and it is pressed as before.
     private func clickInPage(_ element: Element, pid: pid_t, while goesOn: () -> Bool) -> Bool? {
         // A list of choices opens a menu of macOS, which would hold up everything until it is closed.
@@ -3794,7 +3809,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             BrainTrace.note("  coś leży na „\(element.label.prefix(40))”, naciskam bez myszy", since: LiveClock.nowMs())
             return nil
         }
-        let isDone = poster.clickInPage(at: point, from: poster.lastPlaceInPage(of: pid), pid: pid, while: goesOn)
+        let isDone = poster.clickInPage(at: point, from: poster.lastPlaceInPage(of: pid), pid: pid, isThere: { AXActions.frame(of: ref) == frame && AXActions.isOnTop(element, at: point, pid: pid) }, while: goesOn)
         return isDone || !goesOn() ? isDone : nil
     }
 
@@ -3818,6 +3833,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         let opens = switch action { case .open, .openURL: true; default: false }
         let theirs = active.isGuided && liveAX && !opens ? followWindow(pid: pid) : nil
         if case .tab? = theirs { return LivePostResult(ok: false, message: theirs?.refusal ?? "") }
+        if liveAX, answersForThePerson(action, pid: pid) { return LivePostResult(ok: false, message: Self.forThePerson) }
         if active.isGuided, liveAX { let start = StepStart(ms: LiveClock.nowMs(), pid: pid, window: focusedWindow(of: pid)); withLock { stepStart = start } }
         let copies = NSPasteboard.general.changeCount
         if active.isGuided, Self.pastes(action), Vault.clipboardHoldsSecret {
@@ -3987,9 +4003,20 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             let before = active.isGuided && liveAX ? AXActions.focusedText(or: into, pid: behindApp?.pid) : nil
             let isSoft = active.isGuided && text.contains("\n") && liveAX
                 && PirxCore.breaksLinesSoftly(appName: active.withLock { $0.expectedAppName }, focused: focusedForSteps)
+            var isTheirs = false, hasMoved = false
             func post(_ text: String) {
                 if hasKeys, let page {
-                    _ = page.typeInPage(text, pid: pid_t(pid), while: goesOn)
+                    var checked = LiveClock.nowMs()
+                    _ = page.typeInPage(text, pid: pid_t(pid)) {
+                        guard goesOn() else { return false }
+                        if LiveClock.nowMs() - checked > 150 {
+                            // The person can have gone to a window of their own of this browser, and the keys would go there.
+                            isTheirs = followWindow(pid: pid) != nil
+                            hasMoved = hasMoved || AXActions.focusedText(or: into, pid: behindApp?.pid) != before
+                            checked = LiveClock.nowMs()
+                        }
+                        return !isTheirs
+                    }
                     return
                 }
                 for (index, line) in (isSoft ? text.components(separatedBy: "\n") : [text]).enumerated() {
@@ -4000,11 +4027,12 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             }
             post(text)
             guard goesOn() else { return .interrupted }
+            if isTheirs { return LivePostResult(ok: false, message: "only a part of the text is there: the person went to another window of this browser. Look, then type it again with `at` all") }
             // "Typed" must not be said of words that are not there.
             if let before {
                 var arrival = await AXActions.arrived(text, in: into, before: before, pid: behindApp?.pid)
                 // A page that takes no keys now still takes the text itself.
-                if arrival == .nothing, hasKeys, let into, goesOn(), AXActions.insert(text, into: into, pid: pid_t(pid)) { return LivePostResult(ok: true, message: "typed") }
+                if arrival == .nothing, hasKeys, !hasMoved, let into, goesOn(), AXActions.insert(text, into: into, pid: pid_t(pid)) { return LivePostResult(ok: true, message: "typed") }
                 // Some editors put the cursor back where it was a moment ago, or are not awake yet and drop words. With
                 // nothing else in the field it is typed once more, each piece after the one before has arrived.
                 let hadNothing = !before.contains { !$0.isWhitespace } || active.withLock { request in
@@ -4216,7 +4244,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     func openAddress(_ url: URL, in browser: AppRef?) async -> Bool {
         if let host = url.host()?.lowercased() { withLock { _ = openedHosts.insert(host.hasPrefix("www.") ? String(host.dropFirst(4)) : host) } }
         let front = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
-        withLock { frontBeforeOpening = front }
+        withLock { (frontBeforeOpening, openingMs) = (front, LiveClock.nowMs()) }
         if browser == nil, !opensBehind { return NSWorkspace.shared.open(url) }
         guard let app = browser.map({ NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleId) }) ?? NSWorkspace.shared.urlForApplication(toOpen: url) else {
             return false

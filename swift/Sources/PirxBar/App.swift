@@ -45,9 +45,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// Link „pirx://ask?text=…” ze skrótu macOS, strony albo notatki. Tylko wypełnia pole: otworzyć go może każda strona, więc Enter zostaje dla człowieka.
     func application(_ application: NSApplication, open urls: [URL]) {
         guard Beside.slot == nil, let text = urls.lazy.compactMap(Self.request(in:)).first, !model.isAdding, !panel.isVisible || model.state.takesText else { return }
+        // To, co człowiek właśnie pisze, zostaje.
+        guard !panel.isKeyWindow || model.text.isEmpty else { return }
         if !panel.isKeyWindow { toggle() }
-        model.text = text
+        (model.text, linkedAt) = (text, Date())
     }
+
+    private var linkedAt = Date.distantPast
 
     static func request(in link: URL) -> String? {
         guard link.scheme?.lowercased() == "pirx", link.host()?.lowercased() == "ask", let text = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "text" })?.value else { return nil }
@@ -330,6 +334,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func submit(_ text: String) {
+        // Enter wciśnięty gdzie indziej w chwili, gdy link otworzył pole, nie był dla niego.
+        guard linkedAt.timeIntervalSinceNow < -0.7 else { return }
         staysOpen = false
         var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let lost = lostRequest, [["tak"], ["yes"]].contains(foldedWords(text)) { text = lost }
@@ -398,7 +404,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func start(_ text: String, about picture: Data? = nil, isDue: Bool = false, isHelp: Bool = false) {
         // Też wpisane albo o ustawionej porze, nie tylko z przycisku.
-        let isDemo = foldedWords(text) == foldedWords(Demo.request) && (try? Demo.prepare()) != nil, text = isDemo ? Demo.request : text
+        var text = text
+        if foldedWords(text) == foldedWords(Demo.request) {
+            text = Demo.request
+            do { try Demo.prepare() } catch {
+                giveKeyboardBack()
+                panel.show(typing: false)
+                return model.state = .answer(request: text, text: L("Nie mogę zapisać próbnego pliku w Dokumentach."), isError: true, isFinal: true)
+            }
+        }
         // Pożyczony mózg miał zgodę tylko na tamto zadanie.
         if !isHelp { returnToOwnBrain() }
         // An offer is about the task before.

@@ -40,6 +40,9 @@ import Testing
         ("429 Too Many Requests\nnginx", .tooMany),
         ("# How to add a captcha to your site\nThe words verify you are human appear when the service thinks a visitor may be a robot, and there is more to it.", nil),
         ("- [e2] button “Zapisz zmiany”", nil),
+        ("- [e2] link “reCAPTCHA”\nWindow: Kontakt", nil),
+        ("- [e2] check box “I am human”", .personTest),
+        ("Done: click Poczta.\nNew in the window:\nToo many requests, ticket 12", nil),
     ] as [(String, PageChallenge?)]) func aTestForAPersonIsRecognized(text: String, found: PageChallenge?) {
         #expect(PageChallenge.found(in: text) == found)
     }
@@ -47,6 +50,7 @@ import Testing
     @Test func onlyTheBoxItselfIsLeftToThePerson() {
         #expect(PageChallenge.isTest("I'm not a robot"))
         #expect(PageChallenge.isTest("Potwierdź, że jesteś człowiekiem"))
+        #expect(PageChallenge.isTest("I am human"))
         #expect(!PageChallenge.isTest("Robot sprzątający, 899 zł"))
     }
 }

@@ -144,6 +144,7 @@ extension Recipe.Step {
         call.file = call.file.map { body($0, false) }
         call.url = call.url.map { body($0, true) }
         label = label.map { body($0, false) }
+        row = row.map { body($0, false) }
     }
 }
 

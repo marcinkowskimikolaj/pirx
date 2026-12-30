@@ -9,7 +9,7 @@ public enum PageChallenge: Equatable, Sendable {
     public static func found(in text: String) -> PageChallenge? {
         if text.range(of: test, options: [.regularExpression, .caseInsensitive]) != nil { return .personTest }
         // A page that turns one away says little else.
-        if text.count < 2500, text.range(of: limit, options: [.regularExpression, .caseInsensitive]) != nil { return .tooMany }
+        if text.count < 2500, text.contains("Window: ") || !text.contains("Done"), text.range(of: limit, options: [.regularExpression, .caseInsensitive]) != nil { return .tooMany }
         return nil
     }
 
@@ -29,7 +29,7 @@ public enum PageChallenge: Equatable, Sendable {
     }
 
     private static let box = [
-        #"\bI['’]?\s?a?m not a robot\b"#, #"\bnie jestem robotem\b"#, #"\bverify (that )?you('re| are) (a )?human\b"#,
+        #"\bI['’]?\s?a?m (not a robot|human)\b"#, #"\bjestem człowiekiem\b"#, #"\bnie jestem robotem\b"#, #"\bverify (that )?you('re| are) (a )?human\b"#,
         #"\b(potwierdź|zweryfikuj),? że jesteś człowiekiem\b"#, #"\bconfirm (that )?you('re| are) (a )?human\b"#, #"\bpress (&|and) hold\b"#, #"\bnaciśnij i przytrzymaj\b"#,
     ].joined(separator: "|")
 
@@ -37,7 +37,7 @@ public enum PageChallenge: Equatable, Sendable {
     private static let test = [
         #"(check box|button|frame|group|heading|^#+) ?[^\n]{0,40}("# + box + ")",
         #"(?m)^\W{0,6}("# + box + #")\W{0,40}$"#,
-        #"“[^”\n]{0,40}(reCAPTCHA|hCaptcha|Cloudflare security challenge)[^”\n]{0,80}”"#,
+        #"“[^”\n]{0,40}((re|h)CAPTCHA (challenge|checkbox)|(checkbox|challenge) for hCaptcha|Cloudflare security challenge)[^”\n]{0,80}”"#,
         #"\bchecking (if the site connection is secure|your browser before accessing)\b"#,
         #"\bneeds to review the security of your connection\b"#,
         #"\bour systems have detected unusual traffic\b"#, #"\bnietypowy ruch pochodzący z twojej sieci\b"#,
