@@ -342,6 +342,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard linkedAt.timeIntervalSinceNow < -0.7 else { return }
         staysOpen = false
         var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // „Zrób to” po planie: ta sama rozmowa, więc model pamięta, co zaplanował.
+        if PlanFirst.isGo(text), !model.isAdding, let asked = snapshot.request?.text, snapshot.response == .completed, let task = PlanFirst.task(in: asked) { text = PlanFirst.go(on: task) }
         if let lost = lostRequest, [["tak"], ["yes"]].contains(foldedWords(text)) { text = lost }
         lostRequest = nil
         guard !text.isEmpty else { return }
@@ -770,7 +772,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     /// Odpowiedź jest gotowa: przeczytaj ją i, gdy to krok przewodnika, czekaj na człowieka.
     private func finished(_ state: BarState) {
-        guard case .answer(_, let text, let isError, true) = state else { return }
+        guard case .answer(let request, let text, let isError, true) = state else { return }
+        if !isError, let task = PlanFirst.task(in: request) {
+            model.offer = .go(task)
+            staysOpen = true
+        }
         if isError, Beside.slot == nil, let work = real.takeUnfinished(), !helpsOut, let other = prefs.other(than: prefs.brain) {
             model.offer = .other(other, work)
             staysOpen = true
@@ -858,6 +864,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             panel.show(typing: false)
             returnToOwnBrain()
             real.calibrate(place)
+        case .go(let task):
+            if yes { submit(PlanFirst.go(on: task)) }
         case .learn(let place): AppMaps.shared.decline(place)
         case .other(let kind, let work):
             guard yes, let other = prefs.makeBrain(kind) else { return }

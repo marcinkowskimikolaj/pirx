@@ -826,5 +826,8 @@
  "Potem kliknij „Gotowe”": "Then click “Done”",
  "Pokaż Pirxowi": "Show Pirx",
  "Pusto. Pokaż Pirxowi, jak coś robisz, dodaj polecenie albo po udanym zadaniu powiedz „zapisz to jako Raport”.": "Empty. Show Pirx how you do something, add a request, or say “save this as Report” after a task that went well.",
- "Zapamięta to, co klikniesz i wpiszesz, i powtórzy sam": "It remembers what you click and type, and repeats it by itself"
+ "Zapamięta to, co klikniesz i wpiszesz, i powtórzy sam": "It remembers what you click and type, and repeats it by itself",
+ "To tylko plan. Nic jeszcze nie zrobiłem": "This is only a plan. Nothing is done yet",
+ "Zrób to": "Do it",
+ "Zrób teraz to, co zaplanowałeś: {}": "Now do what you have planned: {}"
 }

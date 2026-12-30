@@ -23,6 +23,10 @@ Powiedz albo wpisz `pokaż numery`. Każdy przycisk, link i pole w oknie na wier
 
 Przydaje się przy ikonach bez nazwy, przy dyktowaniu i wtedy, gdy nie chcesz sięgać po mysz. Model nie bierze w tym udziału. Numery znikają po kliknięciu albo po Esc. Płatność nadal czeka na Twoje potwierdzenie.
 
+## Najpierw plan
+
+Zacznij polecenie od `najpierw pokaż:` albo `zaplanuj:`, na przykład `Najpierw pokaż: posprzątaj folder Pobrane`. Pirx tylko patrzy, niczego nie klika i odpowiada listą kroków. Kliknij **Zrób to** albo napisz `tak`, żeby zaczął. Możesz też napisać, co zmienić.
+
 ## Schowek
 
 - **Weź ze schowka:** „przetłumacz to, co mam w schowku”. Pirx dołączy tekst ze schowka tylko wtedy, gdy o nim wspomnisz. Hasła skopiowane z menedżera haseł pomija.

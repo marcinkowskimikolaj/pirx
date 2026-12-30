@@ -74,7 +74,7 @@ final class BarModel: ObservableObject {
     var add: () -> Void = {}
     /// Pod polem: nowe miejsce do poznania albo gotowa mapa do zatwierdzenia.
     @Published var offer: Offer?
-    enum Offer: Equatable { case learn(AppPlace), keep(AppMap), other(BrainKind, RealSession.Unfinished) }
+    enum Offer: Equatable { case learn(AppPlace), keep(AppMap), other(BrainKind, RealSession.Unfinished), go(String) }
     var answerOffer: (Bool) -> Void = { _ in }
     /// Ostatni krok da się cofnąć.
     @Published var canUndo = false
@@ -208,6 +208,11 @@ struct BarView: View {
                     Spacer(minLength: 8)
                     QuietButton(L("Odrzuć")) { model.answerOffer(false) }
                     RealClickButton(title: L("Zachowaj"), prominent: true) { model.answerOffer(true) }
+                case .go:
+                    Text(L("To tylko plan. Nic jeszcze nie zrobiłem"))
+                    Spacer(minLength: 8)
+                    QuietButton(L("Nie")) { model.answerOffer(false) }
+                    RealClickButton(title: L("Zrób to"), prominent: true) { model.answerOffer(true) }
                 case .other(let kind, _):
                     // Treść okna pójdzie do innej firmy, więc decyduje człowiek.
                     Text(L("Dokończyć z: \(kind.name)? Dostanie treść okna.")).lineLimit(2)

@@ -17,6 +17,7 @@ Przewodniki: [Pierwsze pięć minut](start.md), [Codzienne drobiazgi](przewodnik
 | **Pole poleceń.** Przyjmuje polecenie w dowolnej aplikacji. | krótko ⌥ Spacja | Skrót działa wszędzie, a aplikacja na wierzchu nie dostaje spacji. Po wysłaniu klawiatura wraca do niej. |
 | **Klikanie i wypełnianie.** Klika, wpisuje, wybiera z list, przesuwa suwaki, chodzi po menu. | „Wypełnij ten formularz moimi danymi” | Pirx czyta okno jako tekst i numeruje przyciski oraz pola. Model wskazuje numery, często kilka kroków naraz, a po każdym słyszy, co się zmieniło. |
 | **Listy.** Robi to samo z wieloma mailami, plikami albo zadaniami. | „Zarchiwizuj oferty z tej skrzynki” | Czyta też wiersze poza widokiem. Po akcji sprawdza, co zniknęło i ile jest zaznaczone. |
+| **Najpierw plan.** Mówi, co zrobi, zanim zacznie. | „Najpierw pokaż: posprzątaj folder Pobrane”, potem **Zrób to** | Model może wtedy tylko patrzeć. Każdy krok, który coś zmienia, Pirx odrzuca do Twojej zgody. |
 | **Klikanie po numerach.** Każdy przycisk w oknie dostaje numer. | „pokaż numery”, potem „7” albo „kliknij siedem” | Bez modelu i bez myszy. Działa też na ikonach, które nie mają nazwy. |
 | **Link do polecenia.** Wypełnia pole z notatki, zakładki albo Skrótów Apple. | `pirx://ask?text=Streść%20pocztę` | Link tylko wstawia tekst. Wysyłasz go sam. |
 | **Zaznaczony tekst.** Poprawia, tłumaczy albo skraca to, co jest zaznaczone. | zaznacz tekst, potem „popraw” | Zaznaczenie idzie do modelu razem z poleceniem. W polu do pisania nowa wersja zastępuje starą, na stronie wynik jest w odpowiedzi. |

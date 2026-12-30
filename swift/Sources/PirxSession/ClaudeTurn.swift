@@ -150,6 +150,8 @@ final class ClaudeTurn: @unchecked Sendable {
     func beginCall() { lock.withLock { calls += 1 } }
     func endCall() { lock.withLock { (calls, heardMs) = (calls - 1, LiveClock.nowMs()) } }
     var isWaitingForModel: Bool { lock.withLock { calls == 0 && running == nil } && !isHeld }
+    /// The person wants to see the plan: nothing is done.
+    var onlyPlans = false
     /// The person asked for that from the start: nothing comes to the front.
     var staysBehind = false
     private var actedAtMs = -10_000.0
@@ -660,6 +662,7 @@ extension RealSession {
         }
         // A late call of the request before must not become a step of this one.
         guard let turn = runningClaudeTurn, brainIsAsking && !turn.followsRecipe || isInternal && turn.followsRecipe else { return ClaudeTurn.over }
+        if turn.onlyPlans, !PlanFirst.allowed.contains(call.tool) { return AgentReply(PlanFirst.refusal, isError: true) }
         if turn.calibrates != nil, let refusal = calibrationRefusal(call, turn: turn) { return refusal }
         turn.beginCall()
         defer { turn.endCall() }

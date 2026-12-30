@@ -21,6 +21,10 @@ Say or type `show numbers`. Every button, link and field in the front window get
 
 It helps with icons that have no name, with dictation, and when you would rather not reach for the mouse. No model takes part. The numbers go away after the click or with Esc. A payment still waits for your confirmation.
 
+## The plan first
+
+Begin a request with `show me first:` or `plan first:`, for example `Show me first: tidy up my Downloads`. Pirx only looks, clicks nothing and answers with a list of steps. Click **Do it** or type `yes` to let it begin. You can also write what to change.
+
 ## Clipboard
 
 - **Take from it:** "translate what is on my clipboard". Pirx adds the clipboard only when you mention it. It skips passwords copied from a password manager.

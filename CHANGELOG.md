@@ -9,6 +9,7 @@
 - **Praca Claude Code i Codexa jako Twoje polecenie.** Poproś sesję, żeby zapisała to, co zrobiła. Polecenie trafia na listę i działa bez niej.
 - **Więcej pór:** „w każdy poniedziałek o 9”, „w środy i piątki o 17”, „co godzinę”, „co 30 minut”, także po angielsku i w Konfiguracji.
 - **„Patrz, jak to robię”.** Robisz coś raz, a Pirx zapamiętuje kroki i powtarza je dla następnego klienta albo pliku. Model nie bierze w tym udziału.
+- **„Najpierw pokaż”.** Pirx tylko się rozgląda i podaje plan. Zaczyna dopiero, gdy klikniesz **Zrób to**.
 - **Nowy plik w folderze uruchamia polecenie.** „Gdy w Pobranych pojawi się nowy PDF, dodaj go w portalu dostawcy”. Folder ustawisz też przy zapisanym poleceniu.
 - **„Pokaż numery”.** Każdy przycisk w oknie dostaje numer, a Ty mówisz „siedem”. Działa też na ikonach bez nazwy, bez myszy i bez modelu.
 - **Pokaz bez konta.** W pierwszym kroku i w O Pirxie przycisk **Pokaż pracę** otwiera próbny plik, dopisuje trzy wiersze i zapisuje. Żaden model nie bierze w tym udziału.

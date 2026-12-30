@@ -4752,6 +4752,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         let turn = ClaudeTurn()
         turn.fragment = active.fragment
         turn.staysBehind = active.isUnattended || Self.asksForBehind(active.info.text)
+        turn.onlyPlans = PlanFirst.task(in: active.info.text) != nil
         workWindow = nil
         withLock { openedHosts = []; (workTabs, closedIn, stepStart, justOpened, openedWindow, windowToGiveBack, movedFrom, borrowedFrom) = ([], nil, nil, nil, nil, nil, nil, nil) }
         active.claude = turn
@@ -4815,6 +4816,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     /// Give the request to the model, with what is on the screen now.
     private func askBrain(_ active: ActiveRequest, turn: ClaudeTurn, target: TargetInfo, window: AgentReply, brain: any Brain, more: String) async {
         var more = more
+        if turn.onlyPlans { more += PlanFirst.question }
         let window = await withoutSecrets(window)
         if asksForClipboard(active.info.text) { more = "\n\nWynik trafi do schowka: odpowiedz samym tekstem do wklejenia, bez komentarza." + more }
         if givesClipboard(active.info.text), let copied = clipboardText() {
