@@ -340,7 +340,7 @@ extension String { fileprivate var leftPadded: String { count == 1 ? "0" + self 
 
 extension Recipe.Step {
     var words: String {
-        let what = (label ?? "").isEmpty ? L("pole") : "„\(label!.prefix(60))”", at = row.map { L(" przy „\($0)”") } ?? ""
+        let what = (label ?? "").isEmpty ? L("pole") : L("„\(String(label!.prefix(60)))”"), at = row.map { L(" przy „\($0)”") } ?? ""
         return switch call.tool {
         case .open: L("otwórz \(call.file.map { ($0 as NSString).lastPathComponent } ?? call.url ?? call.app ?? "")")
         case .type: L("wpisz „\((call.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))” w \(what)") + (call.submit == true ? L(" i naciśnij Enter") : "")

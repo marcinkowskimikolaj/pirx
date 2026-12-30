@@ -68,7 +68,7 @@ enum BarPreview {
         for (index, note) in ["1. Otwórz menu Plik", "2. Kliknij Eksportuj jako PDF, a potem wybierz folder, w którym ma się znaleźć dokument", "Tutaj"].enumerated() {
             save(NSHostingView(rootView: MarkNote(note).padding(12)), .aqua, folder.appendingPathComponent("z-\(index).png"))
         }
-        for (index, state) in [LessonWatcher.State(), .init(last: L("wpisz „\("Nowak")” w \("„\(said("Klient", "Client"))”")"), count: 3), .init(count: 2, problem: .password)].enumerated() {
+        for (index, state) in [LessonWatcher.State(), .init(last: L("wpisz „\("Nowak")” w \(L("„\(said("Klient", "Client"))”"))"), count: 3), .init(count: 2, problem: .password)].enumerated() {
             let model = LessonBar.Model()
             model.state = state
             save(NSHostingView(rootView: LessonBarView(model: model, finish: {}, cancel: {}).padding(12)), .aqua, folder.appendingPathComponent("n-\(index).png"))
