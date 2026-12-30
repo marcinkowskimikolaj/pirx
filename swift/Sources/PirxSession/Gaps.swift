@@ -231,7 +231,11 @@ extension RealSession {
         let done = await replay(recipe, turn: turn, settings: settings)
         // The steps are the person's already; the session keeps its own.
         if !recorded { turn.stopRecording() }
-        guard done < recipe.steps.count else { return AgentReply("Done, all \(done) steps of it. `look` whether it is as it should be.") }
+        guard done < recipe.steps.count else {
+            let window = await lookAround(AgentCall(tool: .look, client: "", session: brainToken), settings: settings)
+            return AgentReply("Done: all \(done) steps, each checked: " + recipe.steps.map(\.words).joined(separator: "; ") + ". Do none of them again, even if the page says nothing about it."
+                + (window.isError ? "" : "\nThe window now:\n" + ClaudeTurn.cut(window.text)))
+        }
         guard !turn.ended else { return ClaudeTurn.over }
         return AgentReply("\(done) of \(recipe.steps.count) steps are done, and then something was not as before. Go on from there yourself: `look` first. The rest: "
             + recipe.steps[done...].map(\.words).joined(separator: "; ") + ".", isError: true)
