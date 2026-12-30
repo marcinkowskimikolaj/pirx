@@ -139,13 +139,16 @@ extension AXActions {
         guard let window = path.first(where: { role($0) == "AXWindow" }), let page = path.last(where: { role($0) == "AXWebArea" }) else { return false }
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.3)
-        // Chrome answers from what it knew before, and looks only then.
+        // Chrome answers from what it knew before, and looks only then: the second answer counts.
         for round in 0..<2 {
             if round > 0 { usleep(25_000) }
             var hit: AXUIElement?
             guard AXUIElementCopyElementAtPosition(app, Float(point.x), Float(point.y), &hit) == .success, let hit else { break }
             let over = [hit] + around(hit)
-            if over.contains(where: { CFEqual($0, target) }) { return true }
+            if over.contains(where: { CFEqual($0, target) }) {
+                if round == 1 { return true }
+                continue
+            }
             // Another window of the same browser lies over this one, and macOS looks no further.
             if !over.contains(where: { CFEqual($0, window) }) { break }
             if round == 1 { return false }
@@ -161,7 +164,7 @@ extension AXActions {
         let app = AXUIElementCreateApplication(pid), point = CGPoint(x: text.center.x, y: text.center.y), wanted = plainBlanks(text.label)
         AXUIElementSetMessagingTimeout(app, 0.3)
         var over: [AXUIElement] = []
-        // As in `isOnTop`: the first answer can be the one from before.
+        // As in `isOnTop`: the second answer counts.
         for round in 0..<2 {
             if round > 0 { usleep(25_000) }
             var hit: AXUIElement?
@@ -175,6 +178,7 @@ extension AXActions {
                 over = [top] + around(top)
             }
             guard over.contains(where: { role($0) == "AXWebArea" }) else { return nil }
+            if round == 0 { continue }
             for (index, part) in over.prefix(3).enumerated() {
                 // What lies around it says it as well, but so does the whole page around a cover.
                 if index > 0, (frame(of: AXRef(part))?.height ?? .infinity) > text.height * 3 + 40 { break }
