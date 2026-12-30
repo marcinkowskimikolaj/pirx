@@ -777,6 +777,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// Odpowiedź jest gotowa: przeczytaj ją i, gdy to krok przewodnika, czekaj na człowieka.
     private func finished(_ state: BarState) {
         guard case .answer(let request, let text, let isError, true) = state else { return }
+        if guest != nil { Beside.noteFinished() }
         if !isError, let task = PlanFirst.task(in: request) {
             model.offer = .go(task)
             staysOpen = true

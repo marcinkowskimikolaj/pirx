@@ -161,7 +161,12 @@ extension RealSession {
         }
         guard let field else { return false }
         AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
-        guard AXUIElementSetAttributeValue(field, kAXValueAttribute as CFString, url.absoluteString as CFString) == .success else { return false }
+        // The browser completes an address from its history, and Return would open that one: "?x=10" became "?x=1000".
+        // It does not after a space, and it cuts the space off.
+        let address = url.absoluteString
+        guard AXUIElementSetAttributeValue(field, kAXValueAttribute as CFString, (address + " ") as CFString) == .success else { return false }
+        try? await Task.sleep(for: .milliseconds(60))
+        guard TargetReader.text(field, "AXValue").trimmingCharacters(in: .whitespaces) == address else { return false }
         poster.aim(at: pid)
         let enter = KeyCombo(modifiers: [], key: "return")
         poster.keyDown(enter)

@@ -47,6 +47,11 @@ import Testing
         #expect(PageChallenge.found(in: text) == found)
     }
 
+    @Test("Letters are used only when the first one leads straight to the option", arguments: [("Polski", "Dansk", true), ("Polski", "Deutsch", false), ("Dansk", "Deutsch", true), ("English", "Dansk", true), ("Polski", "Suomi", false), ("Nieznany", "Dansk", false)])
+    func letters(current: String, option: String, isStraight: Bool) {
+        #expect(PageInput.leadsStraight(to: option, from: current, in: ["Polski", "Dansk", "Deutsch", "English"]) == isStraight)
+    }
+
     @Test func onlyTheBoxItselfIsLeftToThePerson() {
         #expect(PageChallenge.isTest("I'm not a robot"))
         #expect(PageChallenge.isTest("Potwierdź, że jesteś człowiekiem"))

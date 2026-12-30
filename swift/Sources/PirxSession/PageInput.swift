@@ -48,6 +48,12 @@ enum PageInput {
         }
     }
 
+    /// Whether the first letter of `option` chooses it at once, in a closed list that says `current`: the next one that begins so.
+    static func leadsStraight(to option: String, from current: String, in options: [String]) -> Bool {
+        guard let letter = option.first?.lowercased(), let at = options.firstIndex(of: current), options.filter({ $0 == option }).count == 1 else { return false }
+        return (options[(at + 1)...] + options[...at]).first { $0.lowercased().hasPrefix(letter) } == option
+    }
+
     /// Never sleeps longer than asked by much, and hears a stop between two events.
     static func rest(_ ms: Double) { if ms > 0 { usleep(UInt32(ms * 1000)) } }
 }

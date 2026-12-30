@@ -670,6 +670,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
     private var frontBeforeOpening: Int32 = 0
     private var openingMs = 0.0
     private var lastPageClickMs = 0.0
+    /// What the lists of pages offer, by site and name.
+    var listOptions: [String: [String]] = [:]
     /// The app that showed a page the last time it was read.
     private var pidWithPage: Int32 = 0
     /// The next request is about this part of the screen, which the person marked.

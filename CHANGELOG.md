@@ -27,7 +27,7 @@
 - **Na stronach klika i pisze jak przy klawiaturze.** Klik trafia w przycisk myszą tej strony, a tekst wchodzi litera po literze, więc działają podpowiedzi, kody po cyfrze i pola z formatem. Między stronami tej samej witryny Pirx zachowuje spokojne tempo.
 - **Test „nie jestem robotem” zostaje dla Ciebie.** Pirx go rozpoznaje, zatrzymuje się i mówi, gdzie na Ciebie czeka. Gdy strona prosi, żeby zwolnić, każe modelowi przerwać.
 - **Listy, które strona rysuje sama,** przyjmują wybór tak jak zwykłe. Przycisk schowany w przewijanym panelu Pirx najpierw przewija do widoku.
-- **Praca w tle jest spokojniejsza.** Kolejne strony i listy wyboru w Chrome nie wyciągają go już na wierzch, gdy piszesz gdzie indziej.
+- **Praca w tle jest spokojniejsza.** Kolejne strony w Chrome, a na nich te same listy wyboru, nie wyciągają go już na wierzch, gdy piszesz gdzie indziej.
 - **Seria szybkich kroków trafia także wtedy, gdy strona się przesuwa.** Pirx czeka, aż się uspokoi.
 - **Polecenia o stałej porze i znane drogi nie usypiają swojej strony,** gdy inne okna ją zasłaniają.
 - **Pierwsza strona sesji nie czeka już, aż przeglądarka opisze stronę od nowa.**

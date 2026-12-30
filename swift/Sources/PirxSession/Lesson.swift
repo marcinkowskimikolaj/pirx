@@ -344,6 +344,7 @@ public struct Lesson: Sendable {
     }
 }
 
+extension String { var nonEmpty: String? { isEmpty ? nil : self } }
 extension String { fileprivate var leftPadded: String { count == 1 ? "0" + self : self } }
 
 extension Recipe.Step {

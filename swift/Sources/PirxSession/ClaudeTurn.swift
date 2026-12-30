@@ -1109,6 +1109,10 @@ extension RealSession {
         while LiveClock.nowMs() - started < 1200, !turn.ended {
             let tree = (try? PirxCore.liveTree(frontPid: place.pid))?.elements ?? []
             options = tree.filter { $0.role == "AXMenuItem" || $0.role == "AXMenuItemCheckbox" }
+            if options.count > 1, let id = call.id, let list = memory.control(id.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")))?.element, isInWebArea(list) {
+                let key = listKey(list, pid: place.pid)
+                withLock { listOptions[key] = options.map(\.label) }
+            }
             if let found = options.first(where: { $0.label.caseInsensitiveCompare(option) == .orderedSame }) {
                 var pick = call
                 (pick.tool, pick.id) = (.click, memory.id(of: found, in: place))
@@ -1168,13 +1172,18 @@ extension RealSession {
         return AgentReply("The list has no option that says exactly \u{201C}\(option)\u{201D}. It is open now: click one by its id.\n" + (window.isError ? "" : turn.news(in: window.text)), isError: true)
     }
 
+    /// The same list on the next page of the site: ten ads, one after the other.
+    private func listKey(_ list: Element, pid: Int32) -> String { "\(pageHost(pid: pid) ?? "")|\(list.label)" }
+
     /// Letters choose in a list of a page without opening it. Open, its menu is one of macOS and takes the front from the person.
-    /// nil: the list does not say `option` then, and it is chosen as before.
+    /// Each letter chooses something, and a page can act on it at once: on the way to "Deutsch" it would hear "Dansk". So only
+    /// when the options are known from the last time, and the first letter leads straight there. nil: chosen as before.
     private func chooseWithKeys(_ option: String, from call: AgentCall, turn: ClaudeTurn, readsAfter: Bool, settings: AgentSettings) async -> AgentReply? {
         let memory = agentMemories.memory(of: call.session)
         guard behindApp != nil, option.count <= 60, let place = memory.place, let id = call.id, let list = memory.control(id.trimmingCharacters(in: CharacterSet(charactersIn: "[] ")))?.element, isInWebArea(list), let ref = list.ref,
             let browser = bundleIdentifier(pid: place.pid)?.lowercased(), WebAccessibility.chromiumBrowsers.contains(where: browser.hasPrefix), !browser.hasPrefix("org.mozilla"),
             directRefusal(place, turn: turn) == nil, followWindow(pid: place.pid) == nil, let poster = liveInput().poster as? CGEventPoster else { return nil }
+        guard let current = TargetReader.text(ref.element, "AXValue").nonEmpty, let known = withLock({ listOptions[listKey(list, pid: place.pid)] }), current == option || PageInput.leadsStraight(to: option, from: current, in: known) else { return nil }
         if AXActions.shows(option, in: ref.element) == true { return AgentReply("It says \u{201C}\(option)\u{201D} already.") }
         AXUIElementSetAttributeValue(ref.element, kAXFocusedAttribute as CFString, kCFBooleanTrue)
         try? await Task.sleep(for: .milliseconds(60))

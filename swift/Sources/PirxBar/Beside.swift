@@ -33,6 +33,11 @@ final class Beside {
 
     /// Kopia dla sesji Claude Code albo Codex. Ścieżka jej gniazda; nil, gdy obok pracuje już tyle, ile może.
     func host(_ client: String, token: String, agents: Prefs.Agents) async -> String? {
+        // Ta, która skończyła i tylko pokazuje jeszcze wynik, nie zajmuje miejsca następnej pracy.
+        if copies.count >= Self.limit, let over = guests.first(where: { FileManager.default.fileExists(atPath: Self.mark($0).path) }) {
+            copies[over]?.terminate()
+            for _ in 0..<40 where copies[over] != nil { try? await Task.sleep(for: .milliseconds(25)) }
+        }
         guard let slot = (1...Self.limit).first(where: { copies[$0] == nil }), let program = Bundle.main.executableURL else { return nil }
         let copy = Process(), given = CommandLine.arguments
         copy.executableURL = program
@@ -47,12 +52,17 @@ final class Beside {
         }
         let socket = dataFolder.appendingPathComponent("obok-\(slot)/own.sock")
         try? FileManager.default.removeItem(at: socket)
+        try? FileManager.default.removeItem(at: Self.mark(slot))
         guard (try? copy.run()) != nil else { return nil }
         copies[slot] = copy
         guests.insert(slot)
         for _ in 0..<200 where !FileManager.default.fileExists(atPath: socket.path) { try? await Task.sleep(for: .milliseconds(50)) }
         return socket.path
     }
+
+    private static func mark(_ slot: Int) -> URL { dataFolder.appendingPathComponent("obok-\(slot)/skonczone") }
+    /// Praca tej kopii jest zrobiona, a jej strony zamknięte.
+    static func noteFinished() { if let slot { FileManager.default.createFile(atPath: mark(slot).path, contents: nil) } }
 
     /// Które kopie pracują dla sesji z terminala.
     private var guests: Set<Int> = []
