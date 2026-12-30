@@ -4,7 +4,7 @@
 
 ## What leaves the Mac
 
-The request, the text of the window in front, selected text and, when text is not enough, a picture of the window go to the provider of the brain the person chose: Anthropic (Claude Code), OpenAI (Codex) or the address of their own model. With a model on this Mac none of this leaves it. The daily question to GitHub about a new version stays, says nothing about the person and can be turned off. Speech is transcribed on the Mac. The action log and saved ways stay on it. Maps, hints and rules for places are kept on it too, and the model gets those for the place it works in.
+The request, the text of the window in front, selected text and, when text is not enough, a picture of the window go to the provider of the brain the person chose: Anthropic (Claude Code), OpenAI (Codex) or the address of their own model. With a model on this Mac none of this leaves it. The daily question to GitHub about a new version stays, says nothing about the person and can be turned off. Speech is transcribed on the Mac. The action log and saved ways stay on it. A session that does a saved request gets the names of the requests and the window the work ended in; the text of a request or the steps that are left it gets only when Pirx does not know the way or stops on it. Maps, hints and rules for places are kept on it too, and the model gets those for the place it works in.
 
 ## Boundaries the code holds
 

@@ -4,7 +4,7 @@
 
 ## Co wychodzi z Maca
 
-Polecenie, tekst okna na wierzchu, zaznaczony tekst i, gdy tekst nie wystarcza, obraz okna trafiają do dostawcy mózgu, który człowiek wybrał: Anthropic (Claude Code), OpenAI (Codex) albo pod adres jego własnego modelu. Z modelem na tym Macu nic z tego go nie opuszcza. Zostaje codzienne pytanie do GitHuba o nową wersję: nie mówi nic o człowieku i można je wyłączyć. Mowa jest przepisywana na Macu. Dziennik kroków i zapamiętane drogi zostają na nim. Mapy, wskazówki i zasady dla miejsc też na nim leżą, a model dostaje te, które dotyczą miejsca, w którym pracuje.
+Polecenie, tekst okna na wierzchu, zaznaczony tekst i, gdy tekst nie wystarcza, obraz okna trafiają do dostawcy mózgu, który człowiek wybrał: Anthropic (Claude Code), OpenAI (Codex) albo pod adres jego własnego modelu. Z modelem na tym Macu nic z tego go nie opuszcza. Zostaje codzienne pytanie do GitHuba o nową wersję: nie mówi nic o człowieku i można je wyłączyć. Mowa jest przepisywana na Macu. Dziennik kroków i zapamiętane drogi zostają na nim. Sesja, która robi zapisane polecenie, dostaje nazwy poleceń i okno, w którym praca się skończyła; treść polecenia albo brakujące kroki tylko wtedy, gdy Pirx nie zna drogi albo na niej stanie. Mapy, wskazówki i zasady dla miejsc też na nim leżą, a model dostaje te, które dotyczą miejsca, w którym pracuje.
 
 ## Granice, których pilnuje kod
 
