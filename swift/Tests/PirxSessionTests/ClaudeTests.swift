@@ -266,7 +266,27 @@ enum Kind: String, CaseIterable, Sendable { case claude, codex, api }
         driver.recipes.keep(Recipe(request: request, start: nil, steps: [recipe.steps[0], .init(call: send, role: "AXButton", label: "Nie ma mnie")]))
         setup.harness.collector.clear()
         #expect(try await setup.answer(request).hasPrefix("OK "))
-        #expect(driver.recipes.recipe(for: request) == nil)
+        // What the model did from there on mends the way: the step that was right, and its own two.
+        let mended = try #require(driver.recipes.recipe(for: request))
+        #expect(mended.steps.map(\.label) == ["Załącz plik", "Załącz plik", "Temat"] && mended.failures == nil)
+    }
+
+    @Test("One slip keeps the way, two throw it away, and what the person has shown stays")
+    func slips() {
+        let recipes = Recipes(file: FileManager.default.temporaryDirectory.appendingPathComponent("przepisy-\(UUID().uuidString).json"))
+        var way = Recipe(request: "Faktura", start: nil, steps: [.init(call: AgentCall(tool: .click, client: ""), role: "AXButton", label: "Nowa")])
+        recipes.keep(way)
+        recipes.noteFailure(of: "Faktura")
+        #expect(recipes.recipe(for: "Faktura")?.failures == 1)
+        recipes.noteSuccess(of: "Faktura")
+        recipes.noteFailure(of: "Faktura")
+        #expect(recipes.recipe(for: "Faktura")?.failures == 1)
+        recipes.noteFailure(of: "Faktura")
+        #expect(recipes.recipe(for: "Faktura") == nil)
+        way.isShown = true
+        recipes.keep(way)
+        for _ in 0..<3 { recipes.noteFailure(of: "Faktura") }
+        #expect(recipes.recipe(for: "Faktura")?.failures == 3)
     }
 
     @Test("What the person adds while a saved way is replayed goes to the model, and the way is kept")

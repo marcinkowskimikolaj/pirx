@@ -4940,6 +4940,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 recipes.noteFailure(of: recipe.request)
                 turn.startRecording()
                 recipe.steps.prefix(done).forEach(turn.record)
+                turn.mendsFrom = done
             }
             let window = await lookAround(AgentCall(tool: .look, client: "", session: brain.token), settings: AgentSettings(isOn: true))
             guard !active.cancelled.isSet else { return finish(active, .cancelled) }
@@ -4952,7 +4953,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
             )
         case .finished(let said):
             var (text, isRepeatable) = Recipes.split(said)
-            if turn.isRecording, isRepeatable, case let steps = turn.recipeSteps, (1...Recipes.maxSteps).contains(steps.count) {
+            if turn.isRecording, isRepeatable, case let steps = turn.recipeSteps, (1...Recipes.maxSteps).contains(steps.count), steps.count > turn.mendsFrom ?? 0 {
                 let form = turn.form ?? SavedForm(template: active.info.text)
                 if var recipe = Recipe(request: form.template, start: turn.recipe == nil ? turn.startPlace : turn.recipe?.start, steps: steps).opened(for: form) {
                     recipe.isShown = turn.recipe?.isShown

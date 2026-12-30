@@ -61,6 +61,8 @@ final class ClaudeTurn: @unchecked Sendable {
     /// The saved request this is, with what fills its gaps.
     var form: SavedForm?
     private var addedInReplay: [String]?
+    /// So many steps of the known way were right; the model has to add to them, or there is nothing to mend it with.
+    var mendsFrom: Int?
     func beginReplay() { lock.withLock { addedInReplay = [] } }
     /// Nobody plans during a replay, so what the person adds is kept for the model.
     func addToReplay(_ text: String) -> Bool {
