@@ -2,7 +2,7 @@
 
 [Po polsku](CHANGELOG.md)
 
-## 1.2.0 (not released yet)
+## 1.2.0 (30 December 2026)
 
 **New**
 - **Saved requests with a gap.** You save "Make an invoice for {client}" once and then say "Invoice Nowak". Once the way is remembered, the next client or file needs no model.

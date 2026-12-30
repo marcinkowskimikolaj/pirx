@@ -2,7 +2,7 @@
 
 [In English](CHANGELOG.en.md)
 
-## 1.2.0 (jeszcze niewydana)
+## 1.2.0 (30 grudnia 2026)
 
 **Nowe**
 - **Zapisane polecenia z luką.** „Wystaw fakturę dla {klient}” zapisujesz raz, a potem mówisz „Faktura Nowak”. Gdy droga jest zapamiętana, następny klient albo plik nie wymaga pytania modelu.
