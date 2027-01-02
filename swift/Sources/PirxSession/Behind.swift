@@ -229,8 +229,9 @@ extension RealSession {
 
     /// The control that gets the keys, by the app or by the control itself.
     var focusedForSteps: FocusedField? {
-        guard let behind = behindApp else { return PirxCore.focusedField() }
-        if let field = PirxCore.focusedField(pid: behind.pid) { return field }
+        let pid = behindApp?.pid ?? NSWorkspace.shared.frontmostApplication?.processIdentifier
+        if let target = pid.flatMap({ PirxCore.keyTarget(pid: $0, last: runningClaudeTurn?.touched?.ref?.element).element }) { return PirxCore.focusedField(of: target) }
+        guard behindApp != nil else { return nil }
         guard let turn = runningClaudeTurn else { return nil }
         if let touched = turn.touched, let ref = touched.ref, AXActions.isInFocus(ref.element) { return PirxCore.field(of: touched) }
         guard let around = turn.around, AXActions.saysFocused(around) else { return nil }

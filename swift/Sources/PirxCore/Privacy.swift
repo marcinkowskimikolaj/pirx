@@ -85,7 +85,11 @@ public func focusedField(pid: pid_t? = nil) -> FocusedField? {
     guard AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
         let focused, CFGetTypeID(focused) == AXUIElementGetTypeID()
     else { return nil }
-    let element = unsafeDowncast(focused, to: AXUIElement.self)
+    return focusedField(of: unsafeDowncast(focused, to: AXUIElement.self))
+}
+
+/// What is known of a control that has the focus.
+public func focusedField(of element: AXUIElement) -> FocusedField {
     let role = axString(element, kAXRoleAttribute as String) ?? ""
     let subrole = axString(element, kAXSubroleAttribute as String)
     let label = axString(element, kAXTitleAttribute as String)
@@ -98,12 +102,53 @@ public func focusedField(pid: pid_t? = nil) -> FocusedField? {
     )
 }
 
+/// Whether a browser can be believed about its focus. After a page opens in a browser in front, it goes on naming its address bar
+/// while the keys go to the page, and one behind can name nothing. `isLast`: a step has just used that very field.
+func isBelieved(_ named: FocusedField?, isLast: Bool) -> Bool {
+    guard let named else { return false }
+    return isLast || named.inPage && named.role != "AXWebArea" || !named.inPage && !named.isTextInput
+}
+
+/// Any browser, by its name or by what macOS opens pages with.
+public func isBrowser(pid: pid_t) -> Bool {
+    NSRunningApplication(processIdentifier: pid).map { isBrowserApp($0.localizedName) || $0.bundleIdentifier.map(opensWebPages) == true } ?? false
+}
+
+/// The control that gets the keys: the one the app names or, where a browser cannot be believed, the one on the page that says so
+/// itself. nil when none does; `isCutOff`: the page is too long to ask all of it, or the browser did not answer.
+public func keyTarget(pid: pid_t, last: AXUIElement? = nil) -> (element: AXUIElement?, isCutOff: Bool) {
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, axMessagingTimeout)
+    let named = axCopyAttribute(app, kAXFocusedUIElementAttribute as String).0.flatMap(axElement(of:))
+    guard isBrowser(pid: pid) else { return (named, false) }
+    let mine = workingWindow(of: pid)
+    // With the person in another window of the browser it is their field that the browser names.
+    let isElsewhere = mine.map { mine in focusedWindow(of: pid).map { !$0.isSame(as: mine) } ?? false } ?? false
+    let field = named.map(focusedField(of:)), isLast = named.flatMap { named in last.map { CFEqual(named, $0) } } ?? false
+    if !isElsewhere, isBelieved(field, isLast: isLast) { return (named, false) }
+    if let last, axCopyAttribute(last, kAXFocusedAttribute as String).0 as? Bool == true, isInPage(last) { return (last, false) }
+    let until = Date().addingTimeInterval(0.6)
+    guard let mine else { return (nil, true) }
+    var around: AXUIElement?, rest = [(mine.element, false)]
+    while let (next, wasInPage) = rest.popLast() {
+        guard Date() < until else { return (nil, true) }
+        let role = axString(next, kAXRoleAttribute as String), inPage = wasInPage || role == "AXWebArea"
+        if wasInPage, axCopyAttribute(next, kAXFocusedAttribute as String).0 as? Bool == true {
+            // What lies around the control can say it as well.
+            guard ["AXGroup", "AXWebArea", "AXScrollArea", "AXList", "AXTable", "AXOutline", "AXToolbar", nil].contains(role) else { return (next, false) }
+            around = next
+        }
+        let (children, error) = axCopyAttribute(next, kAXChildrenAttribute as String)
+        if error == AXError.cannotComplete.rawValue { return (nil, true) }
+        rest += (children.map(cfArrayElements) ?? []).compactMap(axElement(of:)).reversed().map { ($0, inPage) }
+    }
+    return (around ?? (isElsewhere || field?.role != "AXWebArea" ? nil : named), false)
+}
+
 /// The button that pays where the cursor is: the one that has the keys itself, or the one Enter presses in the form around a
 /// field. nil for a search field, so that a list of things to buy asks nothing. `last`: the field a step has just used; an app
 /// behind another one often does not say where its cursor is.
 public func payingButton(pid: pid_t, last: AXUIElement? = nil, isSpace: Bool = false) -> String? {
-    let app = AXUIElementCreateApplication(pid)
-    AXUIElementSetMessagingTimeout(app, axMessagingTimeout)
     func read(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
         var value: CFTypeRef?
         return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
@@ -115,13 +160,19 @@ public func payingButton(pid: pid_t, last: AXUIElement? = nil, isSpace: Bool = f
     }
     /// A newsletter below a form is no payment.
     func pays(_ label: String) -> Bool { costsMoneyOrAccount(label) && !foldedWords(label).contains { $0.hasPrefix("sub") } }
-    let focused = read(app, kAXFocusedUIElementAttribute as String).flatMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? unsafeDowncast($0, to: AXUIElement.self) : nil }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, axMessagingTimeout)
+    // A window that a step has just opened is named by the app before the work moves there.
+    if let named = axCopyAttribute(app, kAXFocusedUIElementAttribute as String).0.flatMap(axElement(of:)), ["AXButton", "AXLink"].contains(role(named)), costsMoneyOrAccount(label(named)) { return label(named) }
+    let (focused, isCutOff) = keyTarget(pid: pid, last: last)
+    // Nobody can say what the key would press.
+    if isCutOff { return "?" }
     if let focused, ["AXButton", "AXLink", "AXMenuButton"].contains(role(focused)) {
         let name = label(focused)
         return costsMoneyOrAccount(name) ? name : nil
     }
-    let fields: Set<String> = ["AXTextField", "AXTextArea", "AXComboBox", "AXSecureTextField"]
-    guard !isSpace, var part = focused.flatMap({ fields.contains(role($0)) ? $0 : nil }) ?? last ?? focused else { return nil }
+    let fields: Set<String> = ["AXTextField", "AXTextArea", "AXComboBox", "AXSecureTextField", "AXCheckBox", "AXRadioButton", "AXPopUpButton"]
+    guard !isSpace || focused == nil, var part = focused.flatMap({ fields.contains(role($0)) ? $0 : nil }) ?? last ?? focused else { return nil }
     let field = FocusedField(role: role(part), subrole: axString(part, kAXSubroleAttribute as String), label: label(part), secure: false, inPage: true)
     if field.isSearchOrAddress { return nil }
     // Beside the number of a card is often a button "What is this?": the one that pays can be further up.

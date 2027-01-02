@@ -2,6 +2,10 @@
 
 [Po polsku](CHANGELOG.md)
 
+## 1.2.1 (2 January 2027)
+
+- **A payment asks also when the browser is in front.** With the browser in front before Pirx opened a page in it, Enter or space on "Place order" could go through without a question. The browser named its address bar as the place of the cursor, while the keys went to the page. Now Pirx checks on the page itself, and where the page is too long to check in time, it asks. Thanks to u/apptierlist for the tip.
+
 ## 1.2.0 (30 December 2026)
 
 **New**

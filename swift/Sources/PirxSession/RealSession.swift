@@ -3010,10 +3010,19 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         case .click(let element, _, _): return !harmless.contains(element.role) && PirxCore.costsMoneyOrAccount(element.label)
         case .clickPoint(_, _, let target): return PirxCore.costsMoneyOrAccount(target)
         case .drag(_, let element): return PirxCore.costsMoneyOrAccount(element.label)
-        case .press(let combo) where ["return", "enter", "space"].contains(combo.key) && combo.modifiers.isEmpty:
+        // With shift a button is pressed as well.
+        case .press(let combo) where ["return", "enter", "space"].contains(combo.key):
             guard focusedFieldProvider == nil, liveScreenIsReal else { return false }
             return PirxCore.payingButton(pid: behindApp?.pid ?? pid, last: runningClaudeTurn?.touched?.ref?.element, isSpace: combo.key == "space") != nil
         default: return false
+        }
+    }
+
+    /// Only these depend on where the cursor is, and on a long page that takes time to find out.
+    private func usesKeys(_ action: PlannedAction) -> Bool {
+        switch action {
+        case .press, .type(_, nil): true
+        default: false
         }
     }
 
@@ -3037,7 +3046,7 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
                 PirxCore.asksToCloseTabs(withLock { request }?.info.text ?? "") { return false }
             return PirxCore.agentStepNeedsConfirmation(
                 action, frontAppName: frontAppName, bundleId: bundleIdentifier(pid: pid),
-                focused: focusedFieldProvider.map { $0() } ?? focusedForSteps,
+                focused: focusedFieldProvider.map { $0() } ?? (usesKeys(action) ? focusedForSteps : nil),
                 dialog: focusedFieldProvider == nil ? PirxCore.openDialogText(pid: behindApp?.pid) : nil
             )
         }
@@ -3786,6 +3795,10 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         if let behind = behindApp { poster?.aim(at: behind.pid) }
         switch action {
         case .click(let element, _, _), .type(_, let element?): runningClaudeTurn?.touched = element
+        // After an address the keys are on the page that opens, not in the address bar.
+        case .openURL: runningClaudeTurn?.touched = nil
+        case .press(let combo) where ["return", "enter", "tab", "escape", "esc"].contains(combo.key):
+            if let touched = runningClaudeTurn?.touched, let shared, PirxCore.isBrowser(pid: shared), !isInWebArea(touched) { runningClaudeTurn?.touched = nil }
         default: break
         }
         let settings = pageOfSettingsLeft(by: action, active: active)
@@ -3821,8 +3834,8 @@ public final class RealSession: SessionDriver, @unchecked Sendable {
         switch action {
         case .click(let element, _, _): return PageChallenge.isTest(element.label) && isInWebArea(element)
         case .clickPoint(_, _, let target): return PageChallenge.isTest(target) && PirxCore.isBrowserApp(NSRunningApplication(processIdentifier: pid)?.localizedName)
-        case .press(let combo) where ["space", "return"].contains(combo.key) && combo.modifiers.isEmpty:
-            guard PirxCore.isBrowserApp(NSRunningApplication(processIdentifier: pid)?.localizedName), let focused = AXActions.focusedField(pid: pid), !fieldRoles.contains(TargetReader.text(focused, "AXRole")) else { return false }
+        case .press(let combo) where ["space", "return"].contains(combo.key):
+            guard PirxCore.isBrowser(pid: pid), let focused = PirxCore.keyTarget(pid: pid, last: runningClaudeTurn?.touched?.ref?.element).element, !fieldRoles.contains(TargetReader.text(focused, "AXRole")) else { return false }
             return ["AXTitle", "AXDescription"].contains { PageChallenge.isTest(TargetReader.text(focused, $0)) }
         default: return false
         }

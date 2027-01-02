@@ -2,6 +2,10 @@
 
 [In English](CHANGELOG.en.md)
 
+## 1.2.1 (2 stycznia 2027)
+
+- **Płatność pyta także wtedy, gdy przeglądarka jest na wierzchu.** Gdy była na wierzchu, zanim Pirx otworzył w niej stronę, Enter albo spacja na „Zapłać” mogły przejść bez pytania. Przeglądarka podawała wtedy pasek adresu jako miejsce kursora, choć klawisze szły do strony. Teraz Pirx sprawdza to na samej stronie, a gdy jest za długa, żeby zdążyć, pyta. Dziękuję u/apptierlist za wskazówkę.
+
 ## 1.2.0 (30 grudnia 2026)
 
 **Nowe**

@@ -230,3 +230,11 @@ func moneyAndAccounts(label: String, asks: Bool) { #expect(costsMoneyOrAccount(l
 func ordersOnThePage(text: String, orders: Bool) {
     #expect(ordersAnAI(text) == orders)
 }
+
+@Test("A browser that names its address bar is believed only when a step has just used it", arguments: [
+    (FocusedField(role: "AXTextField", label: "Pasek adresu i wyszukiwania"), false, false), (FocusedField(role: "AXTextField", label: "Adress- und Suchleiste"), false, false),
+    (FocusedField(role: "AXTextField", label: "Pasek adresu i wyszukiwania"), true, true), (FocusedField(role: "AXTextField", label: "Name", inPage: true), false, true),
+    (FocusedField(role: "AXButton", label: "Place order", inPage: true), false, true), (nil, false, false),
+    (FocusedField(role: "AXWebArea", label: "Sklep", inPage: true), false, false), (FocusedField(role: "AXButton", label: "Odśwież"), false, true),
+])
+func focusOfABrowser(named: FocusedField?, isLast: Bool, believed: Bool) { #expect(isBelieved(named, isLast: isLast) == believed) }
